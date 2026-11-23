@@ -34,6 +34,7 @@ import RutaLibreScreen from './screens/RutaLibreScreen';
 import useHealthAutoSync from './services/health/useHealthAutoSync';
 import { Ionicons } from '@expo/vector-icons';
 import { colors } from './theme/korvaTheme';
+import { I18nProvider, useI18n } from './i18n/I18nContext';
 
 // AC? AGRUPAMOS TODO LO DE REACT NATIVE EN UNA SOLA L?NEA Y AGREGAMOS 'View':
 import { View, Text, TextInput, Platform, ActivityIndicator } from 'react-native';
@@ -98,6 +99,7 @@ const chequearPantallas = async (userId, setMostrarTerminos, setMostrarOnboardin
 };
 
 function HomeTabs({ esAdmin }) {
+  const { t } = useI18n();
   return (
     <Tab.Navigator
       screenOptions={{
@@ -111,11 +113,11 @@ function HomeTabs({ esAdmin }) {
         tabBarLabelStyle: { fontSize: 10, fontWeight: '600' },
       }}
     >
-      <Tab.Screen name="Mis Retos" component={HomeScreen} options={{ tabBarLabel: 'Inicio', tabBarIcon: ({ color, size }) => <Ionicons name="compass-outline" color={color} size={size} /> }} />
-      <Tab.Screen name="Registrar" component={RegistroManualScreen} options={{ tabBarLabel: 'Registrar', tabBarIcon: ({ color, size }) => <Ionicons name="add-circle-outline" color={color} size={size} /> }} />
-      <Tab.Screen name="Catalogo" component={CatalogoScreen} options={{ tabBarLabel: 'Catálogo', tabBarIcon: ({ color, size }) => <Ionicons name="medal-outline" color={color} size={size} /> }} />
-      <Tab.Screen name="Ranking" component={RankingScreen} options={{ tabBarLabel: 'Comunidad', tabBarIcon: ({ color, size }) => <Ionicons name="people-outline" color={color} size={size} /> }} />
-      <Tab.Screen name="Perfil" component={PerfilScreen} options={{ tabBarIcon: ({ color, size }) => <Ionicons name="person-outline" color={color} size={size} /> }} />
+      <Tab.Screen name="Mis Retos" component={HomeScreen} options={{ tabBarLabel: t('app.tab.home'), tabBarIcon: ({ color, size }) => <Ionicons name="compass-outline" color={color} size={size} /> }} />
+      <Tab.Screen name="Registrar" component={RegistroManualScreen} options={{ tabBarLabel: t('app.tab.log'), tabBarIcon: ({ color, size }) => <Ionicons name="add-circle-outline" color={color} size={size} /> }} />
+      <Tab.Screen name="Catalogo" component={CatalogoScreen} options={{ tabBarLabel: t('app.tab.catalog'), tabBarIcon: ({ color, size }) => <Ionicons name="medal-outline" color={color} size={size} /> }} />
+      <Tab.Screen name="Ranking" component={RankingScreen} options={{ tabBarLabel: t('app.tab.community'), tabBarIcon: ({ color, size }) => <Ionicons name="people-outline" color={color} size={size} /> }} />
+      <Tab.Screen name="Perfil" component={PerfilScreen} options={{ tabBarLabel: t('app.tab.profile'), tabBarIcon: ({ color, size }) => <Ionicons name="person-outline" color={color} size={size} /> }} />
       {esAdmin && (
         <Tab.Screen name="Admin" component={AdminScreen} options={{ tabBarIcon: ({ color, size }) => <Ionicons name="settings-outline" color={color} size={size} /> }} />
       )}
@@ -123,7 +125,8 @@ function HomeTabs({ esAdmin }) {
   );
 }
 
-export default function App() {
+function AppContent() {
+  const { t } = useI18n();
   const [usuario, setUsuario] = useState(null);
   const [cargando, setCargando] = useState(true);
   const [mostrarTerminos, setMostrarTerminos] = useState(false);
@@ -202,7 +205,7 @@ export default function App() {
     return (
       <View style={{ flex: 1, backgroundColor: colors.background, alignItems: 'center', justifyContent: 'center' }}>
         <Text style={{ fontSize: 36, fontWeight: 'bold', color: colors.text, letterSpacing: 6, marginBottom: 8 }}>KORVA</Text>
-        <Text style={{ fontSize: 14, color: colors.textSoft, marginBottom: 32 }}>Cada paso cuenta.</Text>
+        <Text style={{ fontSize: 14, color: colors.textSoft, marginBottom: 32 }}>{t('app.tagline')}</Text>
         <ActivityIndicator color="#FC4C02" size="large" />
       </View>
     );
@@ -247,5 +250,13 @@ export default function App() {
       </Stack.Navigator>
     </NavigationContainer>
     </TourProvider>
+  );
+}
+
+export default function App() {
+  return (
+    <I18nProvider>
+      <AppContent />
+    </I18nProvider>
   );
 }

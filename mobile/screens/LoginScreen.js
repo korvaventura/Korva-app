@@ -7,10 +7,13 @@ import { supabase } from '../supabase';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import * as LocalAuthentication from 'expo-local-authentication';
 import { Ionicons } from '@expo/vector-icons';
+import { useI18n } from '../i18n/I18nContext';
+import LanguageSelector from '../components/LanguageSelector';
 
 const BACKEND_URL = 'https://korva-app-production.up.railway.app';
 
 export default function LoginScreen({ onLogin }) {
+  const { t, language } = useI18n();
   const [verLegal, setVerLegal] = useState(false);
   const [modo, setModo] = useState('login');
   const [email, setEmail] = useState('');
@@ -51,7 +54,7 @@ export default function LoginScreen({ onLogin }) {
 
   const handleLogin = async () => {
     if (cargando) return;
-    if (!email.trim() || !password) { setMensaje('Completá todos los campos'); return; }
+    if (!email.trim() || !password) { setMensaje(t('auth.allFieldsRequired')); return; }
     setCargando(true); setMensaje('');
     try {
       const { data, error } = await supabase.auth.signInWithPassword({ email: email.trim().toLowerCase(), password });
@@ -62,17 +65,17 @@ export default function LoginScreen({ onLogin }) {
       setBiometriaDisponible(true);
       onLogin(data.user);
     } catch (error) {
-      setMensaje('Email o contraseña incorrectos');
+      setMensaje(t('auth.invalidCredentials'));
     } finally { setCargando(false); }
   };
 
   const handleRegistro = async () => {
     if (cargando) return;
-    if (!email.trim() || !password || !nombre.trim()) { setMensaje('Completá todos los campos'); return; }
-    if (password.length < 8) { setMensaje('La contraseña debe tener al menos 8 caracteres'); return; }
-    if (!/[A-Z]/.test(password)) { setMensaje('La contraseña debe tener al menos una mayúscula'); return; }
-    if (!/[0-9]/.test(password)) { setMensaje('La contraseña debe tener al menos un número'); return; }
-    if (password !== passwordConfirm) { setMensaje('Las contraseñas no coinciden'); return; }
+    if (!email.trim() || !password || !nombre.trim()) { setMensaje(t('auth.allFieldsRequired')); return; }
+    if (password.length < 8) { setMensaje(t('auth.passwordLength')); return; }
+    if (!/[A-Z]/.test(password)) { setMensaje(t('auth.passwordUppercase')); return; }
+    if (!/[0-9]/.test(password)) { setMensaje(t('auth.passwordNumber')); return; }
+    if (password !== passwordConfirm) { setMensaje(t('auth.passwordsMismatch')); return; }
     setCargando(true); setMensaje('');
     try {
       const { data, error } = await supabase.auth.signUp({
@@ -100,12 +103,12 @@ export default function LoginScreen({ onLogin }) {
       }
       onLogin(data.user);
     } catch (error) {
-      setMensaje(error.message || 'Error al registrarse');
+      setMensaje(error.message || t('auth.registerError'));
     } finally { setCargando(false); }
   };
 
   const handleReset = async () => {
-    if (!email) { setMensaje('Ingresá tu email primero'); return; }
+    if (!email) { setMensaje(t('auth.enterEmailFirst')); return; }
     setCargando(true); setMensaje('');
     try {
       const { error } = await supabase.auth.resetPasswordForEmail(email.trim().toLowerCase(), {
@@ -114,28 +117,28 @@ export default function LoginScreen({ onLogin }) {
       if (error) throw error;
       setResetEnviado(true);
     } catch (error) {
-      setMensaje('Error al enviar el email. Intentá de nuevo.');
+      setMensaje(t('auth.emailSendError'));
     } finally { setCargando(false); }
   };
 
   const loginConBiometria = async () => {
     try {
       const result = await LocalAuthentication.authenticateAsync({
-        promptMessage: 'Confirmá tu identidad para entrar a Korva',
-        cancelLabel: 'Cancelar',
-        fallbackLabel: 'Usar contraseña',
+        promptMessage: t('auth.identityPrompt'),
+        cancelLabel: t('auth.cancel'),
+        fallbackLabel: t('auth.usePassword'),
       });
       if (result.success) {
         const savedEmail = await AsyncStorage.getItem('ultimo_email');
         const savedPass = await AsyncStorage.getItem('saved_password');
-        if (!savedEmail || !savedPass) { setMensaje('No hay credenciales guardadas'); return; }
+        if (!savedEmail || !savedPass) { setMensaje(t('auth.noSavedCredentials')); return; }
         setCargando(true);
         const { data, error } = await supabase.auth.signInWithPassword({ email: savedEmail, password: savedPass });
         if (error) throw error;
         onLogin(data.user);
       }
     } catch (e) {
-      setMensaje('No se pudo autenticar con biometría');
+      setMensaje(t('auth.biometricError'));
     } finally { setCargando(false); }
   };
 
@@ -152,19 +155,19 @@ export default function LoginScreen({ onLogin }) {
         <View style={styles.resetCard}>
           <Text style={styles.resetEmoji}>{fusionFallida === 'notificada' ? '⚙️' : '📞'}</Text>
           <Text style={styles.resetTitulo}>
-            {fusionFallida === 'notificada' ? 'Estamos en ello' : 'Contactanos'}
+            {fusionFallida === 'notificada' ? t('auth.accountIssueTitle') : t('auth.contactUs')}
           </Text>
           {fusionFallida === 'notificada' ? (
             <Text style={styles.resetTexto}>
-              Detectamos un problema con tu cuenta y ya notificamos al equipo Korva automáticamente. Lo resolveremos en las próximas horas. No hace falta que nos escribas — te avisamos por email cuando esté solucionado.
+              {t('auth.accountIssueNotified')}
             </Text>
           ) : (
             <Text style={styles.resetTexto}>
-              Detectamos un problema con tu cuenta. Por favor escribinos por WhatsApp al +61474024238 para resolverlo.
+              {t('auth.accountIssueContact')}
             </Text>
           )}
           <TouchableOpacity style={styles.button} onPress={() => { setFusionFallida(null); setCargando(false); }}>
-            <Text style={styles.buttonText}>Entendido</Text>
+            <Text style={styles.buttonText}>{t('common.understood')}</Text>
           </TouchableOpacity>
         </View>
       </View>
@@ -176,11 +179,11 @@ export default function LoginScreen({ onLogin }) {
       <View style={styles.container}>
         <View style={styles.resetCard}>
           <Text style={styles.resetEmoji}>📧</Text>
-          <Text style={styles.resetTitulo}>Email enviado</Text>
-          <Text style={styles.resetTexto}>Revisá tu bandeja de entrada y seguí las instrucciones para restablecer tu contraseña.</Text>
+          <Text style={styles.resetTitulo}>{t('auth.emailSent')}</Text>
+          <Text style={styles.resetTexto}>{t('auth.emailInstructions')}</Text>
           <TouchableOpacity style={styles.button} onPress={() => { setResetMode(false); setResetEnviado(false); }}>
             <View style={styles.btnRow}>
-              <Text style={styles.buttonText}>Volver al login</Text>
+              <Text style={styles.buttonText}>{t('auth.backToLogin')}</Text>
               <Ionicons name="arrow-forward" size={16} color="#FFFFFF" />
             </View>
           </TouchableOpacity>
@@ -199,10 +202,14 @@ export default function LoginScreen({ onLogin }) {
       <Animated.View style={[styles.hero, { opacity: fadeAnim, transform: [{ translateY: slideAnim }] }]}>
         <Ionicons name="compass-outline" size={36} color={colors.brandOrangeSoft} style={{ marginBottom: 12 }} />
         <Text style={styles.logo}>KORVA</Text>
-        <Text style={styles.adventure}>AVENTURAS</Text>
-        <Text style={styles.tagline}>Desafíos virtuales.</Text>
-        <Text style={styles.taglineBold}>Medallas reales.</Text>
+        <Text style={styles.adventure}>{language === 'en' ? 'ADVENTURES' : 'AVENTURAS'}</Text>
+        <Text style={styles.tagline}>{t('auth.tagline.first')}</Text>
+        <Text style={styles.taglineBold}>{t('auth.tagline.second')}</Text>
       </Animated.View>
+
+      <View style={{ alignItems: 'center', marginBottom: 18 }}>
+        <LanguageSelector compact />
+      </View>
 
       <Animated.View style={[styles.card, { opacity: fadeAnim, transform: [{ translateY: slideAnim }] }]}>
 
@@ -215,7 +222,7 @@ export default function LoginScreen({ onLogin }) {
                 onPress={() => cambiarModo('login')}
               >
                 <Text style={[styles.modoBtnText, modo === 'login' && styles.modoBtnTextActivo]}>
-                  Iniciar sesión
+                  {t('auth.login')}
                 </Text>
               </TouchableOpacity>
               <TouchableOpacity
@@ -224,19 +231,19 @@ export default function LoginScreen({ onLogin }) {
                 onPress={() => cambiarModo('registro')}
               >
                 <Text style={[styles.modoBtnText, modo === 'registro' && styles.modoBtnTextActivo]}>
-                  Registrarse
+                  {t('auth.register')}
                 </Text>
               </TouchableOpacity>
             </View>
 
             {modo === 'registro' && (
               <View style={styles.inputContainer}>
-                <Text style={styles.inputLabel}>NOMBRE COMPLETO</Text>
+                <Text style={styles.inputLabel}>{t('auth.fullName')}</Text>
                 <TextInput
                   style={styles.input}
                   value={nombre}
                   onChangeText={setNombre}
-                  placeholder="Tu nombre"
+                  placeholder={t('auth.namePlaceholder')}
                   placeholderTextColor={colors.textMuted}
                   autoCapitalize="words"
                 />
@@ -244,12 +251,12 @@ export default function LoginScreen({ onLogin }) {
             )}
 
             <View style={styles.inputContainer}>
-              <Text style={styles.inputLabel}>EMAIL</Text>
+              <Text style={styles.inputLabel}>{t('auth.email')}</Text>
               <TextInput
                 style={styles.input}
                 value={email}
                 onChangeText={setEmail}
-                placeholder="tu@email.com"
+                placeholder={t('auth.emailPlaceholder')}
                 placeholderTextColor={colors.textMuted}
                 keyboardType="email-address"
                 autoCapitalize="none"
@@ -262,7 +269,7 @@ export default function LoginScreen({ onLogin }) {
             </View>
 
             <View style={styles.inputContainer}>
-              <Text style={styles.inputLabel}>CONTRASEÑA</Text>
+              <Text style={styles.inputLabel}>{t('auth.password')}</Text>
               <View style={styles.inputRow}>
                 <TextInput
                   style={[styles.input, { flex: 1, borderTopRightRadius: 0, borderBottomRightRadius: 0 }]}
@@ -279,20 +286,20 @@ export default function LoginScreen({ onLogin }) {
                   placeholderTextColor={colors.textMuted}
                   secureTextEntry={!verPassword}
                 />
-                <TouchableOpacity style={styles.ojito} accessibilityRole="button" accessibilityLabel={verPassword ? "Ocultar contraseña" : "Mostrar contraseña"} onPress={() => setVerPassword(!verPassword)}>
+                <TouchableOpacity style={styles.ojito} accessibilityRole="button" accessibilityLabel={verPassword ? t('auth.hidePassword') : t('auth.showPassword')} onPress={() => setVerPassword(!verPassword)}>
                   <Ionicons name={verPassword ? "eye-off-outline" : "eye-outline"} size={22} color={colors.textSoft} />
                 </TouchableOpacity>
               </View>
               {modo === 'registro' && password.length > 0 && (
                 <View style={styles.verificadorBox}>
                   <Text style={[styles.verificadorItem, password.length >= 8 && styles.verificadorOk]}>
-                    {password.length >= 8 ? '✅' : '❌'} 8 caracteres mínimo
+                    {password.length >= 8 ? '✅' : '❌'} {t('password.minimumLength')}
                   </Text>
                   <Text style={[styles.verificadorItem, /[A-Z]/.test(password) && styles.verificadorOk]}>
-                    {/[A-Z]/.test(password) ? '✅' : '❌'} Una mayúscula
+                    {/[A-Z]/.test(password) ? '✅' : '❌'} {t('password.oneUppercase')}
                   </Text>
                   <Text style={[styles.verificadorItem, /[0-9]/.test(password) && styles.verificadorOk]}>
-                    {/[0-9]/.test(password) ? '✅' : '❌'} Un número
+                    {/[0-9]/.test(password) ? '✅' : '❌'} {t('password.oneNumber')}
                   </Text>
                 </View>
               )}
@@ -300,7 +307,7 @@ export default function LoginScreen({ onLogin }) {
 
             {modo === 'registro' && (
               <View style={styles.inputContainer}>
-                <Text style={styles.inputLabel}>CONFIRMAR CONTRASEÑA</Text>
+                <Text style={styles.inputLabel}>{t('auth.confirmPassword')}</Text>
                 <View style={styles.inputRow}>
                   <TextInput
                     style={[styles.input, { flex: 1, borderTopRightRadius: 0, borderBottomRightRadius: 0 }]}
@@ -319,7 +326,7 @@ export default function LoginScreen({ onLogin }) {
                 </View>
                 {passwordConfirm.length > 0 && (
                   <Text style={[styles.verificadorItem, password === passwordConfirm ? styles.verificadorOk : styles.verificadorError, { marginTop: 6 }]}>
-                    {password === passwordConfirm ? '✅ Las contraseñas coinciden' : '❌ Las contraseñas no coinciden'}
+                    {password === passwordConfirm ? t('auth.passwordsMatch') : t('auth.passwordsDoNotMatch')}
                   </Text>
                 )}
               </View>
@@ -341,7 +348,7 @@ export default function LoginScreen({ onLogin }) {
               ) : (
                 <View style={styles.btnRow}>
                   <Text style={styles.buttonText}>
-                    {modo === 'login' ? 'Iniciar sesión' : 'Crear cuenta'}
+                    {modo === 'login' ? t('auth.login') : t('auth.createAccount')}
                   </Text>
                   <Ionicons name="arrow-forward" size={16} color="#FFFFFF" />
                 </View>
@@ -350,13 +357,13 @@ export default function LoginScreen({ onLogin }) {
 
             {modo === 'login' && biometriaDisponible && (
               <TouchableOpacity style={styles.biometriaBtn} disabled={cargando} onPress={loginConBiometria}>
-                <View style={styles.btnRow}><Ionicons name="finger-print-outline" size={20} color={colors.textSoft} /><Text style={styles.biometriaBtnText}>Usar Face ID o huella</Text></View>
+                <View style={styles.btnRow}><Ionicons name="finger-print-outline" size={20} color={colors.textSoft} /><Text style={styles.biometriaBtnText}>{t('auth.biometricsOption')}</Text></View>
               </TouchableOpacity>
             )}
 
             {modo === 'login' && (
               <TouchableOpacity onPress={() => setResetMode(true)} style={styles.olvideBtnContainer}>
-                <Text style={styles.olvideBtnText}>¿Olvidaste tu contraseña?</Text>
+                <Text style={styles.olvideBtnText}>{t('auth.forgotPassword')}</Text>
               </TouchableOpacity>
             )}
 
@@ -364,16 +371,16 @@ export default function LoginScreen({ onLogin }) {
           </>
         ) : (
           <>
-            <Text style={styles.resetTituloForm}>🔑 Restablecer contraseña</Text>
-            <Text style={styles.resetSubtitulo}>Te enviamos un link a tu email para que puedas crear una nueva contraseña.</Text>
+            <Text style={styles.resetTituloForm}>🔑 {t('auth.resetPassword')}</Text>
+            <Text style={styles.resetSubtitulo}>{t('auth.resetHint')}</Text>
 
             <View style={styles.inputContainer}>
-              <Text style={styles.inputLabel}>EMAIL</Text>
+              <Text style={styles.inputLabel}>{t('auth.email')}</Text>
               <TextInput
                 style={styles.input}
                 value={email}
                 onChangeText={setEmail}
-                placeholder="tu@email.com"
+                placeholder={t('auth.emailPlaceholder')}
                 placeholderTextColor={colors.textMuted}
                 keyboardType="email-address"
                 autoCapitalize="none"
@@ -400,7 +407,7 @@ export default function LoginScreen({ onLogin }) {
                 <ActivityIndicator color="#FFFFFF" />
               ) : (
                 <View style={styles.btnRow}>
-                  <Text style={styles.buttonText}>Enviar link</Text>
+                  <Text style={styles.buttonText}>{t('auth.sendLink')}</Text>
                   <Ionicons name="arrow-forward" size={16} color="#FFFFFF" />
                 </View>
               )}
@@ -409,12 +416,12 @@ export default function LoginScreen({ onLogin }) {
             <TouchableOpacity onPress={() => setResetMode(false)} style={styles.olvideBtnContainer}>
               <View style={styles.btnRowBack}>
                 <Ionicons name="arrow-back" size={14} color="#4a6a8a" />
-                <Text style={styles.olvideBtnText}>Volver al login</Text>
+                <Text style={styles.olvideBtnText}>{t('auth.backToLogin')}</Text>
               </View>
             </TouchableOpacity>
           </>
         )}
-        <TouchableOpacity accessibilityRole="button" onPress={() => setVerLegal(true)} style={{ paddingVertical: 20 }}><Text style={{ color: colors.actionBlue, textAlign: 'center' }}>Términos de uso y privacidad</Text></TouchableOpacity>
+        <TouchableOpacity accessibilityRole="button" onPress={() => setVerLegal(true)} style={{ paddingVertical: 20 }}><Text style={{ color: colors.actionBlue, textAlign: 'center' }}>{t('auth.termsAndPrivacy')}</Text></TouchableOpacity>
       </Animated.View>
     </ScrollView>
     </KeyboardAvoidingView>

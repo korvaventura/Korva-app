@@ -12,9 +12,12 @@ import { colors } from '../theme/korvaTheme';
 import IslandiaInvitacion from '../components/IslandiaInvitacion';
 import useRutaLibre from '../services/useRutaLibre';
 import { useTourScroll, useTourTarget } from '../components/tour/Tour';
+import { useI18n } from '../i18n/I18nContext';
+import { localizedChallengeDescription } from '../i18n/challengeCopy';
 const BACKEND_URL = 'https://korva-app-production.up.railway.app';
 
 export default function CatalogoScreen() {
+  const { t, language } = useI18n();
   // Islandia, la ruta gratuita, fija arriba del catálogo para quien no la empezó.
   const { estado: rutaLibre } = useRutaLibre();
   const navigation = useNavigation();
@@ -51,7 +54,7 @@ export default function CatalogoScreen() {
     try {
       const res = await fetch(`${BACKEND_URL}/challenges`);
       const data = await res.json();
-      if (!res.ok || !Array.isArray(data)) throw new Error('No se pudo consultar el catálogo');
+      if (!res.ok || !Array.isArray(data)) throw new Error(t('catalog.loadError'));
       setChallenges(data);
     } catch { setError(true); }
     finally { setCargando(false); }
@@ -71,7 +74,7 @@ export default function CatalogoScreen() {
     const timeout = setTimeout(() => controller.abort(), 15000);
     try {
       const link = challengeSeleccionado?.link_shopify;
-      if (!link || !/^https:\/\//i.test(link)) throw new Error('La tienda de este desafío todavía no está disponible. Contactanos a korvaventura@gmail.com.');
+      if (!link || !/^https:\/\//i.test(link)) throw new Error(t('catalog.storeNotReady'));
       const { data: { session } } = await supabase.auth.getSession();
       if (session?.user?.id) {
         const res = await fetch(`${BACKEND_URL}/challenges/inscribir`, {
@@ -79,21 +82,22 @@ export default function CatalogoScreen() {
           body: JSON.stringify({ user_id: session.user.id, challenge_id: challengeSeleccionado.id, version, modalidad: modalidadLegacy(version) }),
         });
         const data = await res.json();
-        if (!res.ok || data.error) throw new Error('No pudimos preparar tu compra. Intentá nuevamente.');
+        if (!res.ok || data.error) throw new Error(t('catalog.preparePurchaseError'));
       }
       await Linking.openURL(link);
       setModalTienda(false);
-    } catch (error) { Alert.alert('No pudimos abrir la tienda', error.name === 'AbortError' ? 'La conexión tardó demasiado. Intentá nuevamente.' : error.message); }
+    } catch (error) { Alert.alert(t('catalog.storeOpenError'), error.name === 'AbortError' ? t('catalog.connectionTimeout') : error.message); }
     finally { clearTimeout(timeout); tiendaPendiente.current = false; setAbriendoTienda(false); }
   };
 
   const modalCompra = (
-    <KorvaSheet visible={modalTienda} title="Ir a la tienda" onClose={cerrarTienda}>
+    <KorvaSheet visible={modalTienda} title={t('catalog.storeModalTitle')} onClose={cerrarTienda}>
       <Text style={styles.modalTitle}>{challengeSeleccionado?.title}</Text>
-      <Text style={styles.modalCopy}>Incluye el desafío virtual y su medalla física. En la tienda podés consultar el precio final y el envío.</Text>
-      <Text style={styles.modalCopy}>Comprá con el mismo correo que usás en Korva para vincular el desafío a tu cuenta.</Text>
+      <Text style={styles.modalCopy}>{t('catalog.virtualMedalInfo')}</Text>
+      <Text style={styles.physicalNotice}>{t('catalog.physicalLanguageNotice')}</Text>
+      <Text style={styles.modalCopy}>{t('catalog.sameEmailInfo')}</Text>
       <TouchableOpacity style={[styles.storeButton, { flex: 0, minHeight: 52 }]} onPress={() => irALaTienda()} disabled={abriendoTienda}>
-        {abriendoTienda ? <ActivityIndicator color={colors.text} /> : <><Text style={styles.storeText}>Continuar a la tienda</Text><Ionicons name="open-outline" size={17} color={colors.text} /></>}
+        {abriendoTienda ? <ActivityIndicator color={colors.text} /> : <><Text style={styles.storeText}>{t('catalog.continueStore')}</Text><Ionicons name="open-outline" size={17} color={colors.text} /></>}
       </TouchableOpacity>
     </KorvaSheet>
   );
@@ -109,44 +113,48 @@ export default function CatalogoScreen() {
   return (
     <SafeAreaView style={styles.screen} edges={['top']}>
       <ScrollView ref={scrollRef} contentContainerStyle={styles.container} onScroll={alDesplazarTour} scrollEventThrottle={64}>
-        <Text style={styles.eyebrow}>TU PRÓXIMA AVENTURA</Text>
-        <Text style={styles.title}>Catálogo</Text>
-        <Text style={styles.subtitle}>Elegí una ruta. Completala a tu ritmo.</Text>
+        <Text style={styles.eyebrow}>{t('catalog.eyebrow')}</Text>
+        <Text style={styles.title}>{t('catalog.title')}</Text>
+        <Text style={styles.subtitle}>{t('catalog.subtitle')}</Text>
         {!rutaLibre.cargando && !!rutaLibre.datos && (
           <IslandiaInvitacion navigation={navigation} userId={rutaLibre.datos.userId} participacion={rutaLibre.datos.participacion} lugar="catalogo" />
         )}
         <View style={styles.purchaseNote}>
           <Ionicons name="medal-outline" size={20} color={colors.brandOrangeSoft} />
-          <Text style={styles.noteText}>Desafíos con medalla física · compra necesaria</Text>
+          <Text style={styles.noteText}>{t('catalog.medalPurchaseNote')}</Text>
+        </View>
+        <View style={styles.physicalNoticeRow} accessibilityRole="text">
+          <Ionicons name="information-circle-outline" size={18} color={colors.actionBlue} />
+          <Text style={styles.physicalNoticeCatalog}>{t('catalog.physicalLanguageNotice')}</Text>
         </View>
         {cargando ? <ActivityIndicator color={colors.actionBlue} style={{ marginVertical: 32 }} /> : error ? (
-          <View style={styles.empty}><Text style={styles.noteText}>No pudimos cargar el catálogo.</Text><TouchableOpacity style={styles.detailButton} onPress={cargarChallenges}><Text style={styles.detailText}>Reintentar</Text></TouchableOpacity></View>
-        ) : challenges.length === 0 ? <Text style={styles.noteText}>No hay desafíos disponibles por el momento.</Text> : challenges.map((item, i) => {
+          <View style={styles.empty}><Text style={styles.noteText}>{t('catalog.loadError')}</Text><TouchableOpacity style={styles.detailButton} onPress={cargarChallenges}><Text style={styles.detailText}>{t('catalog.retry')}</Text></TouchableOpacity></View>
+        ) : challenges.length === 0 ? <Text style={styles.noteText}>{t('catalog.empty')}</Text> : challenges.map((item, i) => {
           const inscripcion = misDesafios.find((uc) => uc.challenge_id === item.id);
           const precio = precioReferencia(item);
           return (
             <View key={item.id} style={styles.card} ref={i === 0 ? refTourDesafio : undefined} collapsable={false}>
-              <TouchableOpacity onPress={() => abrirDetalle(item)} accessibilityRole="button" accessibilityLabel={`Explorar ${item.title}`}>
+              <TouchableOpacity onPress={() => abrirDetalle(item)} accessibilityRole="button" accessibilityLabel={`${t('catalog.exploreRoute')} ${item.title}`}>
                 <View style={styles.imageWrapper}>
                   {item.medal_image_url ? <Image source={{ uri: item.medal_image_url }} style={styles.image} resizeMode="contain" /> : <View style={styles.imagePlaceholder}><Ionicons name="medal-outline" size={52} color={colors.textMuted} /></View>}
-                  {inscripcion && <View style={styles.badge}><Ionicons name={inscripcion.status === 'pending' ? 'time-outline' : 'checkmark-circle-outline'} size={14} color={colors.brandOrangeSoft} /><Text style={styles.badgeText}>{inscripcion.status === 'pending' ? 'Compra pendiente' : 'En tus desafíos'}</Text></View>}
+                  {inscripcion && <View style={styles.badge}><Ionicons name={inscripcion.status === 'pending' ? 'time-outline' : 'checkmark-circle-outline'} size={14} color={colors.brandOrangeSoft} /><Text style={styles.badgeText}>{inscripcion.status === 'pending' ? t('catalog.pendingPurchase') : t('catalog.inYourChallenges')}</Text></View>}
                   {!inscripcion && item.oferta_texto && <View style={styles.badge}><Text style={styles.badgeText}>{item.oferta_texto}</Text></View>}
                 </View>
               </TouchableOpacity>
               <View style={styles.cardBody}>
                 <Text style={styles.cardTitle}>{item.title}</Text>
-                <Text style={styles.description} numberOfLines={2}>{item.description}</Text>
-                <View style={styles.versions}>{distanciaDeVersion(item, ESTANDAR) > 0 && <Text style={styles.version}>{distanciaDeVersion(item, ESTANDAR)} km · A tu ritmo</Text>}</View>
-                <View style={styles.priceRow}><Text style={styles.price}>{precio ? `Referencia · ${precio}` : 'Consultar precio en la tienda'}</Text><Ionicons name="bag-outline" size={16} color={colors.textMuted} /></View>
+                <Text style={styles.description} numberOfLines={2}>{localizedChallengeDescription(item, language)}</Text>
+                <View style={styles.versions}>{distanciaDeVersion(item, ESTANDAR) > 0 && <Text style={styles.version}>{distanciaDeVersion(item, ESTANDAR)} km · {t('catalog.atYourPace')}</Text>}</View>
+                <View style={styles.priceRow}><Text style={styles.price}>{precio ? `${t('catalog.referencePrice')} · ${precio}` : t('catalog.checkStorePrice')}</Text><Ionicons name="bag-outline" size={16} color={colors.textMuted} /></View>
                 <View style={styles.buttons}>
-                  <TouchableOpacity style={styles.detailButton} onPress={() => abrirDetalle(item)}><Text style={styles.detailText}>Explorar ruta</Text></TouchableOpacity>
-                  <TouchableOpacity style={styles.storeButton} onPress={() => prepararTienda(item)} ref={i === 0 ? refTourTienda : undefined} collapsable={false}><Text style={styles.storeText}>Ver en la tienda</Text><Ionicons name="open-outline" size={15} color={colors.text} /></TouchableOpacity>
+                  <TouchableOpacity style={styles.detailButton} onPress={() => abrirDetalle(item)}><Text style={styles.detailText}>{t('catalog.exploreRoute')}</Text></TouchableOpacity>
+                  <TouchableOpacity style={styles.storeButton} onPress={() => prepararTienda(item)} ref={i === 0 ? refTourTienda : undefined} collapsable={false}><Text style={styles.storeText}>{t('catalog.viewStore')}</Text><Ionicons name="open-outline" size={15} color={colors.text} /></TouchableOpacity>
                 </View>
               </View>
             </View>
           );
         })}
-        <Text style={styles.footer}>Precio final y moneda en la tienda. También podés registrar actividades gratis en Modo libre.</Text>
+        <Text style={styles.footer}>{t('catalog.footer')}</Text>
       </ScrollView>
       {modalCompra}
     </SafeAreaView>
@@ -155,7 +163,8 @@ export default function CatalogoScreen() {
 const styles = StyleSheet.create({
   screen: { flex:1,backgroundColor:colors.background }, container:{padding:24,paddingTop:16,paddingBottom:40},
   eyebrow:{color:colors.brandOrangeSoft,fontSize:9,letterSpacing:2,fontWeight:'800',marginBottom:8}, title:{color:colors.text,fontSize:28,fontWeight:'900'}, subtitle:{color:colors.textSoft,fontSize:13,lineHeight:20,marginTop:6,marginBottom:18},
-  purchaseNote:{flexDirection:'row',alignItems:'center',gap:10,marginBottom:24}, noteText:{color:colors.textMuted,fontSize:12,lineHeight:19,flexShrink:1},
+  purchaseNote:{flexDirection:'row',alignItems:'center',gap:10,marginBottom:10}, noteText:{color:colors.textMuted,fontSize:12,lineHeight:19,flexShrink:1},
+  physicalNoticeRow:{flexDirection:'row',alignItems:'flex-start',gap:8,backgroundColor:colors.surfaceSoft,borderRadius:12,borderWidth:1,borderColor:colors.borderSoft,padding:12,marginBottom:22},physicalNoticeCatalog:{flex:1,color:colors.textSoft,fontSize:11,lineHeight:17},physicalNotice:{color:colors.textSoft,fontSize:12,lineHeight:18,backgroundColor:colors.backgroundDeep,borderRadius:10,padding:12,marginBottom:16},
   card:{backgroundColor:colors.surfaceSoft,borderWidth:1,borderColor:colors.borderSoft,borderRadius:24,overflow:'hidden',marginBottom:24}, imageWrapper:{position:'relative'},image:{height:220,width:'100%',backgroundColor:'#f5f5f5'},imagePlaceholder:{height:180,alignItems:'center',justifyContent:'center'},
   badge:{position:'absolute',top:12,left:12,right:12,alignSelf:'flex-start',flexDirection:'row',gap:6,alignItems:'center',padding:8,borderRadius:12,backgroundColor:colors.backgroundDeep},badgeText:{color:colors.textSoft,fontSize:11,fontWeight:'700',flexShrink:1},
   cardBody:{padding:18},cardTitle:{color:colors.text,fontSize:22,fontWeight:'800',marginBottom:6},description:{color:colors.textSoft,fontSize:12,lineHeight:19,marginBottom:14},versions:{flexDirection:'row',flexWrap:'wrap',gap:8,marginBottom:16},version:{backgroundColor:colors.backgroundDeep,paddingHorizontal:10,paddingVertical:8,borderRadius:10,color:colors.textSoft,fontSize:11},

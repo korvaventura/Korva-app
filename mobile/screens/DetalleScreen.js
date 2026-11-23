@@ -7,16 +7,19 @@ import { useState, useRef, useCallback } from 'react';
 import { Ionicons } from '@expo/vector-icons';
 import MapaRecorrido from './MapaRecorrido';
 import { versionesDelDesafio, distanciaDeVersion } from '../utils/versionDesafio';
+import { useI18n } from '../i18n/I18nContext';
+import { localizedChallengeDescription } from '../i18n/challengeCopy';
 
 const COMO_FUNCIONA = [
-  { emoji: '1️⃣', titulo: 'Comprá en la tienda', desc: 'Una vez confirmado el pago, el desafío se activa automáticamente en la app.' },
-  { emoji: '2️⃣', titulo: 'Registrá tus km', desc: 'Abrí Registrar y elegí GPS o Manual. También podés sincronizar Strava si está habilitado y conectado en tu cuenta.' },
-  { emoji: '3️⃣', titulo: 'Movete a tu ritmo', desc: 'Caminá, corré o pedaleá: todos los km cuentan igual. No hay límite de tiempo para completar la distancia.' },
-  { emoji: '4️⃣', titulo: 'Recibí tu medalla', desc: 'El progreso en la app y el envío de tu pedido se gestionan por separado. Consultá el seguimiento y las condiciones de envío.' },
+  { emoji: '1️⃣', title: 'detail.step1.title', body: 'detail.step1.body' },
+  { emoji: '2️⃣', title: 'detail.step2.title', body: 'detail.step2.body' },
+  { emoji: '3️⃣', title: 'detail.step3.title', body: 'detail.step3.body' },
+  { emoji: '4️⃣', title: 'detail.step4.title', body: 'detail.step4.body' },
 ];
 
 
 export default function DetalleScreen({ challenge, onVolver, onInscribir }) {
+  const { t, language } = useI18n();
   const scrollRef = useRef(null);
   const scrollYRef = useRef(0);
   const mostrarHistoria = useCallback((historia) => {
@@ -72,29 +75,33 @@ export default function DetalleScreen({ challenge, onVolver, onInscribir }) {
         <TouchableOpacity style={styles.backBtn} onPress={onVolver}>
           <View style={styles.backBtnRow}>
             <Ionicons name="arrow-back" size={14} color={colors.text} />
-            <Text style={styles.backBtnText}>Volver</Text>
+          <Text style={styles.backBtnText}>{t('detail.back')}</Text>
           </View>
         </TouchableOpacity>
         <View style={styles.heroBadge}>
-          <Text style={styles.heroBadgeText}>MEDALLA FÍSICA</Text>
+          <Text style={styles.heroBadgeText}>{t('detail.physicalMedal')}</Text>
         </View>
       </View>
 
       <View style={styles.seccion}>
         <Text style={styles.deporte}>
-          DESAFÍO VIRTUAL
+          {t('detail.virtualChallenge')}
         </Text>
         <Text style={styles.titulo}>{challenge.title}</Text>
-        <Text style={styles.descripcion}>{challenge.description}</Text>
+        <Text style={styles.descripcion}>{localizedChallengeDescription(challenge, language)}</Text>
+        <View style={styles.physicalLanguageNote} accessibilityRole="text">
+          <Ionicons name="information-circle-outline" size={19} color={colors.actionBlue} />
+          <Text style={styles.physicalLanguageText}>{t('catalog.physicalLanguageNotice')}</Text>
+        </View>
       </View>
 
       {distanciaTotal > 0 && (
         <View style={styles.seccion}>
-          <Text style={styles.seccionTitulo}>{distanciaTotal} km · A tu ritmo</Text>
+          <Text style={styles.seccionTitulo}>{distanciaTotal} km · {t('detail.atYourPace')}</Text>
           {versiones.length > 1 && (
             <>
               <TouchableOpacity style={styles.distanciasToggle} onPress={() => setDistanciasAbiertas(prev => !prev)} accessibilityRole="button" accessibilityState={{ expanded: distanciasAbiertas }}>
-                <Text style={styles.distanciasToggleText}>Opciones de distancia</Text>
+                <Text style={styles.distanciasToggleText}>{t('detail.distanceOptions')}</Text>
                 <Ionicons name={distanciasAbiertas ? 'chevron-up' : 'chevron-down'} size={16} color={colors.actionBlue} />
               </TouchableOpacity>
               {distanciasAbiertas && (
@@ -107,7 +114,7 @@ export default function DetalleScreen({ challenge, onVolver, onInscribir }) {
                       </View>
                     ))}
                   </View>
-                  <Text style={styles.mapaSubtitulo}>Podés cambiar la distancia desde Perfil. Caminando, corriendo o en bici: todos los km suman igual.</Text>
+                  <Text style={styles.mapaSubtitulo}>{t('detail.distanceCanChange')}</Text>
                 </View>
               )}
             </>
@@ -127,8 +134,8 @@ export default function DetalleScreen({ challenge, onVolver, onInscribir }) {
           <View style={styles.comoFuncionaToggleCopy}>
             <Ionicons name="information-circle-outline" size={19} color={colors.textSoft} />
             <View style={{ flex: 1 }}>
-              <Text style={styles.comoFuncionaTitulo}>¿Cómo funciona el desafío?</Text>
-              {!comoFuncionaAbierto && <Text style={styles.comoFuncionaResumen}>Compra · registrá tus km · completá a tu ritmo · recibí tu medalla</Text>}
+              <Text style={styles.comoFuncionaTitulo}>{t('detail.howItWorks')}</Text>
+              {!comoFuncionaAbierto && <Text style={styles.comoFuncionaResumen}>{t('detail.howItWorksSummary')}</Text>}
             </View>
           </View>
           <Ionicons name={comoFuncionaAbierto ? 'chevron-up' : 'chevron-down'} size={17} color={colors.textMuted} />
@@ -139,8 +146,8 @@ export default function DetalleScreen({ challenge, onVolver, onInscribir }) {
               <View key={i} style={styles.pasoRow}>
                 <Text style={styles.pasoEmoji}>{i + 1}</Text>
                 <View style={styles.pasoInfo}>
-                  <Text style={styles.pasoTitulo}>{paso.titulo}</Text>
-                  <Text style={styles.pasoDesc}>{paso.desc}</Text>
+                  <Text style={styles.pasoTitulo}>{t(paso.title)}</Text>
+                  <Text style={styles.pasoDesc}>{t(paso.body)}</Text>
                 </View>
               </View>
             ))}
@@ -152,12 +159,12 @@ export default function DetalleScreen({ challenge, onVolver, onInscribir }) {
       <View style={styles.seccionRuta}>
         <View style={styles.rutaHeader}>
           <View style={{ flex: 1 }}>
-            <Text style={styles.rutaEyebrow}>EXPLORÁ LA AVENTURA</Text>
-            <Text style={styles.rutaTitulo}>La ruta</Text>
+            <Text style={styles.rutaEyebrow}>{t('detail.exploreAdventure')}</Text>
+            <Text style={styles.rutaTitulo}>{t('detail.route')}</Text>
           </View>
           <Ionicons name="map-outline" size={21} color={colors.brandOrangeSoft} />
         </View>
-        <Text style={styles.mapaSubtitulo}>Descubrí los checkpoints y las historias que vas desbloqueando a medida que avanzás.</Text>
+        <Text style={styles.mapaSubtitulo}>{t('detail.checkpoints')}</Text>
         <MapaRecorrido
           kmCompletados={0}
           distanciaTotal={distanciaTotal}
@@ -172,7 +179,7 @@ export default function DetalleScreen({ challenge, onVolver, onInscribir }) {
 
       {galeria.length > 0 && (
         <View style={styles.seccion}>
-          <Text style={styles.seccionTitulo}>📸 Galería</Text>
+          <Text style={styles.seccionTitulo}>{t('detail.gallery')}</Text>
           <ScrollView horizontal showsHorizontalScrollIndicator={false}>
             {galeria.map((url, i) => (
               <Image key={i} source={{ uri: url }} style={styles.galeriaImg} resizeMode="cover" />
@@ -184,20 +191,20 @@ export default function DetalleScreen({ challenge, onVolver, onInscribir }) {
       <TouchableOpacity style={styles.faqLinkBtn} onPress={() => setModalFaqVisible(true)}>
         <View style={styles.btnRow}>
           <Ionicons name="help-circle-outline" size={18} color={colors.actionBlue} />
-          <Text style={styles.faqLinkText}>¿Tenés dudas? Mirá las preguntas frecuentes</Text>
+          <Text style={styles.faqLinkText}>{t('detail.faqLink')}</Text>
         </View>
       </TouchableOpacity>
 
       <View style={styles.ctaWrapper}>
-        <Text style={styles.ctaPrecio}>{precio ? `Precio de referencia · ${precio}` : 'Consultar precio en la tienda'}</Text>
-        <Text style={styles.ctaPrecioArs}>Medalla física incluida · compra necesaria</Text>
+        <Text style={styles.ctaPrecio}>{precio ? `${t('detail.referencePrice')} · ${precio}` : t('detail.storePrice')}</Text>
+        <Text style={styles.ctaPrecioArs}>{t('detail.medalIncluded')}</Text>
         <TouchableOpacity style={styles.ctaBtn} onPress={onInscribir}>
           <View style={styles.btnRow}>
-            <Text style={styles.ctaBtnText}>Ver en la tienda</Text>
+            <Text style={styles.ctaBtnText}>{t('detail.viewStore')}</Text>
             <Ionicons name="arrow-forward" size={16} color={colors.text} />
           </View>
         </TouchableOpacity>
-        <Text style={styles.ctaSubtexto}>Precio final, moneda y condiciones de envío en la tienda.</Text>
+        <Text style={styles.ctaSubtexto}>{t('detail.storeConditions')}</Text>
       </View>
 
     </ScrollView>
@@ -235,6 +242,8 @@ const styles = StyleSheet.create({
   deporte: { fontSize: 11, fontWeight: 'bold', color: colors.actionBlue, letterSpacing: 1, marginBottom: 8 },
   titulo: { fontSize: 26, fontWeight: 'bold', color: colors.text, marginBottom: 10 },
   descripcion: { fontSize: 14, color: colors.textSoft, lineHeight: 22 },
+  physicalLanguageNote: { flexDirection: 'row', alignItems: 'flex-start', gap: 9, backgroundColor: colors.surfaceSoft, borderWidth: 1, borderColor: colors.borderSoft, borderRadius: 12, padding: 12, marginTop: 16 },
+  physicalLanguageText: { flex: 1, color: colors.textSoft, fontSize: 12, lineHeight: 18 },
   distanciasToggle: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', minHeight: 44, marginBottom: 8 },
   distanciasToggleText: { fontSize: 13, color: colors.actionBlue, fontWeight: '600' },
   modalidadesRow: { flexDirection: 'row', gap: 12, marginBottom: 10 },

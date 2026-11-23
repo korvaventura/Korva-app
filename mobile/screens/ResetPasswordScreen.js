@@ -2,8 +2,10 @@ import { StyleSheet, Text, View, TextInput, TouchableOpacity, ActivityIndicator,
 import { useState } from 'react';
 import { supabase } from '../supabase';
 import { Ionicons } from '@expo/vector-icons';
+import { useI18n } from '../i18n/I18nContext';
 
 export default function ResetPasswordScreen({ onVolver }) {
+  const { t } = useI18n();
   const [password, setPassword] = useState('');
   const [confirmar, setConfirmar] = useState('');
   const [cargando, setCargando] = useState(false);
@@ -11,18 +13,18 @@ export default function ResetPasswordScreen({ onVolver }) {
   const [listo, setListo] = useState(false);
 
   const handleReset = async () => {
-    if (!password || !confirmar) { setMensaje('Completá todos los campos'); return; }
-    if (password.length < 8) { setMensaje('La contraseña debe tener al menos 8 caracteres'); return; }
-    if (!/[A-Z]/.test(password)) { setMensaje('La contraseña debe tener al menos una mayúscula'); return; }
-    if (!/[0-9]/.test(password)) { setMensaje('La contraseña debe tener al menos un número'); return; }
-    if (password !== confirmar) { setMensaje('Las contraseñas no coinciden'); return; }
+    if (!password || !confirmar) { setMensaje(t('auth.allFieldsRequired')); return; }
+    if (password.length < 8) { setMensaje(t('auth.passwordLength')); return; }
+    if (!/[A-Z]/.test(password)) { setMensaje(t('auth.passwordUppercase')); return; }
+    if (!/[0-9]/.test(password)) { setMensaje(t('auth.passwordNumber')); return; }
+    if (password !== confirmar) { setMensaje(t('auth.passwordsMismatch')); return; }
     setCargando(true); setMensaje('');
     try {
       const { error } = await supabase.auth.updateUser({ password });
       if (error) throw error;
       setListo(true);
     } catch (error) {
-      setMensaje('Error al actualizar la contraseña. Intentá de nuevo.');
+      setMensaje(t('password.updateError'));
     } finally { setCargando(false); }
   };
 
@@ -31,11 +33,11 @@ export default function ResetPasswordScreen({ onVolver }) {
       <View style={styles.container}>
         <View style={styles.card}>
           <Text style={styles.emoji}>✅</Text>
-          <Text style={styles.titulo}>¡Contraseña actualizada!</Text>
-          <Text style={styles.subtitulo}>Ya podés iniciar sesión con tu nueva contraseña.</Text>
+          <Text style={styles.titulo}>{t('password.updated')}</Text>
+          <Text style={styles.subtitulo}>{t('password.updatedHint')}</Text>
           <TouchableOpacity style={styles.button} onPress={onVolver}>
             <View style={styles.btnRow}>
-              <Text style={styles.buttonText}>Ir al login</Text>
+              <Text style={styles.buttonText}>{t('password.goToLogin')}</Text>
               <Ionicons name="arrow-forward" size={16} color="#FFFFFF" />
             </View>
           </TouchableOpacity>
@@ -48,11 +50,11 @@ export default function ResetPasswordScreen({ onVolver }) {
     <KeyboardAvoidingView behavior={Platform.OS === 'ios' ? 'padding' : 'height'} style={styles.container}>
       <View style={styles.card}>
         <Text style={styles.emoji}>🔑</Text>
-        <Text style={styles.titulo}>Nueva contraseña</Text>
-        <Text style={styles.subtitulo}>Ingresá tu nueva contraseña para continuar.</Text>
+        <Text style={styles.titulo}>{t('password.newTitle')}</Text>
+        <Text style={styles.subtitulo}>{t('password.newHint')}</Text>
 
         <View style={styles.inputContainer}>
-          <Text style={styles.inputLabel}>NUEVA CONTRASEÑA</Text>
+          <Text style={styles.inputLabel}>{t('password.newLabel')}</Text>
           <TextInput
             style={styles.input}
             value={password}
@@ -64,20 +66,20 @@ export default function ResetPasswordScreen({ onVolver }) {
           {password.length > 0 && (
             <View style={{ marginTop: 8, gap: 4 }}>
               <Text style={{ fontSize: 12, color: password.length >= 8 ? '#4CAF50' : '#4a6a8a' }}>
-                {password.length >= 8 ? '✅' : '❌'} 8 caracteres mínimo
+                {password.length >= 8 ? '✅' : '❌'} {t('password.minimumLength')}
               </Text>
               <Text style={{ fontSize: 12, color: /[A-Z]/.test(password) ? '#4CAF50' : '#4a6a8a' }}>
-                {/[A-Z]/.test(password) ? '✅' : '❌'} Una mayúscula
+                {/[A-Z]/.test(password) ? '✅' : '❌'} {t('password.oneUppercase')}
               </Text>
               <Text style={{ fontSize: 12, color: /[0-9]/.test(password) ? '#4CAF50' : '#4a6a8a' }}>
-                {/[0-9]/.test(password) ? '✅' : '❌'} Un número
+                {/[0-9]/.test(password) ? '✅' : '❌'} {t('password.oneNumber')}
               </Text>
             </View>
           )}
         </View>
 
         <View style={styles.inputContainer}>
-          <Text style={styles.inputLabel}>CONFIRMAR CONTRASEÑA</Text>
+          <Text style={styles.inputLabel}>{t('password.confirmLabel')}</Text>
           <TextInput
             style={styles.input}
             value={confirmar}
@@ -103,7 +105,7 @@ export default function ResetPasswordScreen({ onVolver }) {
             <ActivityIndicator color="#FFFFFF" />
           ) : (
             <View style={styles.btnRow}>
-              <Text style={styles.buttonText}>Guardar contraseña</Text>
+              <Text style={styles.buttonText}>{t('password.save')}</Text>
               <Ionicons name="arrow-forward" size={16} color="#FFFFFF" />
             </View>
           )}
@@ -112,7 +114,7 @@ export default function ResetPasswordScreen({ onVolver }) {
         <TouchableOpacity onPress={onVolver} style={styles.volverContainer}>
           <View style={styles.btnRowBack}>
             <Ionicons name="arrow-back" size={14} color="#4a6a8a" />
-            <Text style={styles.volverText}>Volver al login</Text>
+            <Text style={styles.volverText}>{t('auth.backToLogin')}</Text>
           </View>
         </TouchableOpacity>
       </View>

@@ -21,14 +21,17 @@ import { Ionicons } from '@expo/vector-icons';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { colors, radius, spacing } from '../theme/korvaTheme';
 import { useTourScroll, useTourTarget } from '../components/tour/Tour';
+import { useI18n } from '../i18n/I18nContext';
+import LanguageSelector from '../components/LanguageSelector';
+import { localeForLanguage } from '../i18n/I18nContext';
 
 const BACKEND_URL = 'https://korva-app-production.up.railway.app';
 const SCREEN_WIDTH = Dimensions.get('window').width;
 const CARD_WIDTH = SCREEN_WIDTH - 48;
 
-const formatearFecha = (fecha) => {
+const formatearFecha = (fecha, language) => {
   if (!fecha) return '';
-  return new Date(fecha).toLocaleDateString('es-AR', { day: 'numeric', month: 'long', year: 'numeric' });
+  return new Date(fecha).toLocaleDateString(localeForLanguage(language), { day: 'numeric', month: 'long', year: 'numeric' });
 };
 
 const diasEntre = (fecha1, fecha2) => {
@@ -38,6 +41,7 @@ const diasEntre = (fecha1, fecha2) => {
 };
 
 export default function PerfilScreen() {
+  const { t, language } = useI18n();
   const [verLegal, setVerLegal] = useState(false);
   const navigation = useNavigation();
   const [usuario, setUsuario] = useState(null);
@@ -275,8 +279,10 @@ export default function PerfilScreen() {
       return;
     }
     const partes = input.split('/');
-    if (partes.length !== 3) { Alert.alert('Formato inválido', 'Usá DD/MM/AAAA'); return; }
-    const [dia, mes, anio] = partes.map(Number);
+    if (partes.length !== 3) { Alert.alert(t('profile.goalFormat'), language === 'en' ? t('profile.goalDateFormatEn') : t('profile.goalDateFormat')); return; }
+    const [primero, segundo, anio] = partes.map(Number);
+    const dia = language === 'en' ? segundo : primero;
+    const mes = language === 'en' ? primero : segundo;
     const fecha = new Date(anio, mes - 1, dia, 12, 0, 0);
     if (isNaN(fecha.getTime())) { Alert.alert('Fecha inválida'); return; }
     if (fecha <= new Date()) { Alert.alert('La fecha debe ser futura'); return; }
@@ -588,7 +594,7 @@ export default function PerfilScreen() {
 
   const formatearFechaCorta = (fecha) => {
     if (!fecha) return '';
-    return new Date(fecha).toLocaleDateString('es-AR', { day: 'numeric', month: 'short', year: 'numeric' });
+    return new Date(fecha).toLocaleDateString(localeForLanguage(language), { day: 'numeric', month: 'short', year: 'numeric' });
   };
 
   const toggleHistorial = () => {
@@ -613,42 +619,42 @@ export default function PerfilScreen() {
           <ScrollView contentContainerStyle={{ flexGrow: 1, justifyContent: 'center' }}>
             <View style={styles.modalCard}>
               <Text style={styles.modalEmoji}>🏃</Text>
-              <Text style={styles.modalTitulo}>Conectá Strava con Korva</Text>
-              <Text style={styles.modalSubtitulo}>Strava es una app gratuita para registrar entrenamientos. Cada actividad que registres en Strava se carga automáticamente a tu desafío Korva.</Text>
+              <Text style={styles.modalTitulo}>{t('strava.connectTitle')}</Text>
+              <Text style={styles.modalSubtitulo}>{t('strava.description')}</Text>
               <View style={styles.modalPaso}>
                 <Text style={styles.modalPasoEmoji}>📱</Text>
                 <View style={styles.modalPasoInfo}>
-                  <Text style={styles.modalPasoTitulo}>¿No tenés Strava?</Text>
-                  <Text style={styles.modalPasoDesc}>Descargala gratis en Google Play o App Store. Registrá tus salidas con el GPS del teléfono y listo.</Text>
+                  <Text style={styles.modalPasoTitulo}>{t('strava.noAccount')}</Text>
+                  <Text style={styles.modalPasoDesc}>{t('strava.download')}</Text>
                 </View>
               </View>
               <View style={styles.modalPaso}>
                 <Text style={styles.modalPasoEmoji}>🔗</Text>
                 <View style={styles.modalPasoInfo}>
-                  <Text style={styles.modalPasoTitulo}>¿Cómo funciona?</Text>
-                  <Text style={styles.modalPasoDesc}>Conectás tu cuenta de Strava una sola vez. Cada actividad que hagas en Strava se importa sola a Korva y suma al progreso de tu desafío.</Text>
+                  <Text style={styles.modalPasoTitulo}>{t('strava.howSync')}</Text>
+                  <Text style={styles.modalPasoDesc}>{t('strava.syncDetails')}</Text>
                 </View>
               </View>
               <View style={styles.modalPaso}>
                 <Text style={styles.modalPasoEmoji}>✅</Text>
                 <View style={styles.modalPasoInfo}>
-                  <Text style={styles.modalPasoTitulo}>Solo para atletas activos</Text>
-                  <Text style={styles.modalPasoDesc}>Necesitás tener un desafío activo para conectar Strava — que ya tenés 🎉</Text>
+                  <Text style={styles.modalPasoTitulo}>{t('strava.activeAthletes')}</Text>
+                  <Text style={styles.modalPasoDesc}>{t('strava.activeChallengeRequired')} 🎉</Text>
                 </View>
               </View>
               {/* Aviso importante antes de conectar */}
               <View style={{ backgroundColor: colors.background, borderRadius: 12, padding: 14, marginBottom: 16, borderLeftWidth: 3, borderLeftColor: colors.brandOrange }}>
-                <Text style={{ color: colors.brandOrange, fontWeight: 'bold', fontSize: 12, marginBottom: 8 }}>⚠️ ANTES DE CONECTAR, LEÉ ESTO:</Text>
-                <Text style={{ color: colors.textSoft, fontSize: 13, lineHeight: 20, marginBottom: 6 }}>• Si ya cargaste actividades manualmente, Strava puede volver a sumarlas si también las tenés ahí. Revisá tu historial y borrá las duplicadas desde la app.</Text>
-                <Text style={{ color: colors.textSoft, fontSize: 13, lineHeight: 20, marginBottom: 6 }}>• Todas tus actividades de Strava se importan automáticamente — incluyendo las de ciclismo, natación y caminata. Todo suma.</Text>
-                <Text style={{ color: colors.textSoft, fontSize: 13, lineHeight: 20 }}>• Para borrar una actividad, andá al Perfil y deslizá sobre ella en el historial.</Text>
+                <Text style={{ color: colors.brandOrange, fontWeight: 'bold', fontSize: 12, marginBottom: 8 }}>{t('profile.stravaWarningTitle')}</Text>
+                <Text style={{ color: colors.textSoft, fontSize: 13, lineHeight: 20, marginBottom: 6 }}>{t('profile.stravaWarning1')}</Text>
+                <Text style={{ color: colors.textSoft, fontSize: 13, lineHeight: 20, marginBottom: 6 }}>{t('profile.stravaWarning2')}</Text>
+                <Text style={{ color: colors.textSoft, fontSize: 13, lineHeight: 20 }}>{t('profile.stravaWarning3')}</Text>
               </View>
 
               <TouchableOpacity style={styles.modalBtn} onPress={conectarStravaConfirmado}>
-                <Text style={styles.modalBtnText}>Conectar Strava 🔗</Text>
+                <Text style={styles.modalBtnText}>{t('strava.connect')}</Text>
               </TouchableOpacity>
               <TouchableOpacity style={{ alignItems: 'center', paddingVertical: 12 }} onPress={() => setModalStravaInfoVisible(false)}>
-                <Text style={{ color: colors.textMuted, fontSize: 14 }}>Cerrar</Text>
+                <Text style={{ color: colors.textMuted, fontSize: 14 }}>{t('strava.close')}</Text>
               </TouchableOpacity>
             </View>
           </ScrollView>
@@ -659,24 +665,24 @@ export default function PerfilScreen() {
         <View style={styles.modalOverlay}>
           <View style={styles.modalCard}>
             <Text style={styles.modalEmoji}>🔗</Text>
-            <Text style={styles.modalTitulo}>Strava — En proceso</Text>
-            <Text style={styles.modalSubtitulo}>Ya solicitamos ampliar el acceso a Strava. Mientras tanto podés seguir sumando km normalmente.</Text>
+            <Text style={styles.modalTitulo}>{t('strava.pendingTitle')}</Text>
+            <Text style={styles.modalSubtitulo}>{t('strava.pendingDescription')}</Text>
             <View style={styles.modalPaso}>
               <Text style={styles.modalPasoEmoji}>⚙️</Text>
               <View style={styles.modalPasoInfo}>
-                <Text style={styles.modalPasoTitulo}>Límite temporal de Strava</Text>
-                <Text style={styles.modalPasoDesc}>Strava limita la cantidad de usuarios por app en fase de revisión. Ya solicitamos ampliar el cupo — es un trámite de Strava, no un problema de Korva.</Text>
+                <Text style={styles.modalPasoTitulo}>{t('strava.limitTitle')}</Text>
+                <Text style={styles.modalPasoDesc}>{t('strava.limitDescription')}</Text>
               </View>
             </View>
             <View style={styles.modalPaso}>
               <Text style={styles.modalPasoEmoji}>📝</Text>
               <View style={styles.modalPasoInfo}>
-                <Text style={styles.modalPasoTitulo}>Registrá tus km manualmente mientras tanto</Text>
-                <Text style={styles.modalPasoDesc}>Desde la pestaña "Registrar" cargás tus km en segundos. Tus medallas y logros se acumulan igual.</Text>
+                <Text style={styles.modalPasoTitulo}>{t('strava.logManually')}</Text>
+                <Text style={styles.modalPasoDesc}>{t('strava.manualDetails')}</Text>
               </View>
             </View>
             <TouchableOpacity style={styles.modalBtn} onPress={() => setModalStravaProximamente(false)}>
-              <Text style={styles.modalBtnText}>Entendido 👍</Text>
+              <Text style={styles.modalBtnText}>{t('common.understood')} 👍</Text>
             </TouchableOpacity>
           </View>
         </View>
@@ -687,24 +693,24 @@ export default function PerfilScreen() {
         <View style={styles.modalOverlay}>
           <View style={styles.modalCard}>
             <Text style={styles.modalEmoji}>🎉</Text>
-            <Text style={styles.modalTitulo}>¡Strava conectado!</Text>
-            <Text style={styles.modalSubtitulo}>Así funciona de ahora en adelante:</Text>
+            <Text style={styles.modalTitulo}>{t('strava.connectedTitle')}</Text>
+            <Text style={styles.modalSubtitulo}>{t('strava.connectedIntro')}</Text>
             <View style={styles.modalPaso}>
               <Text style={styles.modalPasoEmoji}>🏃</Text>
               <View style={styles.modalPasoInfo}>
-                <Text style={styles.modalPasoTitulo}>Salí a correr y registrá tu actividad en Strava</Text>
-                <Text style={styles.modalPasoDesc}>Usá Strava normalmente para trackear tu entrenamiento — ya sabemos que lo tenés 😉</Text>
+                <Text style={styles.modalPasoTitulo}>{t('strava.logRun')}</Text>
+                <Text style={styles.modalPasoDesc}>{t('strava.useNormally')}</Text>
               </View>
             </View>
             <View style={styles.modalPaso}>
               <Text style={styles.modalPasoEmoji}>✅</Text>
               <View style={styles.modalPasoInfo}>
-                <Text style={styles.modalPasoTitulo}>Tus km aparecen solos acá</Text>
-                <Text style={styles.modalPasoDesc}>Cada actividad que registres en Strava se suma automáticamente a tu desafío</Text>
+                <Text style={styles.modalPasoTitulo}>{t('strava.activityAuto')}</Text>
+                <Text style={styles.modalPasoDesc}>{t('strava.activitiesSync')}</Text>
               </View>
             </View>
             <TouchableOpacity style={styles.modalBtn} onPress={() => setModalStravaVisible(false)}>
-              <Text style={styles.modalBtnText}>¡Entendido, a correr! 🚀</Text>
+              <Text style={styles.modalBtnText}>{t('strava.gotItRun')}</Text>
             </TouchableOpacity>
           </View>
         </View>
@@ -764,13 +770,13 @@ export default function PerfilScreen() {
           </View>
         </TouchableOpacity>
           <View style={{ flex: 1 }}>
-            <Text style={styles.heroEyebrow}>PERFIL KORVA</Text>
+            <Text style={styles.heroEyebrow}>{t('profile.eyebrow')}</Text>
             <Text style={styles.nombre}>{usuario?.name || 'Cargando...'}</Text>
-            <Text style={styles.heroSub}>Cada paso cuenta</Text>
+            <Text style={styles.heroSub}>{t('profile.tagline')}</Text>
             <TouchableOpacity style={styles.editarPerfil} accessibilityRole="button"
               onPress={() => { setNombreEditado(usuario?.name || ''); setEditandoNombre(true); }}>
               <Ionicons name="create-outline" size={15} color={colors.actionBlue} />
-              <Text style={styles.editarPerfilText}>Editar perfil</Text>
+              <Text style={styles.editarPerfilText}>{t('profile.edit')}</Text>
             </TouchableOpacity>
           </View>
         </View>
@@ -782,7 +788,7 @@ export default function PerfilScreen() {
               value={nombreEditado}
               onChangeText={setNombreEditado}
               autoFocus
-              placeholder="Tu nombre completo"
+              placeholder={t('profile.namePlaceholder')}
               placeholderTextColor="#4a6a8a"
             />
             <View style={{ flexDirection: 'row', marginTop: 10 }}>
@@ -791,7 +797,7 @@ export default function PerfilScreen() {
                 onPress={async () => {
                   const nombre = nombreEditado.trim();
                   if (!nombre || nombre.length < 2) {
-                    Alert.alert('Nombre inválido', 'Ingresá tu nombre completo.');
+                    Alert.alert(t('profile.nameInvalid'), t('profile.enterFullName'));
                     return;
                   }
                   await fetch(`${BACKEND_URL}/usuarios/nombre`, {
@@ -803,17 +809,22 @@ export default function PerfilScreen() {
                   setEditandoNombre(false);
                 }}
               >
-                <Text style={{ color: colors.text, fontWeight: 'bold', fontSize: 13 }}>Guardar</Text>
+                <Text style={{ color: colors.text, fontWeight: 'bold', fontSize: 13 }}>{t('profile.save')}</Text>
               </TouchableOpacity>
               <TouchableOpacity
                 style={{ borderRadius: 8, paddingHorizontal: 16, paddingVertical: 8, borderWidth: 1, borderColor: '#2a3a4a' }}
                 onPress={() => setEditandoNombre(false)}
               >
-                <Text style={{ color: colors.textMuted, fontSize: 13 }}>Cancelar</Text>
+                <Text style={{ color: colors.textMuted, fontSize: 13 }}>{t('profile.cancel')}</Text>
               </TouchableOpacity>
             </View>
           </View>
         )}
+      </View>
+
+      <View style={{ backgroundColor: colors.surfaceSoft, borderRadius: 16, padding: 16, marginBottom: 16, borderWidth: 1, borderColor: colors.borderSoft, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }}>
+        <Text style={{ color: colors.text, fontSize: 13, fontWeight: '700' }}>{t('language.label')}</Text>
+        <LanguageSelector compact />
       </View>
 
       {/* Banner dirección faltante */}
@@ -824,8 +835,8 @@ export default function PerfilScreen() {
         >
           <Text style={{ fontSize: 20, marginRight: 10 }}>📦</Text>
           <View style={{ flex: 1 }}>
-            <Text style={{ color: colors.text, fontWeight: 'bold', fontSize: 14 }}>Cargá tu dirección de envío</Text>
-            <Text style={{ color: colors.textSoft, fontSize: 12 }}>Necesaria para gestionar tus envíos de medallas</Text>
+            <Text style={{ color: colors.text, fontWeight: 'bold', fontSize: 14 }}>{t('profile.shippingAddressMissing')}</Text>
+            <Text style={{ color: colors.textSoft, fontSize: 12 }}>{t('profile.shippingAddressNeeded')}</Text>
           </View>
           <Text style={{ color: '#7C3AED', fontSize: 16 }}>→</Text>
         </TouchableOpacity>
@@ -833,9 +844,9 @@ export default function PerfilScreen() {
 
       {/* Stats — solo los 3 más importantes */}
       <View style={styles.statsRow}>
-        <View style={styles.statCard}><Ionicons name="navigate-outline" size={16} color={colors.brandOrangeSoft} style={{ marginBottom: 6 }} /><Text style={styles.statNumero}>{stats?.total_km || 0}</Text><Text style={styles.statLabel}>km totales</Text></View>
-        <View style={styles.statCard}><Ionicons name="medal-outline" size={16} color={colors.brandOrangeSoft} style={{ marginBottom: 6 }} /><Text style={styles.statNumero}>{stats?.medallas || 0}</Text><Text style={styles.statLabel}>Medallas</Text></View>
-        <View style={styles.statCard}><Ionicons name="flame-outline" size={16} color={colors.brandOrangeSoft} style={{ marginBottom: 6 }} /><Text style={styles.statNumero}>{stats?.racha_actual || 0}</Text><Text style={styles.statLabel}>Semanas en racha</Text></View>
+        <View style={styles.statCard}><Ionicons name="navigate-outline" size={16} color={colors.brandOrangeSoft} style={{ marginBottom: 6 }} /><Text style={styles.statNumero}>{stats?.total_km || 0}</Text><Text style={styles.statLabel}>{t('profile.totalKm')}</Text></View>
+        <View style={styles.statCard}><Ionicons name="medal-outline" size={16} color={colors.brandOrangeSoft} style={{ marginBottom: 6 }} /><Text style={styles.statNumero}>{stats?.medallas || 0}</Text><Text style={styles.statLabel}>{t('profile.medals')}</Text></View>
+        <View style={styles.statCard}><Ionicons name="flame-outline" size={16} color={colors.brandOrangeSoft} style={{ marginBottom: 6 }} /><Text style={styles.statNumero}>{stats?.racha_actual || 0}</Text><Text style={styles.statLabel}>{t('profile.streak')}</Text></View>
       </View>
 
       <TouchableOpacity
@@ -855,10 +866,10 @@ export default function PerfilScreen() {
               const terminales = new Set(['completed', 'shipped', 'cargado']);
               const conquistas = inscripcionesActivas.filter((i) => terminales.has(i.status)).length;
               const enCurso = inscripcionesActivas.filter((i) => i.status === 'active' && !i.pausado).length;
-              if (conquistas === 0 && enCurso === 0) return 'Tu mundo está esperando';
-              if (conquistas === 0) return `${enCurso} aventura${enCurso === 1 ? '' : 's'} en curso`;
-              if (enCurso === 0) return `${conquistas} conquista${conquistas === 1 ? '' : 's'} · Tu mundo`;
-              return `${conquistas} conquista${conquistas === 1 ? '' : 's'} · ${enCurso} aventura${enCurso === 1 ? '' : 's'} en curso`;
+              if (conquistas === 0 && enCurso === 0) return t('profile.worldWaiting');
+              if (conquistas === 0) return `${enCurso} ${t('profile.adventuresInProgress')}`;
+              if (enCurso === 0) return `${conquistas} ${t('profile.conquests')} · KorvaMundi`;
+              return `${conquistas} ${t('profile.conquests')} · ${enCurso} ${t('profile.adventuresInProgress')}`;
             })()}
           </Text>
         </View>
@@ -869,7 +880,7 @@ export default function PerfilScreen() {
       {/* Retos activos */}
       {(inscripcionesActivas.length > 0 || tieneRutaLibre) && (
         <View style={{ width: '100%', marginBottom: 20 }}>
-          <Text style={[styles.seccionTitulo, { paddingHorizontal: 24 }]}>Mis desafíos</Text>
+          <Text style={[styles.seccionTitulo, { paddingHorizontal: 24 }]}>{t('profile.challenges')}</Text>
           <ScrollView
             horizontal
             style={alturasRetos[retoIndex] ? { height: alturasRetos[retoIndex] } : undefined}
@@ -951,7 +962,7 @@ export default function PerfilScreen() {
                       {mFecha && (
                         <View style={styles.retoMetaResumen}>
                           <Ionicons name="calendar-outline" size={13} color={colors.textMuted} />
-                          <Text style={styles.retoMetaResumenText}>Meta: {new Date(mFecha).toLocaleDateString('es-AR', { day: 'numeric', month: 'short' })}</Text>
+                          <Text style={styles.retoMetaResumenText}>{language === 'en' ? 'Goal:' : 'Meta:'} {new Date(mFecha).toLocaleDateString(localeForLanguage(language), { day: 'numeric', month: 'short' })}</Text>
                         </View>
                       )}
                     </View>
@@ -1006,7 +1017,7 @@ export default function PerfilScreen() {
                     <View style={styles.metaHeader}>
                       <Text style={styles.metaTitulo}>Meta personal</Text>
                       <TouchableOpacity onPress={() => {
-                        setInputMeta(prev => ({ ...prev, [cId]: mFecha ? new Date(mFecha).toLocaleDateString('es-AR') : '' }));
+                        setInputMeta(prev => ({ ...prev, [cId]: mFecha ? new Date(mFecha).toLocaleDateString(localeForLanguage(language)) : '' }));
                         setEditandoMeta(prev => ({ ...prev, [cId]: !prev[cId] }));
                       }}>
                         <Text style={styles.metaEditarBtn}>{editandoMeta[cId] ? 'Cancelar' : mFecha ? 'Editar' : '+ Elegir fecha'}</Text>
@@ -1019,7 +1030,7 @@ export default function PerfilScreen() {
                             style={styles.metaInput}
                             value={inputMeta[cId] || ''}
                             onChangeText={v => setInputMeta(prev => ({ ...prev, [cId]: aplicarMascaraFecha(v) }))}
-                            placeholder="DD/MM/AAAA"
+                            placeholder={language === 'en' ? 'MM/DD/YYYY' : 'DD/MM/AAAA'}
                             placeholderTextColor="#4a6a8a"
                             keyboardType="numeric"
                             maxLength={10}
@@ -1028,12 +1039,12 @@ export default function PerfilScreen() {
                             {guardandoMeta[cId] ? <ActivityIndicator color="#FFFFFF" size="small" /> : <Text style={styles.metaGuardarBtnText}>Guardar</Text>}
                           </TouchableOpacity>
                         </View>
-                        <Text style={styles.metaVacio}>Referencia personal: no modifica el desafío ni determina el envío de tu medalla.</Text>
+                        <Text style={styles.metaVacio}>{t('profile.goalReference')}</Text>
                       </>
                     ) : mFecha ? (
                       <View style={styles.metaInfo}>
-                        <Text style={styles.metaFechaText}>Objetivo: {formatearFecha(mFecha)}</Text>
-                        <Text style={styles.metaDias}>{diasEntre(new Date(), new Date(mFecha))} días restantes</Text>
+                        <Text style={styles.metaFechaText}>{language === 'en' ? 'Goal:' : 'Objetivo:'} {formatearFecha(mFecha, language)}</Text>
+                        <Text style={styles.metaDias}>{diasEntre(new Date(), new Date(mFecha))} {t('profile.daysRemaining')}</Text>
                         <Text style={styles.metaRitmo}>
                           Referencia matemática: ~{(Math.max(0, distanciaTotal - kmCompletados) / diasEntre(new Date(), new Date(mFecha))).toFixed(1)} km/día
                         </Text>
@@ -1143,25 +1154,25 @@ export default function PerfilScreen() {
       {/* Actividades */}
       <View style={styles.seccion} ref={refTourActividades} collapsable={false} onLayout={(e) => { actividadesY.current = e.nativeEvent.layout.y; }}>
         <View style={styles.activitiesHeading}>
-          <Text style={[styles.seccionTitulo, { marginBottom: 0, flex: 1 }]}>Tus actividades</Text>
+          <Text style={[styles.seccionTitulo, { marginBottom: 0, flex: 1 }]}>{t('profile.activities')}</Text>
           <TouchableOpacity style={styles.activitiesLink} onPress={() => navigation.navigate('MisActividades')}
-            accessibilityRole="button" accessibilityLabel="Ver todas mis actividades">
-            <Text style={styles.activitiesLinkText}>Ver todas</Text>
+            accessibilityRole="button" accessibilityLabel={t('profile.viewAll')}>
+            <Text style={styles.activitiesLinkText}>{t('profile.viewAll')}</Text>
             <Ionicons name="chevron-forward" size={16} color={colors.actionBlue} />
           </TouchableOpacity>
         </View>
         {mostrarTodasActividades && (
           <TouchableOpacity style={styles.collapseTop} onPress={toggleHistorial}>
             <Ionicons name="chevron-up" size={16} color={colors.textSoft} />
-            <Text style={styles.verTodasText}>Ocultar historial</Text>
+            <Text style={styles.verTodasText}>{t('profile.hideHistory')}</Text>
           </TouchableOpacity>
         )}
-        <Text style={styles.activitiesHint}>Tocá una actividad para ver el detalle, o ↗ para compartirla.</Text>
+        <Text style={styles.activitiesHint}>{t('profile.activityHint')}</Text>
         {actividades.length === 0 ? (
           <View style={styles.emptyCard}>
             <Text style={styles.emptyEmoji}>🏁</Text>
-            <Text style={styles.emptyText}>Sin actividades todavia</Text>
-            <Text style={styles.emptySubtext}>Registrá tus km desde la pestaña "Registrar"</Text>
+            <Text style={styles.emptyText}>{t('profile.noActivities')}</Text>
+            <Text style={styles.emptySubtext}>{t('profile.logFromRegister')}</Text>
           </View>
         ) : (
           <>
@@ -1194,7 +1205,7 @@ export default function PerfilScreen() {
             {actividades.length > 1 && (
               <TouchableOpacity style={styles.verTodasBtn} onPress={toggleHistorial}>
                 <Text style={styles.verTodasText}>
-                  {mostrarTodasActividades ? '▲ Ocultar historial' : `▼ Ver historial completo (${actividades.length - 1} más)`}
+                  {mostrarTodasActividades ? `▲ ${t('profile.hideHistory')}` : `▼ ${t('profile.fullHistory')} (${actividades.length - 1})`}
                 </Text>
               </TouchableOpacity>
             )}
@@ -1205,7 +1216,7 @@ export default function PerfilScreen() {
       {/* Nivel */}
       {nivel && (
         <View style={styles.seccion}>
-          <Text style={styles.seccionTitulo}><Ionicons name="flash-outline" size={18} color={colors.brandOrange} /> Tu nivel</Text>
+          <Text style={styles.seccionTitulo}><Ionicons name="flash-outline" size={18} color={colors.brandOrange} /> {t('profile.level')}</Text>
           <View style={styles.nivelCard}>
             <Text style={styles.nivelEmoji}>{nivel.emoji}</Text>
             <View style={styles.nivelInfo}>
@@ -1263,20 +1274,20 @@ export default function PerfilScreen() {
       {/* Dirección */}
       <View style={styles.seccion} ref={refTourDireccion} collapsable={false} onLayout={e => { direccionY.current = e.nativeEvent.layout.y; }}>
         <Text style={{ color: colors.textMuted, fontSize: 11, textAlign: 'center', marginBottom: 12 }}>
-          🔒 Tu información es privada y solo se usa para procesar el envío de tu medalla. No se comparte con terceros.
+          {t('profile.shippingPrivacy')}
         </Text>
-        <Text style={styles.seccionTitulo}><Ionicons name="cube-outline" size={18} color={colors.textSoft} /> Dirección de envío</Text>
+        <Text style={styles.seccionTitulo}><Ionicons name="cube-outline" size={18} color={colors.textSoft} /> {t('profile.shippingAddress')}</Text>
         {editandoDireccion ? (
           <View style={styles.formCard}>
-            <Text style={styles.formLabel}>Nombre completo para el envío *</Text>
-            <TextInput style={styles.input} value={formDireccion.nombre} onChangeText={v => setFormDireccion(p => ({ ...p, nombre: v }))} placeholder="Juan Pérez" placeholderTextColor="#4a6a8a" />
+            <Text style={styles.formLabel}>{t('profile.fullNameShipping')}</Text>
+            <TextInput style={styles.input} value={formDireccion.nombre} onChangeText={v => setFormDireccion(p => ({ ...p, nombre: v }))} placeholder={language === 'en' ? 'Jane Smith' : 'Juan Pérez'} placeholderTextColor="#4a6a8a" />
 
-            <Text style={styles.formLabel}>Dirección * <Text style={styles.opcionalTexto}>(buscá y elegí de la lista)</Text></Text>
+            <Text style={styles.formLabel}>{t('profile.address')} <Text style={styles.opcionalTexto}>{t('profile.searchAddressHint')}</Text></Text>
             <TextInput
               style={styles.input}
               value={busquedaDireccion}
               onChangeText={buscarDirecciones}
-              placeholder="Empezá a escribir tu calle..."
+              placeholder={t('profile.addressPlaceholder')}
               placeholderTextColor="#4a6a8a"
             />
             {buscandoDireccion && <ActivityIndicator color="#1E6FD9" size="small" style={{ marginBottom: 12 }} />}
@@ -1291,40 +1302,40 @@ export default function PerfilScreen() {
             )}
             {direccionConfirmada && (
               <View style={styles.direccionConfirmadaBox}>
-                <Text style={styles.direccionConfirmadaTexto}>✓ Dirección verificada con Google Maps</Text>
+                <Text style={styles.direccionConfirmadaTexto}>{t('profile.addressVerified')}</Text>
               </View>
             )}
 
             {/* FIX: campo referencia guardado correctamente como campo separado */}
-            <Text style={styles.formLabel}>Torre / Depto / Piso / Apto <Text style={styles.opcionalTexto}>(opcional)</Text></Text>
+            <Text style={styles.formLabel}>{t('profile.addressReference')} <Text style={styles.opcionalTexto}>{t('profile.optional')}</Text></Text>
             <TextInput
               style={styles.input}
               value={formDireccion.referencia || ''}
               onChangeText={v => setFormDireccion(p => ({ ...p, referencia: v }))}
-              placeholder="Ej: Torre B, Apto 302 / Piso 4 Depto A"
+              placeholder={language === 'en' ? 'E.g. Building B, Apt 302 / Floor 4, Unit A' : 'Ej: Torre B, Apto 302 / Piso 4 Depto A'}
               placeholderTextColor="#4a6a8a"
             />
 
-            <Text style={styles.formLabel}>Ciudad *</Text>
-            <TextInput style={styles.input} value={formDireccion.ciudad} onChangeText={v => setFormDireccion(p => ({ ...p, ciudad: v }))} placeholder="Buenos Aires" placeholderTextColor="#4a6a8a" />
-            <Text style={styles.formLabel}>Provincia / Estado</Text>
-            <TextInput style={styles.input} value={formDireccion.provincia || ''} onChangeText={v => setFormDireccion(p => ({ ...p, provincia: v }))} placeholder="Ej: Buenos Aires, Cataluña, California" placeholderTextColor="#4a6a8a" />
-            <Text style={styles.formLabel}>Código postal *</Text>
+            <Text style={styles.formLabel}>{t('profile.city')}</Text>
+            <TextInput style={styles.input} value={formDireccion.ciudad} onChangeText={v => setFormDireccion(p => ({ ...p, ciudad: v }))} placeholder={language === 'en' ? 'Melbourne' : 'Buenos Aires'} placeholderTextColor="#4a6a8a" />
+            <Text style={styles.formLabel}>{t('profile.state')}</Text>
+            <TextInput style={styles.input} value={formDireccion.provincia || ''} onChangeText={v => setFormDireccion(p => ({ ...p, provincia: v }))} placeholder={language === 'en' ? 'E.g. California, Ontario, Victoria' : 'Ej: Buenos Aires, Cataluña, California'} placeholderTextColor="#4a6a8a" />
+            <Text style={styles.formLabel}>{t('profile.postalCode')}</Text>
             <TextInput style={styles.input} value={formDireccion.codigo_postal} onChangeText={v => setFormDireccion(p => ({ ...p, codigo_postal: v }))} placeholder="1425" placeholderTextColor="#4a6a8a" keyboardType="numeric" />
-            <Text style={styles.formLabel}>País *</Text>
-            <TextInput style={styles.input} value={formDireccion.pais} onChangeText={v => setFormDireccion(p => ({ ...p, pais: v }))} placeholder="Argentina" placeholderTextColor="#4a6a8a" />
-            <Text style={styles.formLabel}>Teléfono * (con código de país)</Text>
+            <Text style={styles.formLabel}>{t('profile.country')}</Text>
+            <TextInput style={styles.input} value={formDireccion.pais} onChangeText={v => setFormDireccion(p => ({ ...p, pais: v }))} placeholder={language === 'en' ? 'Australia' : 'Argentina'} placeholderTextColor="#4a6a8a" />
+            <Text style={styles.formLabel}>{t('profile.phone')}</Text>
             <TextInput style={styles.input} value={formDireccion.telefono} onChangeText={v => setFormDireccion(p => ({ ...p, telefono: v }))} placeholder="+54 11 1234 5678" placeholderTextColor="#4a6a8a" keyboardType="phone-pad" />
-            <Text style={{ color: colors.textMuted, fontSize: 11, marginTop: -8, marginBottom: 8 }}>Lo necesitamos para coordinar el envío con el correo</Text>
+            <Text style={{ color: colors.textMuted, fontSize: 11, marginTop: -8, marginBottom: 8 }}>{t('profile.phoneHint')}</Text>
 
             {(formDireccion.pais?.toLowerCase().includes('argentina') || formDireccion.pais?.toLowerCase().includes('arg')) && (
               <>
-                <Text style={styles.formLabel}>CUIL * <Text style={{ color: colors.textMuted, fontWeight: 'normal' }}>(requerido para Argentina)</Text></Text>
+                <Text style={styles.formLabel}>{t('profile.cuil')} <Text style={{ color: colors.textMuted, fontWeight: 'normal' }}>{t('profile.requiredArgentina')}</Text></Text>
                 <TextInput
                   style={styles.input}
                   value={formDireccion.documento}
                   onChangeText={v => setFormDireccion(p => ({ ...p, documento: v.replace(/[^0-9]/g, '') }))}
-                  placeholder="CUIL (solo números, sin guiones)"
+                  placeholder={t('profile.cuilPlaceholder')}
                   placeholderTextColor="#4a6a8a"
                   keyboardType="numeric"
                   maxLength={11}
@@ -1332,22 +1343,22 @@ export default function PerfilScreen() {
               </>
             )}
 
-            <Text style={styles.formLabel}>Indicaciones adicionales <Text style={{ color: colors.textMuted, fontWeight: 'normal' }}>(opcional)</Text></Text>
+            <Text style={styles.formLabel}>{t('profile.deliveryNotes')} <Text style={{ color: colors.textMuted, fontWeight: 'normal' }}>{t('profile.optional')}</Text></Text>
             <TextInput
               style={[styles.input, { height: 70, textAlignVertical: 'top' }]}
               value={formDireccion.indicaciones}
               onChangeText={v => setFormDireccion(p => ({ ...p, indicaciones: v }))}
-              placeholder="Ej: edificio, piso, entre calles, horario de entrega, etc."
+              placeholder={t('profile.deliveryPlaceholder')}
               placeholderTextColor="#4a6a8a"
               multiline
             />
 
             <View style={styles.formBotones}>
               <TouchableOpacity style={styles.cancelarBtn} onPress={() => setEditandoDireccion(false)} disabled={guardando}>
-                <Text style={styles.cancelarBtnText}>Cancelar</Text>
+                <Text style={styles.cancelarBtnText}>{t('profile.cancel')}</Text>
               </TouchableOpacity>
               <TouchableOpacity style={styles.guardarBtn} onPress={guardarDireccion} disabled={guardando}>
-                {guardando ? <ActivityIndicator color="#FFFFFF" size="small" /> : <Text style={styles.guardarBtnText}>Guardar</Text>}
+                {guardando ? <ActivityIndicator color="#FFFFFF" size="small" /> : <Text style={styles.guardarBtnText}>{t('profile.save')}</Text>}
               </TouchableOpacity>
             </View>
           </View>
@@ -1361,16 +1372,16 @@ export default function PerfilScreen() {
             <Text style={styles.direccionLinea}>{direccion.pais}</Text>
             {direccion.telefono && <Text style={styles.direccionTel}>{direccion.telefono}</Text>}
             <TouchableOpacity style={styles.editarBtn} onPress={abrirEdicion}>
-              <Text style={styles.editarBtnText}>Editar dirección</Text>
+              <Text style={styles.editarBtnText}>{t('profile.editAddress')}</Text>
             </TouchableOpacity>
           </View>
         ) : (
           <View style={styles.emptyCard}>
             <Text style={styles.emptyEmoji}>📍</Text>
-            <Text style={styles.emptyText}>Sin dirección guardada</Text>
-            <Text style={styles.emptySubtext}>Se pedira al completar tu primer reto</Text>
+            <Text style={styles.emptyText}>{t('profile.noAddress')}</Text>
+            <Text style={styles.emptySubtext}>{t('profile.addressRequestedAtCompletion')}</Text>
             <TouchableOpacity style={[styles.editarBtn, { marginTop: 16 }]} onPress={abrirEdicion}>
-              <Text style={styles.editarBtnText}>Agregar dirección</Text>
+              <Text style={styles.editarBtnText}>{t('profile.addAddress')}</Text>
             </TouchableOpacity>
           </View>
         )}
@@ -1386,14 +1397,14 @@ export default function PerfilScreen() {
         onComoFuncionaStrava={() => setModalStravaVisible(true)}
       />
 
-      <TouchableOpacity style={styles.cerrarButton} accessibilityRole="button" onPress={() => setVerLegal(true)}><Text style={styles.cerrarButtonText}>Términos y privacidad</Text></TouchableOpacity>
+      <TouchableOpacity style={styles.cerrarButton} accessibilityRole="button" onPress={() => setVerLegal(true)}><Text style={styles.cerrarButtonText}>{t('profile.termsPrivacy')}</Text></TouchableOpacity>
       <Modal visible={verLegal} animationType="slide" presentationStyle="pageSheet" onRequestClose={() => setVerLegal(false)}><TerminosScreen onVolver={() => setVerLegal(false)} /></Modal>
       <TouchableOpacity style={styles.cerrarButton} onPress={cerrarSesion}>
-        <Text style={styles.cerrarButtonText}>Cerrar sesión</Text>
+        <Text style={styles.cerrarButtonText}>{t('profile.signOut')}</Text>
       </TouchableOpacity>
 
       <TouchableOpacity style={styles.eliminarCuentaBtn} onPress={eliminarCuenta}>
-        <Text style={styles.eliminarCuentaBtnText}>Eliminar cuenta</Text>
+        <Text style={styles.eliminarCuentaBtnText}>{t('profile.deleteAccount')}</Text>
       </TouchableOpacity>
 
       {progresoCompartir && <KorvaProgressShare reto={progresoCompartir} onClose={() => setProgresoCompartir(null)} />}

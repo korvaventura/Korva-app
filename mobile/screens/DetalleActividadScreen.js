@@ -14,6 +14,7 @@ const precargarFondo = (titulo) => { urlsFondo(titulo).forEach((u) => Image.pref
 import { SafeAreaProvider, SafeAreaView } from 'react-native-safe-area-context';
 import { colors } from '../theme/korvaTheme';
 import { nombreDeporteActividad, nombreFuenteActividad } from '../utils/actividadPresentacion';
+import { useI18n, localeForLanguage } from '../i18n/I18nContext';
 
 const BACKEND_URL = 'https://korva-app-production.up.railway.app';
 
@@ -27,6 +28,7 @@ const duracion = (segundos) => {
 };
 
 export default function DetalleActividadScreen({ route, navigation }) {
+  const { t, language } = useI18n();
   const { width } = useWindowDimensions();
   const anchoShare = Math.min(360, width - 36);
   const a = route.params?.actividad || {};
@@ -145,12 +147,12 @@ export default function DetalleActividadScreen({ route, navigation }) {
       await new Promise((resolve) => setTimeout(resolve, 120));
       const uri = await shareRef.current.capture();
       if (!(await Sharing.isAvailableAsync())) {
-        Alert.alert('Compartir no disponible', 'Este dispositivo no permite abrir la hoja de compartir.');
+        Alert.alert(t('activityDetail.shareUnavailable'), t('activityDetail.shareUnavailableBody'));
         return;
       }
       await Sharing.shareAsync(uri, { mimeType: shareVariant === 'overlay' ? 'image/png' : 'image/jpeg', dialogTitle: 'Compartir actividad Korva' });
     } catch (e) {
-      Alert.alert('No se pudo compartir', 'Intentá nuevamente.');
+      Alert.alert(t('activityDetail.shareError'), t('activityDetail.tryAgain'));
     } finally {
       setCargandoShare(false);
     }
@@ -159,38 +161,38 @@ export default function DetalleActividadScreen({ route, navigation }) {
   return (
     <>
       <ScrollView style={styles.scroll} contentContainerStyle={styles.container}>
-        <TouchableOpacity onPress={() => navigation.goBack()}><Text style={styles.volver}>← Volver</Text></TouchableOpacity>
+        <TouchableOpacity onPress={() => navigation.goBack()}><Text style={styles.volver}>{t('activityDetail.back')}</Text></TouchableOpacity>
         {recienGuardada && (
           <View style={styles.savedBanner}>
             <Text style={styles.savedCheck}>✓</Text>
             <View style={{ flex: 1 }}>
-              <Text style={styles.savedTitle}>Actividad guardada</Text>
-              <Text style={styles.savedSub}>Ya sumó a los desafíos donde corresponde.</Text>
+              <Text style={styles.savedTitle}>{t('activityDetail.saved')}</Text>
+              <Text style={styles.savedSub}>{t('activityDetail.savedBody')}</Text>
             </View>
           </View>
         )}
         <Text style={styles.titulo}>{deporte(a.sport_type)}</Text>
-        <Text style={styles.fecha}>{a.recorded_at ? new Date(a.recorded_at).toLocaleString('es-AR') : ''} · {fuente(a.source)}</Text>
+        <Text style={styles.fecha}>{a.recorded_at ? new Date(a.recorded_at).toLocaleString(localeForLanguage(language)) : ''} · {fuente(a.source)}</Text>
 
         <View style={styles.stats}>
           <View style={styles.stat}><Text style={styles.valor}>{km.toFixed(2)}</Text><Text style={styles.label}>km</Text></View>
-          <View style={styles.stat}><Text style={styles.valor}>{duracion(segundos)}</Text><Text style={styles.label}>tiempo</Text></View>
-          <View style={styles.stat}><Text style={styles.valor}>{ritmoSalida ? `${ritmoSalida.valor} ${ritmoSalida.unidad}` : '—'}</Text><Text style={styles.label}>{ritmoSalida?.unidad === 'km/h' ? 'velocidad' : 'ritmo'}</Text></View>
+          <View style={styles.stat}><Text style={styles.valor}>{duracion(segundos)}</Text><Text style={styles.label}>{t('activityDetail.time')}</Text></View>
+          <View style={styles.stat}><Text style={styles.valor}>{ritmoSalida ? `${ritmoSalida.valor} ${ritmoSalida.unidad}` : '—'}</Text><Text style={styles.label}>{ritmoSalida?.unidad === 'km/h' ? t('activityDetail.speed') : t('activityDetail.pace')}</Text></View>
         </View>
 
         {(a.source === 'korva_gps' || rutaGpsDisponible) && a.id ? (
           <View style={styles.rutaCard}>
-            <Text style={styles.rutaTitulo}>Tu recorrido</Text>
+            <Text style={styles.rutaTitulo}>{t('activityDetail.route')}</Text>
             <RutaGpsActividad activityId={a.id} modoDetalle />
           </View>
         ) : (
-          <View style={styles.info}><Text style={styles.infoText}>Esta actividad fue registrada mediante {fuente(a.source)}.</Text></View>
+          <View style={styles.info}><Text style={styles.infoText}>{t('activityDetail.recordedVia').replace('{source}', fuente(a.source))}</Text></View>
         )}
 
         <TouchableOpacity style={styles.shareButton} onPress={() => setShareVisible(true)} activeOpacity={0.86}>
-          <Text style={styles.shareButtonEyebrow}>{recienGuardada ? 'LISTA PARA COMPARTIR' : 'TU ACTIVIDAD'}</Text>
-          <Text style={styles.shareButtonText}>Compartir actividad</Text>
-          <Text style={styles.shareButtonSub}>Para tu historia o encima de tu foto</Text>
+          <Text style={styles.shareButtonEyebrow}>{recienGuardada ? t('activityDetail.readyToShare') : t('activityDetail.yourActivity')}</Text>
+          <Text style={styles.shareButtonText}>{t('activityDetail.shareActivity')}</Text>
+          <Text style={styles.shareButtonSub}>{t('activityDetail.shareSubtitle')}</Text>
         </TouchableOpacity>
       </ScrollView>
 
@@ -201,11 +203,11 @@ export default function DetalleActividadScreen({ route, navigation }) {
           <View style={styles.sheetHandle} />
             <View style={styles.modalHeader}>
               <View style={{ flex: 1, paddingRight: 12 }}>
-                <Text style={styles.modalEyebrow}>COMPARTÍ TU ACTIVIDAD</Text>
-                <Text style={styles.modalTitle}>Compartir actividad</Text>
+                <Text style={styles.modalEyebrow}>{t('activityDetail.shareEyebrow')}</Text>
+                <Text style={styles.modalTitle}>{t('activityDetail.shareActivity')}</Text>
               </View>
               <TouchableOpacity style={styles.closeButton} onPress={() => setShareVisible(false)}
-                accessibilityRole="button" accessibilityLabel="Cerrar compartir actividad">
+                accessibilityRole="button" accessibilityLabel={t('activityDetail.closeShare')}>
                 <Text style={styles.close}>×</Text>
               </TouchableOpacity>
             </View>
@@ -217,7 +219,7 @@ export default function DetalleActividadScreen({ route, navigation }) {
                   const activo = i === indiceShare;
                   return (
                     <TouchableOpacity key={reto?.challenge_id || 'solo'} style={[styles.choice, activo && styles.choiceActive]} onPress={() => setRetoShare(reto)}>
-                      <Text style={[styles.choiceText, activo && styles.choiceTextActive]}>{reto ? String(reto.challenge).replace(/\s+\d+(?:[.,]\d+)?\s*K$/i, '') : 'Solo la salida'}</Text>
+                      <Text style={[styles.choiceText, activo && styles.choiceTextActive]}>{reto ? String(reto.challenge).replace(/\s+\d+(?:[.,]\d+)?\s*K$/i, '') : t('activityDetail.justTheOuting')}</Text>
                     </TouchableOpacity>
                   );
                 })}
@@ -226,10 +228,10 @@ export default function DetalleActividadScreen({ route, navigation }) {
 
             <View style={styles.variantRow}>
               <TouchableOpacity style={[styles.variant, shareVariant === 'story' && styles.variantActive]} onPress={() => setShareVariant('story')}>
-                <Text style={styles.variantText}>Historia</Text>
+                <Text style={styles.variantText}>{t('activityDetail.story')}</Text>
               </TouchableOpacity>
               <TouchableOpacity style={[styles.variant, shareVariant === 'overlay' && styles.variantActive]} onPress={() => setShareVariant('overlay')}>
-                <Text style={styles.variantText}>Sin fondo</Text>
+                <Text style={styles.variantText}>{t('activityDetail.noBackground')}</Text>
               </TouchableOpacity>
             </View>
 
@@ -251,14 +253,14 @@ export default function DetalleActividadScreen({ route, navigation }) {
             )}
             <Text style={styles.overlayHint}>
               {shareVariant === 'overlay'
-                ? 'Para pegar encima de una foto tuya.'
-                : 'Lista para subir a tu historia.'}
+                ? t('activityDetail.overlayHint')
+                : t('activityDetail.storyHint')}
             </Text>
 
           </ScrollView>
           <View style={styles.shareFooter}>
             <TouchableOpacity style={styles.sharePrimary} onPress={compartir} disabled={cargandoShare}>
-              <Text style={styles.sharePrimaryText}>{cargandoShare ? 'PREPARANDO…' : 'COMPARTIR'}</Text>
+              <Text style={styles.sharePrimaryText}>{cargandoShare ? t('activityDetail.prepare') : t('activityDetail.share')}</Text>
             </TouchableOpacity>
           </View>
         </SafeAreaView>

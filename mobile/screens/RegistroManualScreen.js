@@ -9,6 +9,7 @@ import useRutaLibre from '../services/useRutaLibre';
 import { consultarRutaLibre } from '../services/rutasLibresApi';
 import { TEXTO_ACEPTAR } from '../services/islandiaInvitacionCore';
 import { useTourAccion, useTourTarget } from '../components/tour/Tour';
+import { useI18n } from '../i18n/I18nContext';
 
 const BACKEND_URL = 'https://korva-app-production.up.railway.app';
 
@@ -18,11 +19,12 @@ const getFecha = (diasAtras) => {
   return d;
 };
 
-const formatearFecha = (date) => {
-  return date.toLocaleDateString('es-AR', { weekday: 'long', year: 'numeric', month: 'long', day: 'numeric' });
+const formatearFecha = (date, language) => {
+  return date.toLocaleDateString(language === 'en' ? 'en-US' : 'es-AR', { weekday: 'long', year: 'numeric', month: 'long', day: 'numeric' });
 };
 
 export default function RegistroManualScreen({ navigation }) {
+  const { t, language } = useI18n();
   const [modoRegistro, setModoRegistro] = useState('gps');
   const refTourRegistrar = useTourTarget('registrar');
   useTourAccion('registrar-gps', () => setModoRegistro('gps'));
@@ -104,16 +106,16 @@ export default function RegistroManualScreen({ navigation }) {
       await consultarRutaLibre({ userId, accion: islandia.pausado ? 'reanudar' : 'pausar' });
       await actualizarRutaLibre({ conservarDatos: true });
     } catch (error) {
-      Alert.alert('Revisá Islandia', error?.message || 'No pudimos cambiar el estado de la ruta. Intentá nuevamente.');
+      Alert.alert(language === 'en' ? 'Check Islandia' : 'Revisá Islandia', error?.message || (language === 'en' ? 'We couldn’t update the route. Please try again.' : 'No pudimos cambiar el estado de la ruta. Intentá nuevamente.'));
     } finally {
       cambioPendiente.current = false;
       setCambiandoDesafio(null);
     }
   };
 
-  const empezarIslandia = () => Alert.alert('Empezar Islandia', TEXTO_ACEPTAR, [
-    { text: 'Cancelar', style: 'cancel' },
-    { text: 'Aceptar y empezar', onPress: async () => {
+  const empezarIslandia = () => Alert.alert(t('register.startIslandia'), language === 'en' ? t('register.islandiaTerms') : TEXTO_ACEPTAR, [
+    { text: t('auth.cancel'), style: 'cancel' },
+    { text: t('register.acceptAndStart'), onPress: async () => {
       if (cambioPendiente.current || !userId) return;
       cambioPendiente.current = true;
       setCambiandoDesafio('islandia');
@@ -121,7 +123,7 @@ export default function RegistroManualScreen({ navigation }) {
         await consultarRutaLibre({ userId, accion: 'aceptar', body: { acepto: true, version: rutaLibre.datos?.ruta?.aceptacion_version } });
         await actualizarRutaLibre({ conservarDatos: true });
       } catch (error) {
-        Alert.alert('Islandia', error?.message || 'No pudimos empezar la ruta. Intentá nuevamente.');
+        Alert.alert('Islandia', error?.message || (language === 'en' ? 'We couldn’t start the route. Please try again.' : 'No pudimos empezar la ruta. Intentá nuevamente.'));
       } finally {
         cambioPendiente.current = false;
         setCambiandoDesafio(null);
@@ -133,12 +135,12 @@ export default function RegistroManualScreen({ navigation }) {
     <View style={[styles.challengeRow, styles.invitacionIslandia]}>
       <View style={{ flex: 1 }}>
         <Text style={styles.challengeName}>Islandia · Ring Road</Text>
-        <Text style={styles.challengeHint}>Ruta libre, sin costo. Por ahora sin medalla.</Text>
+        <Text style={styles.challengeHint}>{t('register.islandiaHint')}</Text>
       </View>
       <TouchableOpacity style={styles.challengeAction} onPress={empezarIslandia} disabled={!!cambiandoDesafio || cargando}
-        accessibilityRole="button" accessibilityLabel="Empezar Islandia, ruta libre sin costo">
+        accessibilityRole="button" accessibilityLabel={t('register.startIslandia')}>
         {cambiandoDesafio === 'islandia' ? <ActivityIndicator size="small" color={colors.actionBlue} />
-          : <Text style={styles.challengeActionText}>Empezar ›</Text>}
+          : <Text style={styles.challengeActionText}>{t('register.startIslandia')} ›</Text>}
       </TouchableOpacity>
     </View>
   );
@@ -153,7 +155,7 @@ export default function RegistroManualScreen({ navigation }) {
     try {
       const { data: { session } } = await supabase.auth.getSession();
       if (turno !== generacion.current) return;
-      if (session?.user?.id !== userId) throw new Error('Volvé a iniciar sesión para gestionar tus desafíos.');
+      if (session?.user?.id !== userId) throw new Error(t('register.sessionExpired'));
       const res = await fetch(`${BACKEND_URL}/challenges/${reto.pausado ? 'reanudar' : 'pausar'}`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${session.access_token}` },
@@ -169,7 +171,7 @@ export default function RegistroManualScreen({ navigation }) {
     } catch (error) {
       if (turno === generacion.current) {
         setEstadoDesafios('error');
-        Alert.alert('Revisá tus desafíos', error.name === 'AbortError' ? 'La consulta tardó demasiado. Tocá Reintentar para confirmar el estado.' : 'No pudimos confirmar el estado. Tocá Reintentar.');
+      Alert.alert(t('register.checkChallenges'), error.name === 'AbortError' ? t('register.challengeTimeout') : t('register.challengeUpdateError'));
       }
     } finally {
       clearTimeout(timeout);
@@ -182,7 +184,7 @@ export default function RegistroManualScreen({ navigation }) {
     try {
       const permiso = await ImagePicker.requestMediaLibraryPermissionsAsync();
       if (!permiso.granted) {
-        Alert.alert('Permiso requerido', 'Necesitamos acceso a tu galería para subir evidencia.');
+        Alert.alert(t('register.permissionRequired'), t('register.galleryPermission'));
         return;
       }
       const resultado = await ImagePicker.launchImageLibraryAsync({
@@ -194,7 +196,7 @@ export default function RegistroManualScreen({ navigation }) {
       setEvidenciaUri(resultado.assets[0].uri);
       setEvidenciaUrl(null); // resetear URL anterior
     } catch (error) {
-      Alert.alert('Error', 'No se pudo seleccionar la imagen.');
+      Alert.alert('Error', t('register.imageSelectError'));
     }
   };
 
@@ -202,7 +204,7 @@ export default function RegistroManualScreen({ navigation }) {
     try {
       const permiso = await ImagePicker.requestCameraPermissionsAsync();
       if (!permiso.granted) {
-        Alert.alert('Permiso requerido', 'Necesitamos acceso a la cámara.');
+        Alert.alert(t('register.permissionRequired'), t('register.cameraPermission'));
         return;
       }
       const resultado = await ImagePicker.launchCameraAsync({
@@ -213,7 +215,7 @@ export default function RegistroManualScreen({ navigation }) {
       setEvidenciaUri(resultado.assets[0].uri);
       setEvidenciaUrl(null);
     } catch (error) {
-      Alert.alert('Error', 'No se pudo tomar la foto.');
+      Alert.alert('Error', t('register.photoCaptureError'));
     }
   };
 
@@ -341,20 +343,15 @@ export default function RegistroManualScreen({ navigation }) {
   };
 
   const opciones_fecha = [
-    { label: 'Hoy', dias: 0 },
-    { label: 'Ayer', dias: 1 },
-    { label: 'Hace 2 días', dias: 2 },
-    { label: 'Hace 3 días', dias: 3 },
-    { label: 'Hace 4 días', dias: 4 },
-    { label: 'Hace 5 días', dias: 5 },
-    { label: 'Hace 6 días', dias: 6 },
-    { label: 'Hace 7 días', dias: 7 },
+    { label: language === 'en' ? 'Today' : 'Hoy', dias: 0 },
+    { label: language === 'en' ? 'Yesterday' : 'Ayer', dias: 1 },
+    ...[2, 3, 4, 5, 6, 7].map((dias) => ({ label: language === 'en' ? `${dias} days ago` : `Hace ${dias} días`, dias })),
   ];
 
   return (
     <ScrollView style={styles.scroll} contentContainerStyle={styles.container} keyboardShouldPersistTaps="handled">
-      <Text style={styles.titulo}>Registrar actividad</Text>
-      <Text style={styles.subtitulo}>Elegí cómo querés guardar tus kilómetros.</Text>
+      <Text style={styles.titulo}>{t('register.title')}</Text>
+      <Text style={styles.subtitulo}>{t('register.subtitle')}</Text>
       <View style={styles.modeRow} ref={refTourRegistrar} collapsable={false}>
         {[
           { id: 'gps', label: 'GPS', icon: 'navigate-outline' },
@@ -372,18 +369,18 @@ export default function RegistroManualScreen({ navigation }) {
 
       {estadoDesafios === 'listo' && totalActivos === 0 && (
         <View style={styles.freeMode}>
-          <Text style={styles.challengeTitle}>Modo libre</Text>
+          <Text style={styles.challengeTitle}>{t('register.freeMode')}</Text>
           <Text style={styles.challengeExplanation}>{totalDesafios > 0
-            ? 'Tus desafíos están pausados. Podés seguir registrando movimiento y consultar tu historial personal.'
-            : 'Tus kilómetros quedan guardados en tu historial personal. Podés empezar ahora y elegir un desafío cuando quieras.'}</Text>
+            ? t('register.freePaused')
+            : t('register.freeStart')}</Text>
           {invitarIslandia && (
             <>
-              <Text style={[styles.challengeExplanation, { marginTop: 8 }]}>¿Querés que tus km sumen a una ruta? Islandia es libre y sin costo, por ahora sin medalla.</Text>
+              <Text style={[styles.challengeExplanation, { marginTop: 8 }]}>{t('register.islandiaInvitation')}</Text>
               {filaInvitacionIslandia}
             </>
           )}
           <TouchableOpacity style={styles.freeLink} onPress={() => navigation.navigate('Catalogo')} accessibilityRole="button">
-            <Text style={styles.challengeActionText}>Explorar desafíos</Text>
+            <Text style={styles.challengeActionText}>{t('register.exploreChallenges')}</Text>
             <Ionicons name="arrow-forward" size={15} color={colors.actionBlue} />
           </TouchableOpacity>
         </View>
@@ -392,27 +389,27 @@ export default function RegistroManualScreen({ navigation }) {
       {modoRegistro === 'gps' ? (
         <View style={styles.gpsCard}>
           <Ionicons name="navigate-outline" size={32} color={colors.brandOrangeSoft} />
-          <Text style={styles.gpsTitle}>Salí con Korva GPS</Text>
-          <Text style={styles.gpsCopy}>Distancia y tiempo con el GPS del teléfono.</Text>
-          <Text style={styles.gpsSports}>Correr · caminar · bici</Text>
-          <Text style={styles.gpsExplanation}>Podés pausar durante la salida. Al finalizar, revisás y confirmás la actividad antes de guardarla.</Text>
+          <Text style={styles.gpsTitle}>{t('register.gpsTitle')}</Text>
+          <Text style={styles.gpsCopy}>{t('register.gpsCopy')}</Text>
+          <Text style={styles.gpsSports}>{t('register.gpsSports')}</Text>
+          <Text style={styles.gpsExplanation}>{t('register.gpsExplanation')}</Text>
           <TouchableOpacity style={[styles.button, cambiandoDesafio && styles.buttonDisabled]}
             disabled={!!cambiandoDesafio} onPress={() => navigation.navigate('GpsTracker')}>
             <View style={styles.btnRow}>
               <Ionicons name="arrow-forward" size={18} color={colors.text} />
-              <Text style={styles.buttonText}>Abrir Korva GPS</Text>
+              <Text style={styles.buttonText}>{t('register.openGps')}</Text>
             </View>
           </TouchableOpacity>
-          <Text style={styles.gpsFootnote}>También podés registrar actividades sin un desafío.</Text>
+          <Text style={styles.gpsFootnote}>{t('register.gpsFootnote')}</Text>
         </View>
       ) : (
         <>
       <Text style={styles.manualNote}>
-        Tu actividad queda en el historial y suma a los desafíos que correspondan a su fecha.
+        {t('register.manualNote')}
       </Text>
 
       <View style={styles.distanciaCard}>
-        <Text style={styles.distanciaLabel}>DISTANCIA</Text>
+        <Text style={styles.distanciaLabel}>{t('register.distance')}</Text>
         <View style={styles.distanciaRow}>
           <TextInput
             style={styles.distanciaInput}
@@ -427,7 +424,7 @@ export default function RegistroManualScreen({ navigation }) {
       </View>
 
       <View style={styles.seccion}>
-        <Text style={styles.seccionTitulo}>Fecha de la actividad</Text>
+        <Text style={styles.seccionTitulo}>{t('register.date')}</Text>
         <ScrollView horizontal showsHorizontalScrollIndicator={false} style={styles.fechaScroll}>
           {opciones_fecha.map((op) => (
             <TouchableOpacity
@@ -442,35 +439,35 @@ export default function RegistroManualScreen({ navigation }) {
           ))}
         </ScrollView>
         <Text style={styles.fechaSeleccionada}>
-          {formatearFecha(getFecha(diasAtras))}
+          {formatearFecha(getFecha(diasAtras), language)}
         </Text>
       </View>
 
       <TouchableOpacity style={styles.detailsToggle} onPress={() => setDetallesVisibles(!detallesVisibles)}
         accessibilityRole="button" accessibilityState={{ expanded: detallesVisibles }}>
         <View style={{ flex: 1 }}>
-          <Text style={styles.detailsTitle}>{detallesVisibles ? 'Ocultar detalles' : 'Agregar detalles'}</Text>
-          <Text style={styles.detailsSubtitle}>Actividad, tiempo y evidencia · opcionales</Text>
+          <Text style={styles.detailsTitle}>{detallesVisibles ? t('register.hideDetails') : t('register.addDetails')}</Text>
+          <Text style={styles.detailsSubtitle}>{t('register.optionalDetails')}</Text>
         </View>
         <Ionicons name={detallesVisibles ? 'chevron-up' : 'chevron-down'} size={18} color={colors.textSoft} />
       </TouchableOpacity>
       {detallesVisibles && (
         <>
       <View style={{ marginBottom: 20 }}>
-        <Text style={{ color: colors.textSoft, fontSize: 12, marginBottom: 8 }}>¿Qué actividad hiciste? <Text style={{ color: colors.textMuted }}>(opcional)</Text></Text>
+        <Text style={{ color: colors.textSoft, fontSize: 12, marginBottom: 8 }}>{t('register.activityQuestion')} <Text style={{ color: colors.textMuted }}>{t('register.optional')}</Text></Text>
         <TextInput
           style={{ backgroundColor: colors.surfaceSoft, borderRadius: 10, padding: 12, color: colors.text, fontSize: 14 }}
           value={descripcionActividad}
           onChangeText={setDescripcionActividad}
-          placeholder="Ej: Caminata, Natación, Trekking, Running..."
+          placeholder={t('register.activityPlaceholder')}
           placeholderTextColor={colors.textMuted}
         />
       </View>
 
       {/* Sección de tiempo opcional */}
       <View style={styles.seccion}>
-        <Text style={styles.seccionTitulo}>Tiempo <Text style={styles.opcional}>(opcional)</Text></Text>
-        <Text style={styles.evidenciaSubtitulo}>Para mostrar la duración y el ritmo de tu actividad</Text>
+        <Text style={styles.seccionTitulo}>{t('register.duration')} <Text style={styles.opcional}>{t('register.optional')}</Text></Text>
+        <Text style={styles.evidenciaSubtitulo}>{t('register.durationHint')}</Text>
         <View style={styles.tiempoRow}>
           <View style={styles.tiempoInputWrapper}>
             <TextInput
@@ -482,7 +479,7 @@ export default function RegistroManualScreen({ navigation }) {
               placeholderTextColor={colors.textMuted}
               maxLength={2}
             />
-            <Text style={styles.tiempoUnidad}>hs</Text>
+            <Text style={styles.tiempoUnidad}>{language === 'en' ? 'hr' : 'hs'}</Text>
           </View>
           <View style={styles.tiempoInputWrapper}>
             <TextInput
@@ -513,8 +510,8 @@ export default function RegistroManualScreen({ navigation }) {
 
       {/* Sección de evidencia */}
       <View style={styles.seccion}>
-        <Text style={styles.seccionTitulo}>Evidencia <Text style={styles.opcional}>(opcional)</Text></Text>
-        <Text style={styles.evidenciaSubtitulo}>Captura de Strava, Garmin u otra app de entrenamiento</Text>
+        <Text style={styles.seccionTitulo}>{t('register.evidence')} <Text style={styles.opcional}>{t('register.optional')}</Text></Text>
+        <Text style={styles.evidenciaSubtitulo}>{t('register.evidenceHint')}</Text>
 
         {evidenciaUri ? (
           <View style={styles.evidenciaPreviewWrapper}>
@@ -522,22 +519,22 @@ export default function RegistroManualScreen({ navigation }) {
             {subiendoEvidencia && (
               <View style={styles.evidenciaOverlay}>
                 <ActivityIndicator color="#FFFFFF" size="large" />
-                <Text style={styles.evidenciaSubiendoText}>Subiendo...</Text>
+                <Text style={styles.evidenciaSubiendoText}>{t('register.uploading')}</Text>
               </View>
             )}
             <TouchableOpacity style={styles.evidenciaQuitarBtn} onPress={quitarEvidencia}>
-              <Text style={styles.evidenciaQuitarText}>✕ Quitar</Text>
+              <Text style={styles.evidenciaQuitarText}>✕ {t('register.remove')}</Text>
             </TouchableOpacity>
           </View>
         ) : (
           <View style={styles.evidenciaBotonesRow}>
             <TouchableOpacity style={styles.evidenciaBtn} onPress={seleccionarEvidencia}>
               <Ionicons name="image-outline" size={20} color={colors.actionBlue} />
-              <Text style={styles.evidenciaBtnText}>Galería</Text>
+              <Text style={styles.evidenciaBtnText}>{t('register.gallery')}</Text>
             </TouchableOpacity>
             <TouchableOpacity style={styles.evidenciaBtn} onPress={sacarFoto}>
               <Ionicons name="camera-outline" size={20} color={colors.actionBlue} />
-              <Text style={styles.evidenciaBtnText}>Cámara</Text>
+              <Text style={styles.evidenciaBtnText}>{t('register.camera')}</Text>
             </TouchableOpacity>
           </View>
         )}
@@ -563,7 +560,7 @@ export default function RegistroManualScreen({ navigation }) {
           <ActivityIndicator color="#FFFFFF" />
         ) : (
           <View style={styles.btnRow}>
-            <Text style={styles.buttonText}>Registrar actividad</Text>
+            <Text style={styles.buttonText}>{t('register.save')}</Text>
             <Ionicons name="arrow-forward" size={16} color="#FFFFFF" />
           </View>
         )}
@@ -576,10 +573,10 @@ export default function RegistroManualScreen({ navigation }) {
         <TouchableOpacity style={styles.challengeHeading} onPress={() => setDesafiosVisibles(!desafiosVisibles)}
           accessibilityRole="button" accessibilityState={{ expanded: desafiosVisibles }}>
           <View style={{ flex: 1 }}>
-            <Text style={styles.challengeTitle}>Tus desafíos</Text>
+            <Text style={styles.challengeTitle}>{t('register.myChallenges')}</Text>
             <Text style={styles.challengeHint}>
-              {estadoDesafios === 'listo' ? (totalDesafios ? `${totalActivos} activos · Gestionar pausas` : 'Sin desafíos activos · Podés registrar igual')
-                : estadoDesafios === 'cargando' ? 'Consultando desafíos…' : 'No pudimos consultar tus desafíos'}
+              {estadoDesafios === 'listo' ? (totalDesafios ? `${totalActivos} ${language === 'en' ? 'active' : 'activos'} · ${t('register.managePauses')}` : t('register.noActive'))
+                : estadoDesafios === 'cargando' ? t('register.loadingChallenges') : t('register.challengesError')}
             </Text>
           </View>
           <Ionicons name={desafiosVisibles ? 'chevron-up' : 'chevron-down'} size={18} color={colors.textSoft} />
@@ -587,7 +584,7 @@ export default function RegistroManualScreen({ navigation }) {
         {invitarIslandia && totalActivos > 0 && filaInvitacionIslandia}
         {(estadoDesafios === 'error' || estadoDesafios === 'sesion') && (
           <TouchableOpacity style={styles.retryChallenges} onPress={consultarDesafios} disabled={!!cambiandoDesafio}>
-            <Text style={styles.challengeActionText}>Reintentar</Text>
+            <Text style={styles.challengeActionText}>{t('catalog.retry')}</Text>
           </TouchableOpacity>
         )}
         {desafiosVisibles && estadoDesafios === 'listo' && (
@@ -595,14 +592,14 @@ export default function RegistroManualScreen({ navigation }) {
             {desafios.map((reto) => (
               <View key={reto.id} style={styles.challengeRow}>
                 <View style={{ flex: 1 }}>
-                  <Text style={styles.challengeName}>{reto.challenges?.title || 'Desafío'}</Text>
-                  <Text style={styles.challengeHint}>{reto.pausado ? 'Pausado' : 'Activo'}</Text>
+                  <Text style={styles.challengeName}>{reto.challenges?.title || t('register.challengeFallback')}</Text>
+                  <Text style={styles.challengeHint}>{reto.pausado ? t('register.paused') : t('register.active')}</Text>
                 </View>
                 <TouchableOpacity style={styles.challengeAction} onPress={() => cambiarPausa(reto)}
                   disabled={!!cambiandoDesafio || cargando} accessibilityRole="button"
-                  accessibilityLabel={`${reto.pausado ? 'Reanudar' : 'Pausar'} ${reto.challenges?.title || 'desafío'}`}>
+                  accessibilityLabel={`${reto.pausado ? t('register.resume') : t('register.pause')} ${reto.challenges?.title || t('register.challengeFallback')}`}>
                   {cambiandoDesafio === reto.id ? <ActivityIndicator size="small" color={colors.actionBlue} />
-                    : <Text style={[styles.challengeActionText, (cambiandoDesafio || cargando) && { opacity: 0.4 }]}>{reto.pausado ? 'Reanudar' : 'Pausar'}</Text>}
+                    : <Text style={[styles.challengeActionText, (cambiandoDesafio || cargando) && { opacity: 0.4 }]}>{reto.pausado ? t('register.resume') : t('register.pause')}</Text>}
                 </TouchableOpacity>
               </View>
             ))}
@@ -610,17 +607,17 @@ export default function RegistroManualScreen({ navigation }) {
               <View key="islandia-libre" style={styles.challengeRow}>
                 <View style={{ flex: 1 }}>
                   <Text style={styles.challengeName}>Islandia · Ring Road</Text>
-                  <Text style={styles.challengeHint}>{islandia.pausado ? 'Pausado' : 'Activo'} · ruta libre</Text>
+                  <Text style={styles.challengeHint}>{islandia.pausado ? t('register.paused') : t('register.active')} · {t('register.freeMode').toLowerCase()}</Text>
                 </View>
                 <TouchableOpacity style={styles.challengeAction} onPress={cambiarPausaIslandia}
                   disabled={!!cambiandoDesafio || cargando} accessibilityRole="button"
-                  accessibilityLabel={`${islandia.pausado ? 'Reanudar' : 'Pausar'} Islandia`}>
+                  accessibilityLabel={`${islandia.pausado ? t('register.resume') : t('register.pause')} Islandia`}>
                   {cambiandoDesafio === 'islandia' ? <ActivityIndicator size="small" color={colors.actionBlue} />
-                    : <Text style={[styles.challengeActionText, (cambiandoDesafio || cargando) && { opacity: 0.4 }]}>{islandia.pausado ? 'Reanudar' : 'Pausar'}</Text>}
+                    : <Text style={[styles.challengeActionText, (cambiandoDesafio || cargando) && { opacity: 0.4 }]}>{islandia.pausado ? t('register.resume') : t('register.pause')}</Text>}
                 </TouchableOpacity>
               </View>
             )}
-            {totalDesafios > 0 && <Text style={styles.challengeExplanation}>¿Querés hacer tus desafíos uno a la vez? Dejá activo el que estás haciendo y pausá los demás: tus nuevas actividades no sumarán en ellos. Conservás el progreso y podés reanudarlos cuando quieras. Si cargás una actividad de otro día, cuenta si el desafío estaba activo cuando la hiciste.</Text>}
+            {totalDesafios > 0 && <Text style={styles.challengeExplanation}>{t('register.oneAtATime')}</Text>}
           </>
         )}
       </View>

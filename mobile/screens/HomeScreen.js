@@ -22,6 +22,7 @@ import { colors } from '../theme/korvaTheme';
 import ComoSumasKmCard from '../components/ComoSumasKmCard';
 import IslandiaInvitacion from '../components/IslandiaInvitacion';
 import { useTour, useTourScroll, useTourTarget } from '../components/tour/Tour';
+import { useI18n, localeForLanguage } from '../i18n/I18nContext';
 import { modoInicioTour } from '../services/tour/tourCore';
 import useMovimientoPersonal from '../services/useMovimientoPersonal';
 import KorvaCompletedShare from '../components/KorvaCompletedShare';
@@ -38,17 +39,17 @@ const aplicarMascaraFecha = (texto) => {
 const SCREEN_WIDTH = Dimensions.get('window').width;
 
 const PASOS = [
-  { emoji: '📝', titulo: 'Registrá tus km', desc: 'Abrí Registrar y elegí GPS o Manual para guardar tu actividad.' },
-  { emoji: '🏃', titulo: 'Empezá a correr', desc: 'Cada km cuenta hacia tu medalla.' },
-  { emoji: '🏅', titulo: 'Completá el desafío', desc: 'Tu progreso en la app y el envío físico de tu medalla se gestionan por separado.' },
+  { emoji: '📝', title: 'home.step1.title', body: 'home.step1.body' },
+  { emoji: '🏃', title: 'home.step2.title', body: 'home.step2.body' },
+  { emoji: '🏅', title: 'home.step3.title', body: 'home.step3.body' },
 ];
 
-const getFrase = (pct) => {
-  if (pct >= 100) return '¡Lo logré! 🏁';
-  if (pct >= 75) return 'Ya casi llego... 💪';
-  if (pct >= 50) return 'Mitad del camino recorrido 🔥';
-  if (pct >= 25) return 'Arrancando fuerte ⚡';
-  return 'El camino empieza con el primer paso 🌱';
+const getFrase = (pct, t) => {
+  if (pct >= 100) return t('home.progress100');
+  if (pct >= 75) return t('home.progress75');
+  if (pct >= 50) return t('home.progress50');
+  if (pct >= 25) return t('home.progress25');
+  return t('home.progressStart');
 };
 
 const getSubtitulo = (challengeTitle) => {
@@ -59,12 +60,13 @@ const getSubtitulo = (challengeTitle) => {
   return 'Tolhuin → Ushuaia';
 };
 
-const formatearFechaMeta = (fecha) => {
+const formatearFechaMeta = (fecha, language) => {
   if (!fecha) return null;
-  return new Date(fecha).toLocaleDateString('es-AR', { day: 'numeric', month: 'short' });
+  return new Date(fecha).toLocaleDateString(localeForLanguage(language), { day: 'numeric', month: 'short' });
 };
 
 export default function HomeScreen({ navigation }) {
+  const { t, language } = useI18n();
   const [challenges, setChallenges] = useState([]);
   const [cargando, setCargando] = useState(true);
   const [error, setError] = useState(false);
@@ -506,12 +508,12 @@ export default function HomeScreen({ navigation }) {
     >
       {ofrecerTour && (
         <View style={styles.ofertaTour}>
-          <Text style={styles.ofertaTourTxt}>¿Querés un recorrido rápido por Korva?</Text>
+          <Text style={styles.ofertaTourTxt}>{t('home.quickTour')}</Text>
           <View style={styles.ofertaTourAcciones}>
             <TouchableOpacity onPress={() => { setOfrecerTour(false); if (userId) AsyncStorage.setItem(`korva:tour-ofrecido:${userId}`, '1').catch(() => {}); }} hitSlop={8}>
-              <Text style={styles.ofertaTourNo}>Ahora no</Text>
+              <Text style={styles.ofertaTourNo}>{t('home.notNow')}</Text>
             </TouchableOpacity>
-            <TouchableOpacity onPress={iniciarTour} hitSlop={8}><Text style={styles.ofertaTourSi}>Ver recorrido ›</Text></TouchableOpacity>
+            <TouchableOpacity onPress={iniciarTour} hitSlop={8}><Text style={styles.ofertaTourSi}>{t('home.takeTour')} ›</Text></TouchableOpacity>
           </View>
         </View>
       )}
@@ -519,10 +521,10 @@ export default function HomeScreen({ navigation }) {
       {bannerDireccionVisible && (
         <View style={[styles.bannerStrava, { borderLeftColor: colors.brandOrange, backgroundColor: '#1A0D00' }]}>
           <View style={{ flex: 1 }}>
-            <Text style={styles.bannerStravaTitulo}>📦 ¡Cargá tu dirección!</Text>
-            <Text style={styles.bannerStravaDesc}>Completaste tu desafío pero falta tu dirección de envío. Cargala en el Perfil para que podamos enviarte tu medalla.</Text>
+            <Text style={styles.bannerStravaTitulo}>{t('home.shippingAddressTitle')}</Text>
+            <Text style={styles.bannerStravaDesc}>{t('home.shippingAddressBody')}</Text>
             <TouchableOpacity onPress={() => navigation.navigate('Perfil')}>
-              <Text style={styles.bannerStravaBtn}>Ir al Perfil →</Text>
+              <Text style={styles.bannerStravaBtn}>{t('home.goToProfile')}</Text>
             </TouchableOpacity>
           </View>
           <TouchableOpacity onPress={() => setBannerDireccionVisible(false)} style={{ padding: 4 }}>
@@ -548,34 +550,34 @@ export default function HomeScreen({ navigation }) {
           <ScrollView contentContainerStyle={{ flexGrow: 1, justifyContent: 'center' }}>
             <View style={styles.modalCard}>
               <Text style={styles.modalEmoji}>🏃</Text>
-              <Text style={styles.modalTitulo}>Conectá Strava con Korva</Text>
-              <Text style={styles.modalSubtitulo}>Strava es una app gratuita para registrar entrenamientos. Cada actividad que registres en Strava se carga automáticamente a tu desafío Korva.</Text>
+              <Text style={styles.modalTitulo}>{t('strava.connectTitle')}</Text>
+              <Text style={styles.modalSubtitulo}>{t('strava.description')}</Text>
               <View style={styles.modalPaso}>
                 <Text style={styles.modalPasoEmoji}>📱</Text>
                 <View style={styles.modalPasoInfo}>
-                  <Text style={styles.modalPasoTitulo}>¿No tenés Strava?</Text>
-                  <Text style={styles.modalPasoDesc}>Descargala gratis en Google Play o App Store. Registrá tus salidas con el GPS del teléfono y listo.</Text>
+                  <Text style={styles.modalPasoTitulo}>{t('strava.noAccount')}</Text>
+                  <Text style={styles.modalPasoDesc}>{t('strava.download')}</Text>
                 </View>
               </View>
               <View style={styles.modalPaso}>
                 <Text style={styles.modalPasoEmoji}>🔗</Text>
                 <View style={styles.modalPasoInfo}>
-                  <Text style={styles.modalPasoTitulo}>¿Cómo funciona la sincronización?</Text>
-                  <Text style={styles.modalPasoDesc}>Conectás tu cuenta de Strava una sola vez. Cada actividad que hagas en Strava se importa sola a Korva y suma al progreso de tu desafío.</Text>
+                  <Text style={styles.modalPasoTitulo}>{t('strava.howSync')}</Text>
+                  <Text style={styles.modalPasoDesc}>{t('strava.syncDetails')}</Text>
                 </View>
               </View>
               <View style={styles.modalPaso}>
                 <Text style={styles.modalPasoEmoji}>✅</Text>
                 <View style={styles.modalPasoInfo}>
-                  <Text style={styles.modalPasoTitulo}>Solo para atletas activos</Text>
-                  <Text style={styles.modalPasoDesc}>Necesitás tener un desafío activo para conectar Strava — que ya tenés 🎉</Text>
+                  <Text style={styles.modalPasoTitulo}>{t('strava.activeAthletes')}</Text>
+                  <Text style={styles.modalPasoDesc}>{t('strava.activeChallengeRequired')} 🎉</Text>
                 </View>
               </View>
               <TouchableOpacity style={styles.modalBtn} onPress={conectarStravaConfirmado}>
-                <Text style={styles.modalBtnText}>Conectar Strava 🔗</Text>
+                <Text style={styles.modalBtnText}>{t('strava.connect')}</Text>
               </TouchableOpacity>
               <TouchableOpacity style={{ alignItems: 'center', paddingVertical: 12 }} onPress={() => setModalStravaInfoVisible(false)}>
-                <Text style={{ color: '#4a6a8a', fontSize: 14 }}>Cerrar</Text>
+                <Text style={{ color: '#4a6a8a', fontSize: 14 }}>{t('strava.close')}</Text>
               </TouchableOpacity>
             </View>
           </ScrollView>
@@ -586,24 +588,24 @@ export default function HomeScreen({ navigation }) {
         <View style={styles.modalOverlay}>
           <View style={styles.modalCard}>
             <Text style={styles.modalEmoji}>🔗</Text>
-            <Text style={styles.modalTitulo}>Strava — En proceso</Text>
-            <Text style={styles.modalSubtitulo}>Ya solicitamos ampliar el acceso a Strava. Mientras tanto podés seguir sumando km normalmente.</Text>
+            <Text style={styles.modalTitulo}>{t('strava.pendingTitle')}</Text>
+            <Text style={styles.modalSubtitulo}>{t('strava.pendingDescription')}</Text>
             <View style={styles.modalPaso}>
               <Text style={styles.modalPasoEmoji}>⚙️</Text>
               <View style={styles.modalPasoInfo}>
-                <Text style={styles.modalPasoTitulo}>Límite temporal de Strava</Text>
-                <Text style={styles.modalPasoDesc}>Strava limita la cantidad de usuarios por app en fase de revisión. Ya solicitamos ampliar el cupo — es un trámite de Strava, no un problema de Korva.</Text>
+                <Text style={styles.modalPasoTitulo}>{t('strava.limitTitle')}</Text>
+                <Text style={styles.modalPasoDesc}>{t('strava.limitDescription')}</Text>
               </View>
             </View>
             <View style={styles.modalPaso}>
               <Text style={styles.modalPasoEmoji}>📝</Text>
               <View style={styles.modalPasoInfo}>
-                <Text style={styles.modalPasoTitulo}>Registrá tus km manualmente mientras tanto</Text>
-                <Text style={styles.modalPasoDesc}>Desde la pestaña "Registrar" cargás tus km en segundos. Tus medallas y logros se acumulan igual.</Text>
+                <Text style={styles.modalPasoTitulo}>{t('strava.logManually')}</Text>
+                <Text style={styles.modalPasoDesc}>{t('strava.manualDetails')}</Text>
               </View>
             </View>
             <TouchableOpacity style={styles.modalBtn} onPress={() => setModalStravaProximamente(false)}>
-              <Text style={styles.modalBtnText}>Entendido 👍</Text>
+              <Text style={styles.modalBtnText}>{t('common.understood')} 👍</Text>
             </TouchableOpacity>
           </View>
         </View>
@@ -614,24 +616,24 @@ export default function HomeScreen({ navigation }) {
         <View style={styles.modalOverlay}>
           <View style={styles.modalCard}>
             <Text style={styles.modalEmoji}>🎉</Text>
-            <Text style={styles.modalTitulo}>¡Strava conectado!</Text>
-            <Text style={styles.modalSubtitulo}>Así funciona de ahora en adelante:</Text>
+            <Text style={styles.modalTitulo}>{t('strava.connectedTitle')}</Text>
+            <Text style={styles.modalSubtitulo}>{t('strava.connectedIntro')}</Text>
             <View style={styles.modalPaso}>
               <Text style={styles.modalPasoEmoji}>🏃</Text>
               <View style={styles.modalPasoInfo}>
-                <Text style={styles.modalPasoTitulo}>Salí a correr y registrá tu actividad en Strava</Text>
-                <Text style={styles.modalPasoDesc}>Usá Strava normalmente para trackear tu entrenamiento — ya sabemos que lo tenés 😉</Text>
+                <Text style={styles.modalPasoTitulo}>{t('strava.logRun')}</Text>
+                <Text style={styles.modalPasoDesc}>{t('strava.useNormally')}</Text>
               </View>
             </View>
             <View style={styles.modalPaso}>
               <Text style={styles.modalPasoEmoji}>✅</Text>
               <View style={styles.modalPasoInfo}>
-                <Text style={styles.modalPasoTitulo}>Tus km aparecen solos acá</Text>
-                <Text style={styles.modalPasoDesc}>Cada actividad que registres en Strava se suma automáticamente a tu desafío</Text>
+                <Text style={styles.modalPasoTitulo}>{t('strava.activityAuto')}</Text>
+                <Text style={styles.modalPasoDesc}>{t('strava.activitiesSync')}</Text>
               </View>
             </View>
             <TouchableOpacity style={styles.modalBtn} onPress={() => setModalStravaVisible(false)}>
-              <Text style={styles.modalBtnText}>¡Entendido, a correr! 🚀</Text>
+              <Text style={styles.modalBtnText}>{t('strava.gotItRun')}</Text>
             </TouchableOpacity>
           </View>
         </View>
@@ -640,8 +642,8 @@ export default function HomeScreen({ navigation }) {
       {/* Header */}
       <View style={styles.header}>
         <View>
-          <Text style={styles.saludo}>Hola{nombre ? `, ${nombre}` : ''}! 👋</Text>
-          <Text style={styles.subtitulo}>{movimientoPrimero ? 'Tu movimiento' : 'Tus aventuras'}</Text>
+          <Text style={styles.saludo}>{language === 'en' ? `Hello${nombre ? `, ${nombre}` : ''}! 👋` : `Hola${nombre ? `, ${nombre}` : ''}! 👋`}</Text>
+          <Text style={styles.subtitulo}>{movimientoPrimero ? t('home.movement') : t('home.adventures')}</Text>
         </View>
         <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
           <TouchableOpacity style={styles.ayudaBtn} onPress={() => setModalAyudaVisible(true)}>
@@ -655,18 +657,18 @@ export default function HomeScreen({ navigation }) {
       {bannerVisible && !cargando && (
         <View style={styles.bannerCard}>
           <View style={styles.bannerHeader}>
-            <Text style={styles.bannerTitulo}>🎉 Pago confirmado!</Text>
+            <Text style={styles.bannerTitulo}>{t('home.paymentConfirmed')}</Text>
             <TouchableOpacity onPress={cerrarBanner} hitSlop={{ top: 10, bottom: 10, left: 10, right: 10 }}>
               <Text style={styles.bannerCerrar}>✕</Text>
             </TouchableOpacity>
           </View>
-          <Text style={styles.bannerSubtitulo}>Tu reto está activo. Seguí estos pasos:</Text>
+          <Text style={styles.bannerSubtitulo}>{t('home.activeChallengeSteps')}</Text>
           {PASOS.map((paso, i) => (
             <View key={i} style={styles.pasoRow}>
               <Text style={styles.pasoEmoji}>{paso.emoji}</Text>
               <View style={styles.pasoInfo}>
-                <Text style={styles.pasoTitulo}>{paso.titulo}</Text>
-                <Text style={styles.pasoDesc}>{paso.desc}</Text>
+                <Text style={styles.pasoTitulo}>{t(paso.title)}</Text>
+                <Text style={styles.pasoDesc}>{t(paso.body)}</Text>
               </View>
             </View>
           ))}
@@ -678,10 +680,10 @@ export default function HomeScreen({ navigation }) {
       ) : error ? (
         <View style={styles.errorCard}>
           <Text style={styles.errorEmoji}>📡</Text>
-          <Text style={styles.errorTitulo}>Sin conexión</Text>
-          <Text style={styles.errorSubtitulo}>No pudimos cargar tu progreso. Revisá tu conexión a internet.</Text>
+          <Text style={styles.errorTitulo}>{t('home.noConnection')}</Text>
+          <Text style={styles.errorSubtitulo}>{t('home.loadProgressError')}</Text>
           <TouchableOpacity style={styles.reintentarBtn} onPress={cargarProgreso}>
-            <Text style={styles.reintentarText}>↻ Reintentar</Text>
+            <Text style={styles.reintentarText}>{t('home.retry')}</Text>
           </TouchableOpacity>
         </View>
       ) : (
@@ -702,10 +704,10 @@ export default function HomeScreen({ navigation }) {
                   </TouchableOpacity>
                 </View>
                 <Text style={styles.pendingModalidad}>{distanciaDeInscripcion(item)} km</Text>
-                <Text style={styles.pendingTexto}>Esperando confirmación de pago. Si ya pagaste, puede demorar unos minutos.</Text>
+                <Text style={styles.pendingTexto}>{t('home.paymentPending')}</Text>
                 {item.link_shopify && (
                   <TouchableOpacity style={styles.pendingBtn} onPress={() => Linking.openURL(item.link_shopify)}>
-                    <Text style={styles.pendingBtnText}>¿Ya pagaste o no llegaste a pagar? Reintentar</Text>
+                    <Text style={styles.pendingBtnText}>{t('home.paymentRetry')}</Text>
                   </TouchableOpacity>
                 )}
               </View>
@@ -718,16 +720,16 @@ export default function HomeScreen({ navigation }) {
           {challengesActivos.length === 0 ? (tieneRutaLibre ? null :
             <View style={styles.emptyCard}>
               <Text style={styles.emptyEmoji}>🏅</Text>
-              <Text style={styles.emptyText}>Tu próxima aventura</Text>
-              <Text style={styles.emptySubtext}>Podés seguir registrando actividades y elegir un desafío cuando quieras.</Text>
+              <Text style={styles.emptyText}>{t('home.nextAdventure')}</Text>
+              <Text style={styles.emptySubtext}>{t('home.emptyDescription')}</Text>
               {challengesPending.length === 0 && (
                 <TouchableOpacity style={styles.irCatalogoBtn} onPress={() => navigation.navigate('Catalogo')}>
-                  <Text style={styles.irCatalogoBtnText}>Explorar desafíos →</Text>
+                  <Text style={styles.irCatalogoBtnText}>{t('home.exploreChallenges')}</Text>
                 </TouchableOpacity>
               )}
               <TouchableOpacity style={{ marginTop: 16 }}
-                onPress={() => Alert.alert('¿Ya compraste un desafío?', 'Usá el mismo email con el que compraste en korva.run. Si el pago está confirmado, tu desafío debería aparecer en esta cuenta.')}>
-                <Text style={{ color: colors.actionBlue, fontSize: 12 }}>¿Ya compraste un desafío?</Text>
+                onPress={() => Alert.alert(t('home.alreadyBoughtTitle'), t('home.alreadyBoughtBody'))}>
+                <Text style={{ color: colors.actionBlue, fontSize: 12 }}>{t('home.alreadyBoughtTitle')}</Text>
               </TouchableOpacity>
             </View>
           ) : (
@@ -819,7 +821,7 @@ export default function HomeScreen({ navigation }) {
           <View style={styles.actividadRecienteHeader}>
             <Text style={styles.actividadRecienteEyebrow}>ACTIVIDAD RECIENTE</Text>
             <Text style={styles.actividadRecienteFecha}>
-              {actividadReciente.recorded_at ? new Date(actividadReciente.recorded_at).toLocaleDateString('es-AR', { day: 'numeric', month: 'short' }) : ''}
+              {actividadReciente.recorded_at ? new Date(actividadReciente.recorded_at).toLocaleDateString(localeForLanguage(language), { day: 'numeric', month: 'short' }) : ''}
             </Text>
           </View>
           <View style={styles.actividadRecienteFila}>
@@ -840,7 +842,7 @@ export default function HomeScreen({ navigation }) {
       <TouchableOpacity style={styles.actividadesInicioCard} onPress={() => navigation.navigate('MisActividades')}>
         <View style={{ flex: 1 }}>
           <Text style={styles.actividadesInicioTitulo}>Mis actividades</Text>
-          <Text style={styles.actividadesInicioDesc}>Ver historial completo, estadísticas y recorridos GPS</Text>
+          <Text style={styles.actividadesInicioDesc}>{t('home.activityHistory')}</Text>
         </View>
         <Ionicons name="chevron-forward" size={20} color={colors.actionBlue} />
       </TouchableOpacity>
@@ -885,22 +887,22 @@ export default function HomeScreen({ navigation }) {
                 <TouchableOpacity style={styles.completedAction}
                   onPress={() => navigation.navigate('DetalleReto', { item, userId, nombrePersona: nombreCompartir })}>
                   <Ionicons name="book-outline" size={15} color={colors.textSoft} />
-                  <Text style={styles.completedActionText}>Ver historia</Text>
+                  <Text style={styles.completedActionText}>{t('home.openStory')}</Text>
                 </TouchableOpacity>
                 <TouchableOpacity style={styles.completedAction}
                   onPress={() => navigation.navigate('DetalleReto', { item, userId, nombrePersona: nombreCompartir, abrirRuta: true })}>
                   <Ionicons name="map-outline" size={15} color={colors.actionBlue} />
-                  <Text style={styles.completedActionText}>Ver ruta</Text>
+                  <Text style={styles.completedActionText}>{t('home.viewRoute')}</Text>
                 </TouchableOpacity>
                 <TouchableOpacity style={styles.completedAction}
                   onPress={() => { setModalInfoChallenge(item.challenge || ''); setModalInfoVisible(true); }}>
                   <Ionicons name="medal-outline" size={15} color={colors.brandOrangeSoft} />
-                  <Text style={styles.completedActionText}>Medalla y envío</Text>
+                  <Text style={styles.completedActionText}>{t('home.completeMedalShipping')}</Text>
                 </TouchableOpacity>
               </View>
               <TouchableOpacity style={styles.completedShareBtn} accessibilityRole="button" onPress={() => setRetoCompartir(item)}>
                 <Ionicons name="share-outline" size={16} color={colors.brandOrangeSoft} />
-                <Text style={styles.completedShareText}>Compartir desafío completado</Text>
+                <Text style={styles.completedShareText}>{t('home.shareCompletedChallenge')}</Text>
               </TouchableOpacity>
               </>}
             </View>
@@ -919,22 +921,22 @@ export default function HomeScreen({ navigation }) {
         <TouchableOpacity style={styles.modalOverlay} activeOpacity={1} onPress={() => setModalInfoVisible(false)}>
           <View style={[styles.modalCard, { padding: 24 }]}>
             <Text style={{ fontSize: 30, marginBottom: 10, textAlign: 'center' }}>🎁</Text>
-            <Text style={{ color: colors.text, fontSize: 17, fontWeight: 'bold', textAlign: 'center', marginBottom: 6 }}>Sobre tu medalla</Text>
+            <Text style={{ color: colors.text, fontSize: 17, fontWeight: 'bold', textAlign: 'center', marginBottom: 6 }}>{t('home.aboutMedal')}</Text>
             <Text style={{ color: '#6F91B5', fontSize: 12, textAlign: 'center', marginBottom: 16 }}>{modalInfoChallenge}</Text>
             <Text style={{ color: colors.textSoft, fontSize: 13, lineHeight: 20, marginBottom: 12 }}>
-              Nuestro equipo está preparando y gestionando tu pedido. Cuando el envío tenga información de seguimiento disponible, la recibirás por correo electrónico.
+              {t('home.shippingPreparing')}
             </Text>
             <Text style={{ color: colors.textSoft, fontSize: 13, lineHeight: 20, marginBottom: 12 }}>
-              Si compraste varias medallas en una misma compra, pueden prepararse y enviarse juntas. En ese caso recibirás un único enlace de seguimiento para el pedido, no un correo por cada medalla.
+              {t('home.combinedShipment')}
             </Text>
             <Text style={{ color: '#7F96AD', fontSize: 12, lineHeight: 18, marginBottom: 18 }}>
-              El estado del desafío dentro de la app no confirma por sí solo que una medalla haya sido despachada individualmente. No necesitás realizar ninguna acción por el momento.
+              {t('home.shippingStatusNote')}
             </Text>
             <TouchableOpacity
               style={{ borderWidth: 1, borderColor: '#2A5A8A', borderRadius: 12, padding: 12, alignItems: 'center', marginBottom: 12 }}
               onPress={() => Linking.openURL('https://korva.run/pages/envios')}
             >
-              <Text style={{ color: colors.actionBlue, fontWeight: 'bold', fontSize: 13 }}>Ver información completa sobre envíos →</Text>
+              <Text style={{ color: colors.actionBlue, fontWeight: 'bold', fontSize: 13 }}>{t('home.fullShippingInfo')}</Text>
             </TouchableOpacity>
             <TouchableOpacity onPress={() => setModalInfoVisible(false)}>
               <Text style={{ color: '#4a6a8a', textAlign: 'center', fontSize: 13 }}>Cerrar</Text>
@@ -948,20 +950,20 @@ export default function HomeScreen({ navigation }) {
         <View style={styles.modalOverlay}>
           <View style={styles.modalCard}>
             <Text style={styles.modalEmoji}>🎯</Text>
-            <Text style={styles.modalTitulo}>La versión de tu desafío</Text>
-            <Text style={styles.modalSubtitulo}>Cada desafío tiene una versión Estándar y una Extendida (más larga). La versión solo define la distancia.</Text>
+            <Text style={styles.modalTitulo}>{t('home.challengeVersionTitle')}</Text>
+            <Text style={styles.modalSubtitulo}>{t('home.challengeVersionBody')}</Text>
             <View style={styles.modalPaso}>
               <Text style={styles.modalPasoEmoji}>✅</Text>
               <View style={styles.modalPasoInfo}>
-                <Text style={styles.modalPasoTitulo}>Todo suma hacia tu meta</Text>
-                <Text style={styles.modalPasoDesc}>En cualquier versión podés caminar, correr o andar en bici. Todos los km cuentan igual hacia tu distancia total.</Text>
+                <Text style={styles.modalPasoTitulo}>{t('home.allCountsTowardGoal')}</Text>
+                <Text style={styles.modalPasoDesc}>{t('home.walkRunCycle')}</Text>
               </View>
             </View>
             <View style={styles.modalPaso}>
               <Text style={styles.modalPasoEmoji}>🔄</Text>
               <View style={styles.modalPasoInfo}>
-                <Text style={styles.modalPasoTitulo}>¿Querés cambiar de versión?</Text>
-                <Text style={styles.modalPasoDesc}>Podés cambiar entre Estándar y Extendida desde la pestaña Perfil → Mis retos activos. Tus km no cambian.</Text>
+                <Text style={styles.modalPasoTitulo}>{t('home.changeVersionQuestion')}</Text>
+                <Text style={styles.modalPasoDesc}>{t('home.changeVersionBody')}</Text>
               </View>
             </View>
             <TouchableOpacity style={styles.modalBtn} onPress={() => setModalModalidadVisible(false)}>
@@ -1039,6 +1041,7 @@ function GpsHomeAction({ navigation }) {
 }
 
 function RetoCard({ item, index, nombre, nombrePersona, userId, navigation, metaVisibles, metaInputs, setMetaInputs, guardandoMeta, guardarMeta, saltarMeta, compartirProgreso, onModalidadPress, scrollRef, descargarBib, cargandoBib, togglePausar }) {
+  const { t, language } = useI18n();
   if (!item) return null;
   if (item.libre) return (
     <View>
@@ -1080,9 +1083,9 @@ function RetoCard({ item, index, nombre, nombrePersona, userId, navigation, meta
   const estaActivo = item.status === 'active';
   const pct = Math.min(parseFloat(item.porcentaje || 0), 100);
   const estaCompletado = pct >= 100;
-  const frase = getFrase(pct);
+  const frase = getFrase(pct, t);
   const mostrarCardMeta = metaVisibles[item.challenge_id];
-  const metaFormateada = formatearFechaMeta(item.meta_fecha);
+  const metaFormateada = formatearFechaMeta(item.meta_fecha, language);
   const bordeCard = estaCompletado ? colors.brandOrange : colors.borderSoft;
   const tituloNormalizado = (item.challenge || '').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '');
   const tieneExpedicion = ['fuji', 'dubrovnik', 'san andres', 'fin del mundo'].some(nombre => tituloNormalizado.includes(nombre));

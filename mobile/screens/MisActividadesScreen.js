@@ -6,10 +6,12 @@ import { Ionicons } from '@expo/vector-icons';
 import { listarMisActividades } from '../services/actividadesApi';
 import { nombreDeporteActividad, nombreFuenteActividad, iconoDeporteActividad } from '../utils/actividadPresentacion';
 import { colors, radius, spacing } from '../theme/korvaTheme';
+import { useI18n, localeForLanguage } from '../i18n/I18nContext';
 
-const fecha = (valor) => valor ? new Date(valor).toLocaleDateString('es-AR', { day: 'numeric', month: 'short', year: 'numeric' }) : '';
+const fecha = (valor, language) => valor ? new Date(valor).toLocaleDateString(localeForLanguage(language), { day: 'numeric', month: 'short', year: 'numeric' }) : '';
 
 export default function MisActividadesScreen({ navigation }) {
+  const { t, language } = useI18n();
   const [actividades, setActividades] = useState([]);
   const [cargando, setCargando] = useState(true);
   const [error, setError] = useState(false);
@@ -25,49 +27,49 @@ export default function MisActividadesScreen({ navigation }) {
   return (
     <SafeAreaView style={styles.scroll} edges={['top', 'bottom']}>
       <ScrollView contentContainerStyle={styles.container}>
-        <TouchableOpacity style={styles.back} onPress={() => navigation.goBack()} accessibilityRole="button" accessibilityLabel="Volver">
-          <Ionicons name="arrow-back" size={20} color={colors.actionBlue} /><Text style={styles.volver}>Volver</Text>
+        <TouchableOpacity style={styles.back} onPress={() => navigation.goBack()} accessibilityRole="button" accessibilityLabel={t('activities.back')}>
+          <Ionicons name="arrow-back" size={20} color={colors.actionBlue} /><Text style={styles.volver}>{t('activities.back')}</Text>
         </TouchableOpacity>
-        <Text style={styles.eyebrow}>CADA PASO CUENTA</Text>
-        <Text style={styles.titulo}>Mis actividades</Text>
-        <Text style={styles.subtitulo}>Cada salida tiene su historia.</Text>
+        <Text style={styles.eyebrow}>{t('activities.eyebrow')}</Text>
+        <Text style={styles.titulo}>{t('activities.title')}</Text>
+        <Text style={styles.subtitulo}>{t('activities.subtitle')}</Text>
         <View style={styles.guide}>
           <Ionicons name="share-outline" size={16} color={colors.brandOrangeSoft} />
-          <Text style={styles.guideText}>Abrí una actividad para ver el detalle y compartirla.</Text>
+          <Text style={styles.guideText}>{t('activities.guide')}</Text>
         </View>
         {cargando ? <ActivityIndicator color={colors.brandOrange} style={{ marginTop: 32 }} /> : error ? (
           <View style={styles.vacia}>
             <Ionicons name="cloud-offline-outline" size={28} color={colors.textMuted} />
-            <Text style={styles.vaciaTitulo}>No pudimos cargar tus actividades</Text>
-            <TouchableOpacity style={styles.retry} onPress={cargar} accessibilityRole="button"><Text style={styles.retryText}>Reintentar</Text></TouchableOpacity>
+            <Text style={styles.vaciaTitulo}>{t('activities.loadError')}</Text>
+            <TouchableOpacity style={styles.retry} onPress={cargar} accessibilityRole="button"><Text style={styles.retryText}>{t('activities.retry')}</Text></TouchableOpacity>
           </View>
         ) : actividades.length === 0 ? (
           <View style={styles.vacia}>
             <Ionicons name="navigate-outline" size={28} color={colors.brandOrangeSoft} />
-            <Text style={styles.vaciaTitulo}>Tu próxima salida empieza acá</Text>
-            <Text style={styles.vaciaSub}>Guardá una actividad con GPS o Manual desde Registrar.</Text>
+            <Text style={styles.vaciaTitulo}>{t('activities.emptyTitle')}</Text>
+            <Text style={styles.vaciaSub}>{t('activities.emptyBody')}</Text>
           </View>
         ) : (
           <>
             <View style={styles.listHeader}>
-              <Text style={styles.listTitle}>Tu historial</Text>
-              <Text style={styles.count}>{actividades.length} {actividades.length === 1 ? 'actividad' : 'actividades'}</Text>
+              <Text style={styles.listTitle}>{t('activities.history')}</Text>
+              <Text style={styles.count}>{actividades.length} {actividades.length === 1 ? t('activities.one') : t('activities.many')}</Text>
             </View>
             {actividades.map((a) => (
               <TouchableOpacity key={a.id} style={styles.card} activeOpacity={0.8} accessibilityRole="button"
-                accessibilityLabel={`${nombreDeporteActividad(a.sport_type)}, ${Number(a.distance_km || 0).toFixed(2)} kilómetros. Ver detalle y compartir`}
+                accessibilityLabel={`${nombreDeporteActividad(a.sport_type)}, ${Number(a.distance_km || 0).toFixed(2)} km. ${t('activities.detailsShare')}`}
                 onPress={() => navigation.navigate('DetalleActividad', { actividad: a })}>
                 <View style={styles.fila}>
                   <View style={styles.icon}><Ionicons name={iconoDeporteActividad(a.sport_type)} size={22} color={colors.brandOrangeSoft} /></View>
                   <View style={styles.activityMain}>
                     <Text style={styles.deporte}>{nombreDeporteActividad(a.sport_type)}</Text>
-                    <Text style={styles.meta}>{fecha(a.recorded_at)}</Text>
+                    <Text style={styles.meta}>{fecha(a.recorded_at, language)}</Text>
                   </View>
                   <View style={styles.distance}><Text style={styles.km}>{Number(a.distance_km || 0).toFixed(2)}</Text><Text style={styles.unit}>km</Text></View>
                 </View>
                 <View style={styles.cardFooter}>
                   <Text style={[styles.source, a.source === 'korva_gps' && styles.sourceGps]}>{nombreFuenteActividad(a.source)}</Text>
-                  <View style={styles.openRow}><Text style={styles.ver}>Detalle y compartir</Text><Ionicons name="chevron-forward" size={16} color={colors.actionBlue} /></View>
+                  <View style={styles.openRow}><Text style={styles.ver}>{t('activities.detailsShare')}</Text><Ionicons name="chevron-forward" size={16} color={colors.actionBlue} /></View>
                 </View>
               </TouchableOpacity>
             ))}
