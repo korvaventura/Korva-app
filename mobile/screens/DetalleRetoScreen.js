@@ -2,7 +2,7 @@ import { Image, StyleSheet, Text, View, ScrollView, TouchableOpacity, TextInput,
 import { useState, useEffect, useRef, useCallback } from 'react';
 import { supabase } from '../supabase';
 import { Ionicons } from '@expo/vector-icons';
-import { versionDeInscripcion, etiquetaDeInscripcion } from '../utils/versionDesafio';
+import { versionDeInscripcion } from '../utils/versionDesafio';
 import RutaGpsActividad from '../components/RutaGpsActividad';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { colors, radius, spacing } from '../theme/korvaTheme';
@@ -11,6 +11,7 @@ import KorvaCompletedShare from '../components/KorvaCompletedShare';
 import KorvaProgressShare from '../components/KorvaProgressShare';
 import MapaRecorrido from './MapaRecorrido';
 import HistorialActividades from '../components/HistorialActividades';
+import { localeForLanguage, useI18n } from '../i18n/I18nContext';
 const { fetchConTiempo } = require('../services/fetchConTiempo');
 const { formatoKm, urlsFondo } = require('../services/compartirCore');
 
@@ -25,9 +26,9 @@ const aplicarMascaraFecha = (texto) => {
 };
 const BACKEND_URL = 'https://korva-app-production.up.railway.app';
 
-const formatearFecha = (fecha) => {
+const formatearFecha = (fecha, locale = 'es-AR') => {
   if (!fecha) return '';
-  return new Date(fecha).toLocaleDateString('es-AR', { day: 'numeric', month: 'long', year: 'numeric' });
+  return new Date(fecha).toLocaleDateString(locale, { day: 'numeric', month: 'long', year: 'numeric' });
 };
 
 const diasEntre = (fecha1, fecha2) => {
@@ -51,6 +52,8 @@ const getHitoActividad = (actividad, index, totalKmAcumulado, distanciaTotal) =>
 };
 
 export default function DetalleRetoScreen({ route, navigation }) {
+  const { t, language } = useI18n();
+  const locale = localeForLanguage(language);
   const { item, userId, nombrePersona, abrirRuta = false } = route.params;
   const scrollRef = useRef(null);
   const scrollYRef = useRef(0);
@@ -102,7 +105,6 @@ export default function DetalleRetoScreen({ route, navigation }) {
   // La foto para compartir se baja mientras mirás la historia: al tocar Compartir ya está.
   useEffect(() => { urlsFondo(nombreReto).forEach((u) => Image.prefetch(u).catch(() => {})); }, [nombreReto]);
   const version = versionDeInscripcion(itemNormalizado);
-  const versionLabel = etiquetaDeInscripcion(itemNormalizado);
 
   useEffect(() => {
     cargarActividades();
@@ -182,11 +184,13 @@ export default function DetalleRetoScreen({ route, navigation }) {
       return;
     }
     const partes = inputFecha.split('/');
-    if (partes.length !== 3) { Alert.alert('Formato inválido', 'Usá DD/MM/AAAA'); return; }
-    const [dia, mes, anio] = partes.map(Number);
+    if (partes.length !== 3) { Alert.alert(t('challengeHistory.dateFormatError'), language === 'en' ? 'Use MM/DD/YYYY' : 'Usá DD/MM/AAAA'); return; }
+    const [first, second, anio] = partes.map(Number);
+    const dia = language === 'en' ? second : first;
+    const mes = language === 'en' ? first : second;
     const fecha = new Date(anio, mes - 1, dia, 12, 0, 0);
-    if (isNaN(fecha.getTime())) { Alert.alert('Fecha inválida'); return; }
-    if (fecha <= new Date()) { Alert.alert('La fecha debe ser futura'); return; }
+    if (isNaN(fecha.getTime())) { Alert.alert(t('challengeHistory.dateInvalid')); return; }
+    if (fecha <= new Date()) { Alert.alert(t('challengeHistory.dateFuture')); return; }
 
     // Sin límite diario: la versión no es un deporte y todos los km suman igual.
     saveFecha(fecha.toISOString());
@@ -201,7 +205,7 @@ export default function DetalleRetoScreen({ route, navigation }) {
       setMetaFecha(fechaISO);
       setEditandoFecha(false);
     } catch (error) {
-      Alert.alert('Error', 'No se pudo guardar tu fecha objetivo.');
+      Alert.alert(t('profile.error'), t('challengeHistory.saveError'));
     } finally {
       setGuardandoMeta(false);
     }
@@ -246,16 +250,16 @@ export default function DetalleRetoScreen({ route, navigation }) {
       onTouchCancel={() => gestionarInteraccionMapa(false)}
       onScrollBeginDrag={() => gestionarInteraccionMapa(false)} style={styles.scroll} contentContainerStyle={styles.container} keyboardShouldPersistTaps="handled">
 
-      <TouchableOpacity style={styles.backBtn} onPress={() => navigation.goBack()} accessibilityRole="button" accessibilityLabel="Volver">
+      <TouchableOpacity style={styles.backBtn} onPress={() => navigation.goBack()} accessibilityRole="button" accessibilityLabel={t('challengeHistory.back')}>
         <View style={styles.backBtnRow}>
           <Ionicons name="arrow-back" size={20} color={colors.actionBlue} />
-          <Text style={styles.backBtnText}>Volver</Text>
+          <Text style={styles.backBtnText}>{t('challengeHistory.back')}</Text>
         </View>
       </TouchableOpacity>
 
-      <Text style={styles.eyebrow}>HISTORIA DEL DESAFÍO</Text>
+      <Text style={styles.eyebrow}>{t('challengeHistory.eyebrow')}</Text>
       <Text style={styles.titulo}>{nombreReto}</Text>
-      <Text style={styles.subtitulo}>Versión {versionLabel} · {distanciaTotal} km</Text>
+      <Text style={styles.subtitulo}>{t('challengeHistory.version')} {t(version === 'extendida' ? 'profile.extendedVersion' : 'profile.standardVersion')} · {distanciaTotal} km</Text>
       <View style={{ height: spacing.xl }} />
 
       <View style={styles.progresoCard}>
@@ -269,43 +273,43 @@ export default function DetalleRetoScreen({ route, navigation }) {
         <View style={styles.progressBar}>
           <View style={[styles.progressFill, { width: `${pct}%` }, estaCompletado && styles.progressFillCompletado]} />
         </View>
-        <Text style={styles.progresoSub}>de {distanciaTotal} km totales</Text>
+        <Text style={styles.progresoSub}>{t('challengeHistory.totalDistance').replace('{distance}', String(distanciaTotal))}</Text>
         {/* Solo si hay algo más que actividades (progreso anterior o movimiento diario). */}
         {desgloseProgreso && (Number(desgloseProgreso.km_base || 0) > 0 || Number(desgloseProgreso.km_movimiento_diario || 0) > 0) && (
           <View style={styles.desgloseProgreso}>
-            <Text style={styles.desgloseTitulo}>Cómo se forma tu progreso</Text>
+            <Text style={styles.desgloseTitulo}>{t('challengeHistory.progressBreakdown')}</Text>
             <View style={styles.desgloseFila}>
-              <Text style={styles.desgloseLabel}>Actividades registradas</Text>
+              <Text style={styles.desgloseLabel}>{t('history.activities')}</Text>
               <Text style={styles.desgloseValor}>{formatoKm(desgloseProgreso.km_actividades || 0)} km</Text>
             </View>
             {Number(desgloseProgreso.km_base || 0) > 0 && (
               <View style={styles.desgloseFila}>
-                <Text style={styles.desgloseLabel}>Progreso anterior</Text>
+                <Text style={styles.desgloseLabel}>{t('challengeHistory.previousProgress')}</Text>
                 <Text style={styles.desgloseValor}>{Number(desgloseProgreso.km_base).toFixed(2)} km</Text>
               </View>
             )}
             {Number(desgloseProgreso.km_movimiento_diario || 0) > 0 && (
               <View style={styles.desgloseFila}>
-                <Text style={styles.desgloseLabel}>Movimiento diario</Text>
+                <Text style={styles.desgloseLabel}>{t('challengeHistory.dailyMovement')}</Text>
                 <Text style={styles.desgloseValor}>{Number(desgloseProgreso.km_movimiento_diario).toFixed(2)} km</Text>
               </View>
             )}
           </View>
         )}
         {item.started_at && (
-          <Text style={styles.progresoFecha}>Comenzaste el {formatearFecha(item.started_at)}</Text>
+          <Text style={styles.progresoFecha}>{t('challengeHistory.started').replace('{date}', formatearFecha(item.started_at, locale))}</Text>
         )}
         {!abrirRuta && (
           <View style={styles.accionesRapidas}>
             <TouchableOpacity style={styles.accionRapida} accessibilityRole="button"
               onPress={() => navigation.push('DetalleReto', { item, userId, nombrePersona, abrirRuta: true })}>
               <Ionicons name="map-outline" size={17} color={colors.actionBlue} />
-              <Text style={styles.accionRapidaTexto}>Ver mapa</Text>
+              <Text style={styles.accionRapidaTexto}>{t('challengeHistory.viewMap')}</Text>
             </TouchableOpacity>
             <TouchableOpacity style={styles.accionRapida} accessibilityRole="button"
               onPress={() => (estaCompletado ? setCompartirCompletado(true) : setCompartirProgreso(true))}>
               <Ionicons name="share-outline" size={17} color={colors.actionBlue} />
-              <Text style={styles.accionRapidaTexto}>Compartir</Text>
+              <Text style={styles.accionRapidaTexto}>{t('challengeHistory.share')}</Text>
             </TouchableOpacity>
           </View>
         )}
@@ -321,9 +325,9 @@ export default function DetalleRetoScreen({ route, navigation }) {
       <View onLayout={(e) => { rutaY.current = e.nativeEvent.layout.y; }} style={styles.rutaSection}>
         <View style={styles.sectionTitleRow}>
           <Ionicons name="map-outline" size={19} color={colors.actionBlue} />
-          <Text style={styles.rutaTitulo}>Tu ruta</Text>
+          <Text style={styles.rutaTitulo}>{t('challengeHistory.yourRoute')}</Text>
         </View>
-        <Text style={styles.rutaSubtitulo}>{estaCompletado ? 'Recorré nuevamente los checkpoints de tu conquista.' : 'Explorá los checkpoints de tu aventura.'}</Text>
+        <Text style={styles.rutaSubtitulo}>{t(estaCompletado ? 'challengeHistory.completedRouteCopy' : 'challengeHistory.activeRouteCopy')}</Text>
         {abrirRuta ? (
           <MapaRecorrido
             kmCompletados={kmCompletados}
@@ -343,7 +347,7 @@ export default function DetalleRetoScreen({ route, navigation }) {
             onPress={() => navigation.push('DetalleReto', { item, userId, nombrePersona, abrirRuta: true })}
           >
             <Ionicons name="map-outline" size={18} color={colors.actionBlue} />
-            <Text style={styles.abrirRutaBtnText}>Abrir mapa del recorrido</Text>
+            <Text style={styles.abrirRutaBtnText}>{t('challengeHistory.openMap')}</Text>
             <Ionicons name="chevron-forward" size={18} color={colors.actionBlue} />
           </TouchableOpacity>
         )}
@@ -354,33 +358,33 @@ export default function DetalleRetoScreen({ route, navigation }) {
         <View style={styles.statsCompletadoCard}>
           <View style={styles.sectionTitleRow}>
             <Ionicons name="medal-outline" size={20} color={colors.brandOrangeSoft} />
-            <Text style={styles.statsCompletadoTitulo}>Desafío completado</Text>
+            <Text style={styles.statsCompletadoTitulo}>{t('challengeHistory.completed')}</Text>
           </View>
           <Text style={styles.statsCompletadoFrase}>
-            Completaste {nombreReto} en {stats.diasTotales} días
+            {t('challengeHistory.completedDays').replace('{challenge}', nombreReto).replace('{days}', String(stats.diasTotales))}
           </Text>
           <View style={styles.statsGrid}>
             <View style={styles.statItem}>
               <Text style={styles.statNumero}>{stats.diasTotales}</Text>
-              <Text style={styles.statLabel}>Días</Text>
+              <Text style={styles.statLabel}>{t('challengeHistory.days')}</Text>
             </View>
             <View style={styles.statItem}>
               <Text style={styles.statNumero}>{stats.sesiones}</Text>
-              <Text style={styles.statLabel}>Sesiones</Text>
+              <Text style={styles.statLabel}>{t('challengeHistory.sessions')}</Text>
             </View>
             <View style={styles.statItem}>
               <Text style={styles.statNumero}>{stats.kmPromedio}</Text>
-              <Text style={styles.statLabel}>km/sesión</Text>
+              <Text style={styles.statLabel}>{t('challengeHistory.kmSession')}</Text>
             </View>
             <View style={styles.statItem}>
               <Text style={styles.statNumero}>{stats.horas}h {stats.minutos}m</Text>
-              <Text style={styles.statLabel}>Tiempo total</Text>
+              <Text style={styles.statLabel}>{t('challengeHistory.totalTime')}</Text>
             </View>
           </View>
           {stats.mejorDia && (
             <View style={styles.mejorDiaBox}>
               <Text style={styles.mejorDiaTexto}>
-                Mejor día: {formatearFecha(stats.mejorDia[0])} · {stats.mejorDia[1].toFixed(1)} km
+                {t('challengeHistory.bestDay').replace('{date}', formatearFecha(stats.mejorDia[0], locale)).replace('{distance}', stats.mejorDia[1].toFixed(1))}
               </Text>
             </View>
           )}
@@ -393,13 +397,13 @@ export default function DetalleRetoScreen({ route, navigation }) {
           <View style={styles.metaHeader}>
             <View style={styles.sectionTitleRow}>
               <Ionicons name="calendar-outline" size={18} color={colors.textSoft} />
-              <Text style={styles.metaTitulo}>Tu meta personal</Text>
+              <Text style={styles.metaTitulo}>{t('challengeHistory.personalGoal')}</Text>
             </View>
             <TouchableOpacity style={styles.metaEditarTouch} accessibilityRole="button" onPress={() => {
-              setInputFecha(metaFecha ? new Date(metaFecha).toLocaleDateString('es-AR') : '');
+              setInputFecha(metaFecha ? new Date(metaFecha).toLocaleDateString(locale) : '');
               setEditandoFecha(v => !v);
             }}>
-              <Text style={styles.metaEditarBtn}>{editandoFecha ? 'Cancelar' : metaFecha ? 'Editar' : '+ Elegir fecha'}</Text>
+              <Text style={styles.metaEditarBtn}>{editandoFecha ? t('challengeHistory.cancel') : metaFecha ? t('challengeHistory.edit') : t('challengeHistory.chooseDate')}</Text>
             </TouchableOpacity>
           </View>
 
@@ -410,30 +414,30 @@ export default function DetalleRetoScreen({ route, navigation }) {
                   style={styles.metaInput}
                   value={inputFecha}
                   onChangeText={v => setInputFecha(aplicarMascaraFecha(v))}
-                  placeholder="DD/MM/AAAA"
+                  placeholder={language === 'en' ? 'MM/DD/YYYY' : 'DD/MM/AAAA'}
                   placeholderTextColor={colors.textMuted}
                   keyboardType="numeric"
                   maxLength={10}
                 />
                 <TouchableOpacity style={styles.metaGuardarBtn} onPress={guardarMeta} disabled={guardandoMeta}>
-                  <Text style={styles.metaGuardarBtnText}>{guardandoMeta ? '...' : 'Guardar'}</Text>
+                  <Text style={styles.metaGuardarBtnText}>{guardandoMeta ? '...' : t('challengeHistory.save')}</Text>
                 </TouchableOpacity>
               </View>
-              <Text style={styles.metaAclaracion}>Es una referencia personal. No modifica el desafío ni determina el envío de tu medalla.</Text>
+              <Text style={styles.metaAclaracion}>{t('challengeHistory.personalReference')}</Text>
             </>
           ) : metaFecha ? (
             <>
-              <Text style={styles.metaFecha}>Objetivo: {formatearFecha(metaFecha)}</Text>
+              <Text style={styles.metaFecha}>{t('challengeHistory.goal').replace('{date}', formatearFecha(metaFecha, locale))}</Text>
               <Text style={styles.metaDias}>
-                {diasEntre(new Date(), new Date(metaFecha))} días · {Math.max(0, kmRestantes).toFixed(1)} km por recorrer
+                {t('challengeHistory.daysAndDistance').replace('{days}', String(diasEntre(new Date(), new Date(metaFecha)))).replace('{distance}', Math.max(0, kmRestantes).toFixed(1))}
               </Text>
               <Text style={styles.metaRitmo}>
-                Referencia matemática: ~{(Math.max(0, kmRestantes) / diasEntre(new Date(), new Date(metaFecha))).toFixed(1)} km/día
+                {t('challengeHistory.paceReference').replace('{pace}', (Math.max(0, kmRestantes) / diasEntre(new Date(), new Date(metaFecha))).toFixed(1))}
               </Text>
-              <Text style={styles.metaAclaracion}>No es un plan de entrenamiento ni determina el envío de tu medalla.</Text>
+              <Text style={styles.metaAclaracion}>{t('challengeHistory.notTrainingPlan')}</Text>
             </>
           ) : (
-            <Text style={styles.metaVacio}>Marcá una fecha objetivo para seguir tu progreso a tu ritmo. Es opcional y no afecta el envío de tu medalla.</Text>
+            <Text style={styles.metaVacio}>{t('challengeHistory.goalEmpty')}</Text>
           )}
         </View>
       )}

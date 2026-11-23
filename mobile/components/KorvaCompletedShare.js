@@ -6,16 +6,21 @@ import Svg, { Path } from 'react-native-svg';
 import ViewShot from 'react-native-view-shot';
 import * as Sharing from 'expo-sharing';
 import { colors } from '../theme/korvaTheme';
+import { localeForLanguage, useI18n } from '../i18n/I18nContext';
 
 const { datosDesafioCompletado } = require('../services/desafioShareCore');
 
 export default function KorvaCompletedShare({ reto, nombrePersona, onClose }) {
+  const { t, language } = useI18n();
   const [variante, setVariante] = useState('story');
   const [preparando, setPreparando] = useState(false);
   const ocupado = useRef(false);
   const shot = useRef(null);
   const { width } = useWindowDimensions();
   const datos = datosDesafioCompletado(reto);
+  const fecha = reto?.completed_at ? new Date(reto.completed_at).toLocaleDateString(localeForLanguage(language), { day: 'numeric', month: 'short', year: 'numeric' }) : datos?.fecha;
+  const versionTexto = datos?.version === 'Extendida' ? t('profile.extendedVersion') : datos?.version === 'Estándar' ? t('profile.standardVersion') : datos?.version;
+  const versionCompleta = t('shareCompleted.versionDone').replace('{version}', String(versionTexto || '').toUpperCase());
   const cardWidth = Math.min(360, Math.max(240, width - 36));
   const nombrePublico = typeof nombrePersona === 'string' ? nombrePersona.trim() : '';
   const story = variante === 'story';
@@ -29,14 +34,14 @@ export default function KorvaCompletedShare({ reto, nombrePersona, onClose }) {
     setPreparando(true);
     try {
       if (!(await Sharing.isAvailableAsync())) {
-        Alert.alert('Compartir no disponible', 'Este dispositivo no permite abrir la hoja de compartir.');
+        Alert.alert(t('shareProgress.errorTitle'), t('shareCompleted.unavailable'));
         return;
       }
       await new Promise(resolve => setTimeout(resolve, 120));
       const uri = await shot.current.capture();
-      await Sharing.shareAsync(uri, { mimeType: 'image/png', dialogTitle: 'Compartir desafío completado Korva' });
+      await Sharing.shareAsync(uri, { mimeType: 'image/png', dialogTitle: t('shareCompleted.dialogTitle') });
     } catch {
-      Alert.alert('No se pudo compartir', 'Intentá nuevamente.');
+      Alert.alert(t('shareCompleted.errorTitle'), t('shareCompleted.tryAgain'));
     } finally {
       ocupado.current = false;
       setPreparando(false);
@@ -51,16 +56,16 @@ export default function KorvaCompletedShare({ reto, nombrePersona, onClose }) {
           <View style={styles.handle} />
           <View style={styles.header}>
             <View style={{ flex: 1 }}>
-              <Text style={styles.eyebrow}>TU AVENTURA, COMPLETADA</Text>
-              <Text style={styles.title}>Compartir desafío</Text>
+              <Text style={styles.eyebrow}>{t('shareCompleted.eyebrow')}</Text>
+              <Text style={styles.title}>{t('shareCompleted.title')}</Text>
             </View>
-            <TouchableOpacity style={styles.close} onPress={onClose} accessibilityRole="button" accessibilityLabel="Cerrar compartir desafío">
+            <TouchableOpacity style={styles.close} onPress={onClose} accessibilityRole="button" accessibilityLabel={t('shareCompleted.close')}>
               <Ionicons name="close" size={24} color={colors.textSoft} />
             </TouchableOpacity>
           </View>
           <ScrollView contentContainerStyle={styles.content}>
             <View style={styles.variants}>
-              {[['overlay', 'Transparente'], ['story', 'Historia']].map(([v, label]) => (
+              [['overlay', t('shareCompleted.transparent')], ['story', t('shareCompleted.story')]].map(([v, label]) => (
                 <TouchableOpacity key={v} disabled={preparando} accessibilityRole="button" accessibilityState={{ selected: variante === v }}
                   onPress={() => setVariante(v)} style={[styles.variant, variante === v && styles.variantActive]}>
                   <Text style={styles.variantText}>{label}</Text>
@@ -76,26 +81,26 @@ export default function KorvaCompletedShare({ reto, nombrePersona, onClose }) {
                   </Svg>}
                   {story ? (
                     <View style={styles.storyAchievement}>
-                      <Text style={styles.completed}>DESAFÍO COMPLETADO</Text>
+                      <Text style={styles.completed}>{t('shareCompleted.challengeComplete')}</Text>
                       {nombrePublico ? <Text numberOfLines={2} adjustsFontSizeToFit minimumFontScale={0.7}
                         style={[styles.personName, { fontSize: 26 * escala, lineHeight: 32 * escala }]}>{nombrePublico}</Text> : null}
-                      {datos.dorsal && <Text style={styles.dorsal}>DORSAL #{datos.dorsal}</Text>}
+                      {datos.dorsal && <Text style={styles.dorsal}>{t('shareCompleted.bib').replace('{number}', datos.dorsal)}</Text>}
                       <View style={styles.personalRule} />
                       <Text adjustsFontSizeToFit minimumFontScale={0.7} numberOfLines={2}
                         style={[styles.challengeName, styles.centerText, { fontSize: 22 * escala, lineHeight: 28 * escala }]}>{datos.nombre}</Text>
                       <Text style={[styles.storyDistance, { fontSize: 38 * escala }]}>{datos.distanciaTexto}<Text style={styles.storyUnit}> KM</Text></Text>
-                      <Text style={styles.version}>{datos.version.toUpperCase()} · COMPLETADO AL 100%</Text>
-                      {datos.dias && <Text style={styles.journey}>Un recorrido de {datos.dias} {datos.dias === 1 ? 'día' : 'días'}</Text>}
-                      {datos.fecha && <Text style={styles.date}>{datos.fecha}</Text>}
+                      <Text style={styles.version}>{versionCompleta}</Text>
+                      {datos.dias && <Text style={styles.journey}>{t('shareCompleted.journey').replace('{days}', String(datos.dias)).replace('{unit}', t(datos.dias === 1 ? 'shareCard.day' : 'shareCard.days'))}</Text>}
+                      {fecha && <Text style={styles.date}>{fecha}</Text>}
                     </View>
                   ) : (
                     <>
                       <View style={{ paddingTop: 44 * escala }}>
-                        <Text style={styles.completed}>DESAFÍO COMPLETADO</Text>
+                        <Text style={styles.completed}>{t('shareCompleted.challengeComplete')}</Text>
                         {nombrePublico ? <Text numberOfLines={2} style={styles.overlayName}>{nombrePublico}</Text> : null}
                         <Text adjustsFontSizeToFit minimumFontScale={0.7} numberOfLines={2}
                           style={[styles.challengeName, { fontSize: 22 * escala, lineHeight: 28 * escala }]}>{datos.nombre}</Text>
-                        {datos.dorsal && <Text style={styles.dorsal}>DORSAL #{datos.dorsal}</Text>}
+                        {datos.dorsal && <Text style={styles.dorsal}>{t('shareCompleted.bib').replace('{number}', datos.dorsal)}</Text>}
                       </View>
                       <View style={styles.photoSpace} />
                       <View style={{ marginBottom: 48 * escala }}>
@@ -103,9 +108,9 @@ export default function KorvaCompletedShare({ reto, nombrePersona, onClose }) {
                         <Text style={[styles.distance, { fontSize: 18 * escala, flex: 1 }]}>{datos.distanciaTexto} KM</Text>
                         <Text style={styles.percent}>100%</Text>
                       </View>
-                      <Text style={styles.version}>{datos.version.toUpperCase()}</Text>
+                      <Text style={styles.version}>{versionTexto?.toUpperCase()}</Text>
                       <View style={styles.overlayFooter}>
-                        {datos.fecha ? <Text style={[styles.date, { marginTop: 0, flex: 1 }]}>{datos.fecha}</Text> : <View style={{ flex: 1 }} />}
+                        {fecha ? <Text style={[styles.date, { marginTop: 0, flex: 1 }]}>{fecha}</Text> : <View style={{ flex: 1 }} />}
                         <Text style={styles.website}>KORVA.RUN</Text>
                       </View>
                       </View>
@@ -117,12 +122,12 @@ export default function KorvaCompletedShare({ reto, nombrePersona, onClose }) {
                 </View>
               </ViewShot>
             </View>
-            <Text style={styles.hint}>{story ? 'Historia 9:16 · lista para publicar, sin agregar una foto.' : 'PNG transparente · centro libre para tu foto o medalla.'}</Text>
+            <Text style={styles.hint}>{t(story ? 'shareCompleted.hintStory' : 'shareCompleted.hintOverlay')}</Text>
           </ScrollView>
           <View style={styles.footer}>
             <TouchableOpacity style={styles.share} disabled={preparando} onPress={compartir} accessibilityRole="button">
               <Ionicons name="share-outline" size={18} color={colors.text} />
-              <Text style={styles.shareText}>{preparando ? 'PREPARANDO…' : 'COMPARTIR'}</Text>
+              <Text style={styles.shareText}>{preparando ? t('shareCompleted.prepare') : t('shareCompleted.share')}</Text>
             </TouchableOpacity>
           </View>
         </SafeAreaView>

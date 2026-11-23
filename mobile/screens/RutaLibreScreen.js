@@ -10,19 +10,21 @@ import useRutaLibre from '../services/useRutaLibre';
 import { consultarRutaLibre } from '../services/rutasLibresApi';
 import { supabase } from '../supabase';
 import { colors, radius, spacing } from '../theme/korvaTheme';
-import { TEXTO_ACEPTAR } from '../services/islandiaInvitacionCore';
+import { localeForLanguage, useI18n } from '../i18n/I18nContext';
 
 const { formatoKm, urlsFondo, ISLANDIA } = require('../services/compartirCore');
 const islandiaHistoria = require('../services/desafios/islandia');
 
 const BACKEND_URL = 'https://korva-app-production.up.railway.app';
 const VERDE = '#78DEC5';
-const formatearFecha = (f) => (f ? new Date(f).toLocaleDateString('es-AR', { day: 'numeric', month: 'long', year: 'numeric' }) : '');
+const formatearFecha = (f, locale) => (f ? new Date(f).toLocaleDateString(locale, { day: 'numeric', month: 'long', year: 'numeric' }) : '');
 
 // Islandia con el mismo formato que la historia de cualquier desafío:
 // progreso, tu ruta, actividades registradas (con compartir). Verde = ruta libre.
 export default function RutaLibreScreen({ navigation, route }) {
   const abrirRuta = route?.params?.abrirRuta === true;
+  const { t, language } = useI18n();
+  const locale = localeForLanguage(language);
   const { estado, actualizar } = useRutaLibre();
   const [compartiendo, setCompartiendo] = useState(false);
   const [guardando, setGuardando] = useState(false);
@@ -80,13 +82,13 @@ export default function RutaLibreScreen({ navigation, route }) {
       await consultarRutaLibre({ userId: estado.datos.userId, accion,
         body: accion === 'aceptar' ? { acepto: true, version: estado.datos.ruta.aceptacion_version } : {} });
       if (vivo.current) await actualizar();
-    } catch (e) { if (vivo.current) setError(e.message); }
+    } catch (e) { if (vivo.current) setError(language === 'en' ? t('islandiaPage.pageError') : e.message); }
     finally { pendiente.current = false; if (vivo.current) setGuardando(false); }
   };
-  const aceptar = () => Alert.alert('Empezar Islandia', TEXTO_ACEPTAR,
-    [{ text: 'Cancelar', style: 'cancel' }, { text: 'Aceptar y empezar', onPress: () => actuar('aceptar') }]);
-  const dejar = () => Alert.alert('Dejar la ruta', 'Se conserva tu avance. Si volvés a aceptarla, el movimiento realizado mientras estuvo abandonada no cuenta.',
-    [{ text: 'Cancelar', style: 'cancel' }, { text: 'Dejar ruta', onPress: () => actuar('dejar') }]);
+  const aceptar = () => Alert.alert(t('islandiaPage.startTitle'), t('islandiaPage.startCopy'),
+    [{ text: t('challengeHistory.cancel'), style: 'cancel' }, { text: t('islandiaPage.startAction'), onPress: () => actuar('aceptar') }]);
+  const dejar = () => Alert.alert(t('islandiaPage.leaveTitle'), t('islandiaPage.leaveCopy'),
+    [{ text: t('challengeHistory.cancel'), style: 'cancel' }, { text: t('islandiaPage.leaveAction'), onPress: () => actuar('dejar') }]);
 
   const bloquearMapa = useCallback((on) => { setMapaActivo(on); scroll.current?.setNativeProps?.({ scrollEnabled: !on }); }, []);
   const mostrarHistoria = useCallback((historia) => {
@@ -97,29 +99,29 @@ export default function RutaLibreScreen({ navigation, route }) {
     }));
   }, [bloquearMapa]);
 
-  const textoEstado = p?.estado === 'elegida' ? 'Esperando tu primera actividad.'
-    : p?.estado === 'pausada' ? 'Ruta pausada: conserva tu avance y no cuenta actividades durante la pausa.'
-    : p?.estado === 'completada' ? '¡Completaste la vuelta a Islandia!' : null;
+  const textoEstado = p?.estado === 'elegida' ? t('islandiaPage.waitingFirst')
+    : p?.estado === 'pausada' ? t('islandiaPage.paused')
+    : p?.estado === 'completada' ? t('islandiaPage.completed') : null;
 
   return (
     <SafeAreaView style={s.safe} edges={['top', 'bottom']}>
       <ScrollView ref={scroll} style={s.scroll} contentContainerStyle={s.contenido} scrollEnabled={!mapaActivo}
         onScroll={(e) => { scrollY.current = e.nativeEvent.contentOffset.y; }} scrollEventThrottle={16}
         canCancelContentTouches onTouchEnd={() => bloquearMapa(false)} onTouchCancel={() => bloquearMapa(false)}>
-        <TouchableOpacity style={s.volver} onPress={() => navigation.goBack()} accessibilityRole="button" accessibilityLabel="Volver">
+        <TouchableOpacity style={s.volver} onPress={() => navigation.goBack()} accessibilityRole="button" accessibilityLabel={t('islandiaPage.back')}>
           <Ionicons name="arrow-back" size={20} color={colors.actionBlue} />
-          <Text style={s.volverTexto}>Volver</Text>
+          <Text style={s.volverTexto}>{t('islandiaPage.back')}</Text>
         </TouchableOpacity>
 
         <Text style={s.eyebrow}>{activa ? 'HISTORIA DEL DESAFÍO' : 'RUTA LIBRE · SIN COSTO'}</Text>
         <Text style={s.titulo}>Islandia · Ring Road</Text>
-        <Text style={s.subtitulo}>Ruta libre · 1.400 km · sin medalla</Text>
+        <Text style={s.subtitulo}>{t('islandiaPage.freeRoute')}</Text>
 
         {estado.cargando ? <ActivityIndicator color={VERDE} style={{ marginVertical: spacing.xl }} />
           : estado.error ? (
             <View style={s.tarjeta}>
               <Text style={s.error}>{estado.error}</Text>
-              <TouchableOpacity onPress={actualizar}><Text style={s.link}>Reintentar</Text></TouchableOpacity>
+              <TouchableOpacity onPress={actualizar}><Text style={s.link}>{t('islandiaPage.retry')}</Text></TouchableOpacity>
             </View>
           ) : activa ? (
             <View style={s.tarjeta}>
@@ -131,30 +133,30 @@ export default function RutaLibreScreen({ navigation, route }) {
                 </View>
               </View>
               <View style={s.barra}><View style={[s.relleno, { width: `${pct}%` }]} /></View>
-              <Text style={s.total}>de 1.400 km totales</Text>
+              <Text style={s.total}>{t('islandiaPage.totalDistance')}</Text>
               {Number(p.km_movimiento_diario) > 0 && (
                 <View style={s.desglose}>
-                  <Text style={s.desgloseTitulo}>Cómo se forma tu progreso</Text>
-                  <View style={s.desgloseFila}><Text style={s.desgloseLabel}>Actividades registradas</Text><Text style={s.desgloseValor}>{formatoKm(km - Number(p.km_movimiento_diario))} km</Text></View>
-                  <View style={s.desgloseFila}><Text style={s.desgloseLabel}>Movimiento diario</Text><Text style={s.desgloseValor}>{formatoKm(p.km_movimiento_diario)} km</Text></View>
+                  <Text style={s.desgloseTitulo}>{t('islandiaPage.progressBreakdown')}</Text>
+                  <View style={s.desgloseFila}><Text style={s.desgloseLabel}>{t('history.activities')}</Text><Text style={s.desgloseValor}>{formatoKm(km - Number(p.km_movimiento_diario))} km</Text></View>
+                  <View style={s.desgloseFila}><Text style={s.desgloseLabel}>{t('challengeHistory.dailyMovement')}</Text><Text style={s.desgloseValor}>{formatoKm(p.km_movimiento_diario)} km</Text></View>
                 </View>
               )}
               {!!textoEstado && <Text style={s.estado}>{textoEstado}</Text>}
-              {p.started_at && <Text style={s.fecha}>Comenzaste el {formatearFecha(p.started_at)}</Text>}
+              {p.started_at && <Text style={s.fecha}>{t('challengeHistory.started').replace('{date}', formatearFecha(p.started_at, locale))}</Text>}
               {!abrirRuta && (
                 <View style={s.rapidas}>
                   <TouchableOpacity style={s.rapida} accessibilityRole="button" onPress={() => navigation.push('RutaLibre', { abrirRuta: true })}>
-                    <Ionicons name="map-outline" size={17} color={colors.actionBlue} /><Text style={s.rapidaTexto}>Ver mapa</Text>
+                    <Ionicons name="map-outline" size={17} color={colors.actionBlue} /><Text style={s.rapidaTexto}>{t('islandiaPage.viewMap')}</Text>
                   </TouchableOpacity>
                   <TouchableOpacity style={s.rapida} accessibilityRole="button" onPress={() => setCompartiendo(true)}>
-                    <Ionicons name="share-outline" size={17} color={colors.actionBlue} /><Text style={s.rapidaTexto}>Compartir</Text>
+                    <Ionicons name="share-outline" size={17} color={colors.actionBlue} /><Text style={s.rapidaTexto}>{t('islandiaPage.share')}</Text>
                   </TouchableOpacity>
                 </View>
               )}
             </View>
           ) : (
             <TouchableOpacity style={s.boton} disabled={guardando} onPress={aceptar}>
-              <Text style={s.botonTexto}>{p?.abandonado ? 'Retomar la ruta' : 'Empezar la ruta'}</Text>
+              <Text style={s.botonTexto}>{p?.abandonado ? t('islandiaPage.resumeRoute') : t('islandiaPage.startRoute')}</Text>
             </TouchableOpacity>
           )}
         {guardando && <ActivityIndicator color={VERDE} />}
@@ -169,40 +171,40 @@ export default function RutaLibreScreen({ navigation, route }) {
           <View style={s.seccion} onLayout={(e) => { rutaY.current = e.nativeEvent.layout.y; }}>
             <View style={s.seccionFila}>
               <Ionicons name="map-outline" size={19} color={colors.actionBlue} />
-              <Text style={s.seccionTitulo}>Tu ruta</Text>
+              <Text style={s.seccionTitulo}>{t('islandiaPage.yourRoute')}</Text>
             </View>
-            <Text style={s.seccionSub}>Explorá los checkpoints de tu aventura.</Text>
+            <Text style={s.seccionSub}>{t('islandiaPage.routeCopy')}</Text>
             {abrirRuta ? (
               <MapaRecorrido challengeId={ISLANDIA.id} challengeTitle={ISLANDIA.titulo} kmCompletados={km}
                 distanciaTotal={1400} porcentaje={pct} actividades={actividades} fullscreen onInteraccionMapa={bloquearMapa} onHistoriaAbierta={mostrarHistoria} />
             ) : (
               <TouchableOpacity style={s.abrirMapa} accessibilityRole="button" onPress={() => navigation.push('RutaLibre', { abrirRuta: true })}>
                 <Ionicons name="map-outline" size={18} color={colors.actionBlue} />
-                <Text style={s.abrirMapaTexto}>Abrir mapa del recorrido</Text>
+                <Text style={s.abrirMapaTexto}>{t('islandiaPage.openMap')}</Text>
                 <Ionicons name="chevron-forward" size={18} color={colors.actionBlue} />
               </TouchableOpacity>
             )}
-            {abrirRuta && <Text style={s.nota}>Mapa artístico del desafío virtual; no sirve para navegación GPS.</Text>}
+            {abrirRuta && <Text style={s.nota}>{t('islandiaPage.mapNote')}</Text>}
           </View>
         )}
 
         {!abrirRuta && (
           <View style={s.capitulos}>
             <TouchableOpacity style={s.capitulosCabecera} onPress={() => setVerCapitulos((v) => !v)} accessibilityRole="button" accessibilityState={{ expanded: verCapitulos }}>
-              <Text style={s.capitulosTitulo}>La vuelta en cinco capítulos</Text>
+              <Text style={s.capitulosTitulo}>{t('islandiaPage.chapters')}</Text>
               <Ionicons name={verCapitulos ? 'chevron-up' : 'chevron-down'} size={16} color={colors.textMuted} />
             </TouchableOpacity>
             {verCapitulos && islandiaHistoria.capitulos.map((c) => (
-              <Text key={c.id} style={s.capitulo}><Text style={s.capituloNum}>{c.numero}  </Text>{c.nombre}</Text>
+              <Text key={c.id} style={s.capitulo}><Text style={s.capituloNum}>{c.numero}  </Text>{language === 'en' ? t(`islandiaPage.chapter.${c.id}`) : c.nombre}</Text>
             ))}
           </View>
         )}
 
         {!abrirRuta && activa && p.estado !== 'completada' && (
           <View style={s.opciones}>
-            <Text style={s.opcionesTitulo}>Opciones</Text>
-            <TouchableOpacity disabled={guardando} onPress={() => actuar(p.pausado ? 'reanudar' : 'pausar')}><Text style={s.accionSec}>{p.pausado ? 'Reanudar' : 'Pausar'}</Text></TouchableOpacity>
-            <TouchableOpacity disabled={guardando} onPress={dejar}><Text style={s.accionSec}>Dejar ruta</Text></TouchableOpacity>
+            <Text style={s.opcionesTitulo}>{t('islandiaPage.options')}</Text>
+            <TouchableOpacity disabled={guardando} onPress={() => actuar(p.pausado ? 'reanudar' : 'pausar')}><Text style={s.accionSec}>{p.pausado ? t('islandiaPage.resume') : t('islandiaPage.pause')}</Text></TouchableOpacity>
+            <TouchableOpacity disabled={guardando} onPress={dejar}><Text style={s.accionSec}>{t('islandiaPage.leaveAction')}</Text></TouchableOpacity>
           </View>
         )}
       </ScrollView>

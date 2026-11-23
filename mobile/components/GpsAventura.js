@@ -9,11 +9,13 @@ import { mapa3DDeDesafio } from '../screens/MapaRecorrido';
 import { desafiosParaAventura, entradaRutaLibre, kmAventura } from '../services/gps/aventuraGpsCore';
 import { consultarRutaLibre } from '../services/rutasLibresApi';
 import { ISLANDIA_MUNDI } from '../services/rutaLibreMundiCore';
+import { useI18n } from '../i18n/I18nContext';
 
 // Segunda pantalla del GPS: el mapa 3D del desafío con el marcador avanzando
 // en vivo y la cámara detrás. Arriba, los datos de la actividad en chico.
 // No escribe nada: los km se suman recién al confirmar la actividad.
 export default function GpsAventura({ kmSesion = 0, distanciaTxt, tiempoTxt, ritmoTxt, ritmoLabel, onInteraccionMapa }) {
+  const { t, language } = useI18n();
   const [estado, setEstado] = useState('cargando');
   const [desafios, setDesafios] = useState([]);
   const [elegidoId, setElegidoId] = useState(null);
@@ -68,7 +70,7 @@ export default function GpsAventura({ kmSesion = 0, distanciaTxt, tiempoTxt, rit
       </View>
 
       {desafios.length > 1 && (
-        <Text style={styles.chipsTitulo}>Elegí en qué mapa verte · la salida suma a todos</Text>
+        <Text style={styles.chipsTitulo}>{t('gps.chooseMap')}</Text>
       )}
       {desafios.length > 1 && (
         <ScrollView horizontal showsHorizontalScrollIndicator={false} style={styles.chipsFila} contentContainerStyle={styles.chips}>
@@ -83,7 +85,7 @@ export default function GpsAventura({ kmSesion = 0, distanciaTxt, tiempoTxt, rit
 
       {estado === 'listo' && (
         <View style={styles.estilos}>
-          {[['linea', 'Línea'], ['relieve', 'Relieve']].map(([valor, nombre]) => (
+          [['linea', t('gps.lineMap')], ['relieve', t('gps.terrainMap')]].map(([valor, nombre]) => (
             <TouchableOpacity key={valor} onPress={() => setEstilo(valor)} style={[styles.estilo, estilo === valor && styles.estiloActivo]} accessibilityRole="button">
               <Text style={[styles.estiloTxt, estilo === valor && styles.estiloTxtActivo]}>{nombre}</Text>
             </TouchableOpacity>
@@ -93,9 +95,9 @@ export default function GpsAventura({ kmSesion = 0, distanciaTxt, tiempoTxt, rit
 
       <View style={styles.mapa} onLayout={(e) => setAlto(e.nativeEvent.layout.height)}>
         {estado === 'cargando' && <ActivityIndicator color={colors.brandOrange} style={styles.centro} />}
-        {estado === 'sesion' && <Text style={styles.aviso}>Iniciá sesión para ver tu desafío mientras te movés.</Text>}
-        {estado === 'error' && <Text style={styles.aviso}>No pudimos cargar tus desafíos. Tus datos siguen grabándose.</Text>}
-        {estado === 'vacio' && <Text style={styles.aviso}>Cuando tengas un desafío activo, acá vas a verte avanzar por su mapa mientras te movés.</Text>}
+        {estado === 'sesion' && <Text style={styles.aviso}>{t('gps.loginToView')}</Text>}
+        {estado === 'error' && <Text style={styles.aviso}>{t('gps.challengeLoadError')}</Text>}
+        {estado === 'vacio' && <Text style={styles.aviso}>{t('gps.noChallenges')}</Text>}
         {estado === 'listo' && mapa && alto > 0 && estilo === 'linea' && (
           <MapaLinea
             key={`linea-${mapa.escena.id}`}
@@ -125,13 +127,14 @@ export default function GpsAventura({ kmSesion = 0, distanciaTxt, tiempoTxt, rit
           />
         )}
       </View>
-      {estado === 'listo' && <Text style={styles.nota}>{notaSuma(desafios.length)}</Text>}
+      {estado === 'listo' && <Text style={styles.nota}>{notaSuma(desafios.length, language, t)}</Text>}
     </View>
   );
 }
 
 // Aclara que la actividad suma a todos los desafíos activos, no sólo al del mapa.
-export function notaSuma(cantidad) {
+export function notaSuma(cantidad, language = 'es', t = (key) => key) {
+  if (language === 'en') return cantidad > 1 ? t('gps.confirmMultiple').replace('{count}', String(cantidad)) : t('gps.confirmSingle');
   if (cantidad > 1) return `Al confirmar, esta salida suma a tus ${cantidad} desafíos activos. El mapa es sólo para verte.`;
   return 'Vista previa · al confirmar, esta salida suma a tu desafío activo';
 }

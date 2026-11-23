@@ -7,14 +7,16 @@ import * as WebBrowser from 'expo-web-browser';
 import { estadoGarmin, iniciarGarmin, desconectarGarmin, GARMIN_RETURN_URL } from '../services/garminApi';
 import { colors, radius, spacing } from '../theme/korvaTheme';
 import { useTourDato } from './tour/Tour';
+import { useI18n } from '../i18n/I18nContext';
 
-const { filaGarmin, filaStrava, mensajeGarmin, mensajeDesconectarGarmin, resultadoDeUrl, urlAutorizacionValida, AVISO_BETA_GARMIN, CLAVE_AVISO_BETA, debeMostrarAvisoBeta, urlWhatsappSoporte, urlMailSoporte } = require('../services/conexionesCore');
+const { filaGarmin, filaStrava, mensajeGarmin, resultadoDeUrl, urlAutorizacionValida, CLAVE_AVISO_BETA, debeMostrarAvisoBeta, urlWhatsappSoporte, urlMailSoporte } = require('../services/conexionesCore');
 
 // Perfil → Conexiones: Strava y Garmin con la misma fila.
 // Strava funciona como siempre (sus acciones vienen de PerfilScreen).
 // Garmin aparece solo si el servidor la habilita para esta cuenta, y por ahora
 // solo vincula la cuenta: no se muestra "sincronizando" ni se prometen km.
 export default function ConexionesSection({ stravaConectado, onConectarStrava, onReconectarStrava, onDesconectarStrava, onComoFuncionaStrava, tourRef }) {
+  const { t, language } = useI18n();
   const [garmin, setGarmin] = useState(null);
   const [conectandoGarmin, setConectandoGarmin] = useState(false);
   const pidiendo = useRef(false);
@@ -34,7 +36,7 @@ export default function ConexionesSection({ stravaConectado, onConectarStrava, o
     setConectandoGarmin(true);
     try {
       const { authorization_url: url } = await iniciarGarmin();
-      if (!urlAutorizacionValida(url)) throw new Error('No pudimos abrir la autorización de Garmin.');
+      if (!urlAutorizacionValida(url)) throw new Error(t('connections.garminConnectError'));
       const r = await WebBrowser.openAuthSessionAsync(url, GARMIN_RETURN_URL);
       // Lo que vale es lo que dice el servidor, no el link de regreso.
       const actual = await estadoGarmin();
@@ -42,12 +44,18 @@ export default function ConexionesSection({ stravaConectado, onConectarStrava, o
       // Si ya suma km, en vez del cartel aparece el aviso de bienvenida (una sola vez).
       const m = actual.connected === true && actual.activities_enabled === true ? null
         : mensajeGarmin({ conectado: actual.connected === true, tipo: r?.type, resultado: r?.type === 'success' ? resultadoDeUrl(r.url) : null });
-      if (m) Alert.alert(m.titulo, m.texto);
+      if (m) {
+        if (language === 'en') {
+          const result = r?.type === 'success' ? resultadoDeUrl(r.url) : null;
+          const bodyKey = actual.connected ? 'connections.garminLinkedCopy' : ({ permission_required: 'connections.garminPermission', account_in_use: 'connections.garminInUse', invalid_state: 'connections.garminExpired', unavailable: 'connections.garminUnavailable' })[result] || 'connections.garminFailed';
+          Alert.alert(actual.connected ? t('connections.garminLinkedTitle') : t('connections.title'), t(bodyKey));
+        } else Alert.alert(m.titulo, m.texto);
+      }
       else mostrarAvisoBetaSiCorresponde(filaGarmin(actual));
     } catch (e) {
-      Alert.alert('Conectar Garmin', e.status === 409
-        ? 'Ya tenés Garmin vinculado o una conexión en curso. Esperá unos minutos y volvé a abrir Perfil.'
-        : e.message || 'Intentá nuevamente.');
+      Alert.alert(language === 'en' ? t('connections.title') : 'Conectar Garmin', e.status === 409
+        ? t('connections.garminBusy')
+        : e.message || t('connections.tryAgain'));
     } finally {
       pidiendo.current = false;
       setConectandoGarmin(false);
@@ -55,17 +63,20 @@ export default function ConexionesSection({ stravaConectado, onConectarStrava, o
   };
 
   const confirmarDesconectarGarmin = () => {
-    Alert.alert('Desconectar Garmin', 'Tus próximas salidas de Garmin dejan de llegar a Korva. Lo que ya sumaste queda.', [
-      { text: 'Cancelar', style: 'cancel' },
-      { text: 'Desconectar', style: 'destructive', onPress: async () => {
+    Alert.alert(t('connections.disconnectGarminTitle'), t('connections.disconnectGarminCopy'), [
+      { text: t('health.cancel'), style: 'cancel' },
+      { text: t('connections.disconnect'), style: 'destructive', onPress: async () => {
         if (pidiendo.current) return;
         pidiendo.current = true; setConectandoGarmin(true);
         let error = null;
         try { await desconectarGarmin(); } catch (e) { error = e; }
         try { setGarmin(await estadoGarmin()); } catch { /* se refresca al volver */ }
         pidiendo.current = false; setConectandoGarmin(false);
-        const m = mensajeDesconectarGarmin(error);
-        Alert.alert(m.titulo, m.texto);
+        if (language === 'en') Alert.alert(error ? t('connections.disconnectGarminTitle') : t('connections.garminDisconnectedTitle'), error ? error.status === 409 ? t('connections.garminDisconnectBusy') : t('connections.garminDisconnectFailed') : t('connections.garminDisconnectedCopy'));
+        else {
+          const m = require('../services/conexionesCore').mensajeDesconectarGarmin(error);
+          Alert.alert(m.titulo, m.texto);
+        }
       } },
     ]);
   };
@@ -92,28 +103,36 @@ export default function ConexionesSection({ stravaConectado, onConectarStrava, o
     } catch { /* se vuelve a mostrar la próxima vez */ }
   };
   const avisarProblema = () => {
-    Linking.openURL(urlWhatsappSoporte()).catch(() => Linking.openURL(urlMailSoporte()).catch(() => {}));
+    const texto = language === 'en' ? 'Hi Korva, something seems wrong with Garmin: ' : 'Hola Korva, vi algo raro con Garmin: ';
+    const asunto = language === 'en' ? 'Garmin in Korva' : 'Garmin en Korva';
+    Linking.openURL(urlWhatsappSoporte(texto)).catch(() => Linking.openURL(urlMailSoporte(asunto)).catch(() => {}));
   };
+  const stravaTitle = t(stravaConectado ? 'connections.stravaConnected' : 'connections.stravaDisconnected');
+  const stravaCopy = t(stravaConectado ? 'connections.stravaConnectedCopy' : 'connections.stravaDisconnectedCopy');
+  const garminStatusKey = { vinculada: 'connections.garminLinked', sin_conectar: 'connections.garminNotConnected', sincroniza: 'connections.garminConnected' }[fGarmin?.estado];
+  const garminCopyKey = fGarmin?.estado === 'sin_conectar' ? 'connections.garminNotConnectedCopy'
+    : fGarmin?.estado === 'sincroniza' ? 'connections.garminConnectedCopy'
+      : garmin?.available === false ? 'connections.garminLinkedPaused' : 'connections.garminNotCountingCopy';
 
   return (
     <View style={s.seccion} ref={tourRef} collapsable={false}>
-      <Text style={s.titulo}>Conexiones</Text>
-      <Text style={s.sub}>Apps desde donde pueden llegar tus salidas.</Text>
+      <Text style={s.titulo}>{t('connections.title')}</Text>
+      <Text style={s.sub}>{t('connections.subtitle')}</Text>
       <View style={s.tarjeta}>
         <View style={s.fila}>
           <View style={[s.icono, { backgroundColor: '#2A1A12' }]}><Text style={[s.iconoTexto, { color: '#FC4C02' }]}>S</Text></View>
           <View style={s.info}>
             <Text style={s.nombre}>Strava</Text>
-            <Text style={[s.estado, fStrava.estado === 'sincroniza' && s.estadoOk]}>{fStrava.titulo}</Text>
-            <Text style={s.detalle}>{fStrava.detalle}</Text>
+            <Text style={[s.estado, fStrava.estado === 'sincroniza' && s.estadoOk]}>{stravaTitle}</Text>
+            <Text style={s.detalle}>{stravaCopy}</Text>
           </View>
           {stravaConectado ? (
             <View style={s.acciones}>
-              <TouchableOpacity onPress={onReconectarStrava} hitSlop={6}><Text style={s.link}>Reconectar</Text></TouchableOpacity>
-              <TouchableOpacity onPress={onDesconectarStrava} hitSlop={6}><Text style={s.linkPeligro}>Desconectar</Text></TouchableOpacity>
+              <TouchableOpacity onPress={onReconectarStrava} hitSlop={6}><Text style={s.link}>{t('connections.reconnect')}</Text></TouchableOpacity>
+              <TouchableOpacity onPress={onDesconectarStrava} hitSlop={6}><Text style={s.linkPeligro}>{t('connections.disconnect')}</Text></TouchableOpacity>
             </View>
           ) : (
-            <TouchableOpacity style={s.boton} onPress={onConectarStrava} accessibilityRole="button"><Text style={s.botonTexto}>Conectar</Text></TouchableOpacity>
+            <TouchableOpacity style={s.boton} onPress={onConectarStrava} accessibilityRole="button"><Text style={s.botonTexto}>{t('connections.connect')}</Text></TouchableOpacity>
           )}
         </View>
 
@@ -125,38 +144,38 @@ export default function ConexionesSection({ stravaConectado, onConectarStrava, o
                 <Text style={s.nombre}>Garmin</Text>
                 <Text style={s.prueba}>BETA</Text>
               </View>
-              <Text style={[s.estado, fGarmin.estado !== 'sin_conectar' && s.estadoOk]}>{fGarmin.titulo}</Text>
-              <Text style={s.detalle}>{fGarmin.detalle}</Text>
+              <Text style={[s.estado, fGarmin.estado !== 'sin_conectar' && s.estadoOk]}>{t(garminStatusKey)}</Text>
+              <Text style={s.detalle}>{t(garminCopyKey)}</Text>
             </View>
             {fGarmin.accion === 'desconectar' && (
               <TouchableOpacity onPress={confirmarDesconectarGarmin} disabled={conectandoGarmin} hitSlop={6}>
-                {conectandoGarmin ? <ActivityIndicator color={colors.textMuted} size="small" /> : <Text style={s.linkPeligro}>Desconectar</Text>}
+                {conectandoGarmin ? <ActivityIndicator color={colors.textMuted} size="small" /> : <Text style={s.linkPeligro}>{t('connections.disconnect')}</Text>}
               </TouchableOpacity>
             )}
             {fGarmin.accion === 'conectar' && (
               <TouchableOpacity style={s.boton} onPress={conectarGarmin} disabled={conectandoGarmin} accessibilityRole="button">
-                {conectandoGarmin ? <ActivityIndicator color={colors.text} size="small" /> : <Text style={s.botonTexto}>Conectar</Text>}
+                {conectandoGarmin ? <ActivityIndicator color={colors.text} size="small" /> : <Text style={s.botonTexto}>{t('connections.connect')}</Text>}
               </TouchableOpacity>
             )}
           </View>
         )}
       </View>
       {fGarmin && fGarmin.estado !== 'sin_conectar' && (
-        <TouchableOpacity onPress={avisarProblema} style={s.ayuda}><Text style={s.ayudaTexto}>¿Algo raro con Garmin? Avisanos</Text></TouchableOpacity>
+        <TouchableOpacity onPress={avisarProblema} style={s.ayuda}><Text style={s.ayudaTexto}>{t('connections.garminHelp')}</Text></TouchableOpacity>
       )}
       <Modal visible={avisoBeta} transparent animationType="fade" onRequestClose={cerrarAvisoBeta}>
         <View style={s.velo}>
           <View style={s.aviso}>
-            <Text style={s.avisoTitulo}>{AVISO_BETA_GARMIN.titulo}</Text>
-            <Text style={s.avisoTexto}>{AVISO_BETA_GARMIN.texto}</Text>
+            <Text style={s.avisoTitulo}>{t('connections.betaTitle')}</Text>
+            <Text style={s.avisoTexto}>{t('connections.betaCopy')}</Text>
             <TouchableOpacity style={s.avisoBoton} onPress={cerrarAvisoBeta} accessibilityRole="button">
-              <Text style={s.avisoBotonTexto}>Entendido</Text>
+              <Text style={s.avisoBotonTexto}>{t('connections.gotIt')}</Text>
             </TouchableOpacity>
           </View>
         </View>
       </Modal>
       {stravaConectado && (
-        <TouchableOpacity onPress={onComoFuncionaStrava} style={s.ayuda}><Text style={s.ayudaTexto}>¿Cómo funciona la sincronización con Strava?</Text></TouchableOpacity>
+        <TouchableOpacity onPress={onComoFuncionaStrava} style={s.ayuda}><Text style={s.ayudaTexto}>{t('connections.stravaHelp')}</Text></TouchableOpacity>
       )}
     </View>
   );

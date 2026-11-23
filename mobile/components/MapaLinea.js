@@ -6,6 +6,7 @@ import {
   rutaLinea, puntoEnRuta, direccionEnRuta, radioDeRuta, cintaRuta, lineasDeTerreno, proximoHito, camaraLinea, clamp,
   marcasKm, hitoCruzado,
 } from '../services/mapa3d/lineaCore';
+import { useI18n } from '../i18n/I18nContext';
 
 // Mapa "Línea": oscuro, sólo líneas y luz. La ruta pendiente en gris, lo hecho
 // en naranja, el corredor siempre abajo al centro con la ruta yendo hacia
@@ -200,6 +201,7 @@ function CapaEtiquetas({ fuenteRef }) {
 }
 
 export default function MapaLinea({ escena, horneado, checkpoints = [], km = 0, kmInicio = null, kmHoy = 0, factorKm = 1, onInteraccionMapa }) {
+  const { t, language } = useI18n();
   const datos = useMemo(() => datosLinea(escena, horneado, checkpoints), [escena, horneado]);
   const [terreno, setTerreno] = useState(datos.terreno);
   const [zoom, setZoom] = useState(1);
@@ -289,7 +291,7 @@ export default function MapaLinea({ escena, horneado, checkpoints = [], km = 0, 
   }), [onInteraccionMapa]);
 
   const faltaKm = siguiente ? Math.max(0, (siguiente.kmFisico - kmVista) * factorKm) : 0;
-  const faltaTxt = String(faltaKm < 10 ? faltaKm.toFixed(1) : Math.round(faltaKm)).replace('.', ',');
+  const faltaTxt = String(faltaKm < 10 ? faltaKm.toFixed(1) : Math.round(faltaKm)).replace('.', language === 'en' ? '.' : ',');
 
   return (
     <View style={styles.wrap} {...pan.panHandlers}>
@@ -318,8 +320,8 @@ export default function MapaLinea({ escena, horneado, checkpoints = [], km = 0, 
 
       {!!celebracion && (
         <View pointerEvents="none" style={styles.celebracion}>
-          <Text style={styles.celebracionEyebrow}>HITO {celebracion.n} DE {celebracion.total}</Text>
-          <Text style={styles.celebracionTitulo}>¡Llegaste a {celebracion.hito.nombre}!</Text>
+          <Text style={styles.celebracionEyebrow}>{t('map.milestone')} {celebracion.n} {t('map.of')} {celebracion.total}</Text>
+          <Text style={styles.celebracionTitulo}>{t('map.arrivedAt').replace('{place}', celebracion.hito.nombre)}</Text>
           {!!(celebracion.hito.datoRaro || celebracion.hito.desc) && <Text numberOfLines={3} style={styles.celebracionTexto}>{celebracion.hito.datoRaro || celebracion.hito.desc}</Text>}
         </View>
       )}
@@ -329,20 +331,20 @@ export default function MapaLinea({ escena, horneado, checkpoints = [], km = 0, 
         </View>
       )}
       <TouchableOpacity activeOpacity={0.85} onPress={mirarProximo} style={styles.cartel} accessibilityRole="button"
-        accessibilityLabel={siguiente ? `Próximo hito ${siguiente.nombre}. Tocá para verlo` : 'Ruta completa'}>
+        accessibilityLabel={siguiente ? t('map.nextMilestoneAccessibility').replace('{place}', siguiente.nombre) : t('map.completeAccessibility')}>
         {siguiente ? (
           <>
-            <Text style={styles.cartelEyebrow}>PRÓXIMO HITO</Text>
+            <Text style={styles.cartelEyebrow}>{t('map.nextMilestone')}</Text>
             <Text numberOfLines={1} style={styles.cartelTxt}>{siguiente.nombre} · {faltaTxt} km</Text>
           </>
         ) : (
           <>
-            <Text style={styles.cartelEyebrow}>LLEGADA</Text>
-            <Text style={styles.cartelTxt}>Ruta completa</Text>
+            <Text style={styles.cartelEyebrow}>{t('map.arrival')}</Text>
+            <Text style={styles.cartelTxt}>{t('map.routeComplete')}</Text>
           </>
         )}
       </TouchableOpacity>
-      {datos.aproximada && <Text pointerEvents="none" style={styles.aproximada}>Trazado aproximado entre hitos</Text>}
+      {datos.aproximada && <Text pointerEvents="none" style={styles.aproximada}>{t('map.approximateRoute')}</Text>}
     </View>
   );
 }

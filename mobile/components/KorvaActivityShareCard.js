@@ -2,6 +2,7 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import { Animated, StyleSheet, Text, View } from 'react-native';
 import Svg, { Circle, Defs, LinearGradient, Path, Rect, Stop } from 'react-native-svg';
 import { mapa3DDeDesafio } from '../screens/MapaRecorrido';
+import { useI18n } from '../i18n/I18nContext';
 
 const { proyectarRuta } = require('../services/gps/rutaVisualCore');
 const { rutaLinea } = require('../services/mapa3d/lineaCore');
@@ -61,6 +62,7 @@ export default function KorvaActivityShareCard({
   ancho = 360,
   onFondoListo,
 }) {
+  const { t, language } = useI18n();
   const k = ancho / 1080;
   const km = Number(actividad.distance_km || 0);
   const segundos = Number(actividad.duration_seconds || 0);
@@ -92,15 +94,16 @@ export default function KorvaActivityShareCard({
     return null;
   }, [challenge?.challenge_id, challenge?.challenge, avance?.antes, avance?.despues, puntos, progreso]);
 
-  const pctTexto = avance ? (avance.despues > 0 && avance.despues < 0.01 ? 'menos del 1%' : `${Math.floor(avance.despues * 100)}%`) : '';
+  const pctTexto = avance ? (avance.despues > 0 && avance.despues < 0.01 ? t('shareCard.lessThanOne') : `${Math.floor(avance.despues * 100)}%`) : '';
   const linea1 = `${formatoKm(progreso ? avance?.kmAhora : km)} km`;
   const linea2 = progreso
-    ? (avance ? `de ${formatoKm(avance.total)} km  ·  ${pctTexto}` : '')
+    ? (avance ? `${t('shareCard.of')} ${formatoKm(avance.total)} km  ·  ${pctTexto}` : '')
     : [segundos > 0 ? formatoDuracion(segundos) : null, ritmo ? `${ritmo.valor} ${ritmo.unidad}` : null].filter(Boolean).join('  ·  ');
   const pie = progreso ? null : avance
-    ? (avance.completado ? `+${formatoKm(km)} km  ·  Desafío completado` : `+${formatoKm(km)} km  ·  ${formatoKm(avance.kmAhora)} de ${formatoKm(avance.total)} km`)
+    ? (avance.completado ? `+${formatoKm(km)} km  ·  ${t('shareCard.completed')}` : `+${formatoKm(km)} km  ·  ${formatoKm(avance.kmAhora)} ${t('shareCard.of')} ${formatoKm(avance.total)} km`)
     : null;
-  const subtitulo = (nombre ? String(nombre).replace(/\s+\d+(?:[.,]\d+)?\s*K\b/i, '') : DEPORTE[actividad.sport_type] || 'KORVA').toUpperCase();
+  const deporteKey = { run: 'shareCard.run', walk: 'shareCard.walk', ride: 'shareCard.cycle', hike: 'shareCard.hike', swim: 'shareCard.swim' }[actividad.sport_type];
+  const subtitulo = (nombre ? String(nombre).replace(/\s+\d+(?:[.,]\d+)?\s*K\b/i, '') : language === 'en' && deporteKey ? t(deporteKey) : DEPORTE[actividad.sport_type] || 'KORVA').toUpperCase();
 
   if (variante !== 'story') {
     // Sin fondo: un sticker para poner sobre tu foto. Blanco con sombra.
@@ -114,7 +117,7 @@ export default function KorvaActivityShareCard({
             <Linea trazado={trazado} acento="#F36B0A" grosor={1.25} />
           </Svg>
         )}
-        {!!nombre && <Text style={[s.sombra, s.blanco, { fontSize: 34 * k, fontWeight: '600', marginTop: 30 * k }]}>{String(nombre).replace(/\s+\d+(?:[.,]\d+)?\s*K\b/i, '')}{avance && !progreso ? (avance.completado ? '  ·  completado' : `  ·  ${formatoKm(avance.kmAhora)} de ${formatoKm(avance.total)} km`) : ''}</Text>}
+        {!!nombre && <Text style={[s.sombra, s.blanco, { fontSize: 34 * k, fontWeight: '600', marginTop: 30 * k }]}>{String(nombre).replace(/\s+\d+(?:[.,]\d+)?\s*K\b/i, '')}{avance && !progreso ? (avance.completado ? `  ·  ${language === 'en' ? t('shareCard.completed') : 'completado'}` : `  ·  ${formatoKm(avance.kmAhora)} ${t('shareCard.of')} ${formatoKm(avance.total)} km`) : ''}</Text>}
         <Text style={[s.sombra, { color: '#F36B0A', fontSize: 34 * k, fontWeight: '800', letterSpacing: 14 * k, marginTop: 14 * k }]}>KORVA</Text>
       </View>
     );

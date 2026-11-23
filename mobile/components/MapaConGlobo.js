@@ -9,6 +9,7 @@ import { colors } from '../theme/korvaTheme';
 import { conUbicacion, destinosPrueba } from '../services/korvaMundiCore';
 import { GLOBO_ZOOM_MAX, GLOBO_ZOOM_MIN, accionDestino, avanzarTope, destinosParaGlobo, estadoInscripcion, giroHacia, resolverActual } from '../services/globoKorvaCore';
 import { ISLANDIA_MUNDI } from '../services/rutaLibreMundiCore';
+import { useI18n } from '../i18n/I18nContext';
 
 const BACKEND_URL = 'https://korva-app-production.up.railway.app';
 const ZOOM_VISTA_GLOBO = 1.05;
@@ -23,6 +24,7 @@ const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
 // Abre con zoom en la ruta; pellizcando para alejar (o con 🌍) pasa al planeta
 // con todos los desafíos; "Volver a mi ruta" o pellizcar para acercar regresa.
 export default function MapaConGlobo({ destinoActual, esAdmin = false, onAbrirDestino, ...propsMapa }) {
+  const { t, language } = useI18n();
   const [vista, setVista] = useState('ruta');
   const [catalogo, setCatalogo] = useState(null);
   const [cargando, setCargando] = useState(false);
@@ -96,6 +98,7 @@ export default function MapaConGlobo({ destinoActual, esAdmin = false, onAbrirDe
     const objetivo = uc ? (distanciaDeInscripcion(uc, uc.challenges || seleccionado) || Number(seleccionado.total_distance_km) || 0) : 0;
     return accionDestino(seleccionado, uc, { islandiaId: ISLANDIA_MUNDI.id, objetivo });
   }, [seleccionado, inscripciones]);
+  const textoAccion = accion && language === 'en' ? t(({ prueba: 'map.viewChallengeMap', rutaLibre: 'map.viewIceland', miDesafio: 'map.viewMyChallenge', catalogo: 'map.discoverChallenge' })[accion.tipo]) : accion?.texto;
   const irADestino = useCallback(() => {
     if (!accion) return;
     if (onAbrirDestino) { onAbrirDestino(seleccionado); return; }
@@ -222,12 +225,12 @@ export default function MapaConGlobo({ destinoActual, esAdmin = false, onAbrirDe
           </View>
           <View pointerEvents="none" style={styles.titulo}>
             <Text style={styles.eyebrow}>KORVA MUNDI</Text>
-            <Text style={styles.tituloTxt}>Girá el planeta · pellizcá para volver</Text>
+            <Text style={styles.tituloTxt}>{t('map.rotatePlanet')}</Text>
           </View>
           {cargando && <ActivityIndicator style={styles.cargando} color={colors.brandOrange} />}
           {error && (
             <TouchableOpacity style={styles.error} onPress={cargar}>
-              <Text style={styles.errorTxt}>No pudimos cargar los desafíos · Reintentar</Text>
+              <Text style={styles.errorTxt}>{t('map.loadError')}</Text>
             </TouchableOpacity>
           )}
           {!!seleccionado && (
@@ -235,16 +238,16 @@ export default function MapaConGlobo({ destinoActual, esAdmin = false, onAbrirDe
               <Text numberOfLines={1} style={styles.fichaTitulo}>{seleccionado.title}</Text>
               {!!seleccionado.lugar && <Text numberOfLines={1} style={styles.fichaLugar}>{seleccionado.lugar}</Text>}
               {seleccionado.esActual
-                ? <Text style={styles.fichaLugar}>Estás acá</Text>
+                ? <Text style={styles.fichaLugar}>{t('map.youAreHere')}</Text>
                 : !!accion && (
                   <TouchableOpacity onPress={irADestino} accessibilityRole="button">
-                    <Text style={styles.fichaLink}>{accion.texto} ›</Text>
+                    <Text style={styles.fichaLink}>{textoAccion} ›</Text>
                   </TouchableOpacity>
                 )}
             </View>
           )}
           <TouchableOpacity activeOpacity={0.85} onPress={volverARuta} accessibilityRole="button" style={styles.volver}>
-            <Text style={styles.volverTxt}>Volver a mi ruta</Text>
+            <Text style={styles.volverTxt}>{t('map.backToRoute')}</Text>
           </TouchableOpacity>
         </Animated.View>
       )}

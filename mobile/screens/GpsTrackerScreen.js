@@ -19,6 +19,7 @@ import { useTourAccion, useTourTarget } from '../components/tour/Tour';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { supabase } from '../supabase';
 import { STRAVA_APP, claveAvisoStrava, debeAvisarStrava, TEXTO_AVISO_STRAVA, tiendaStrava } from '../services/gps/avisoStravaCore';
+import { useI18n } from '../i18n/I18nContext';
 
 const {
   crearSesionGps,
@@ -40,6 +41,7 @@ const formatearTiempo = (segundos) => {
 };
 
 export default function GpsTrackerScreen({ navigation }) {
+  const { t, language } = useI18n();
   const sesionRef = useRef(null);
   const arrancandoGpsRef = useRef(false);
   const timerRef = useRef(null);
@@ -143,13 +145,13 @@ export default function GpsTrackerScreen({ navigation }) {
 
   const iniciarConAviso = () => {
     if (!debeAvisarStrava({ stravaConectado: strava.conectado, silenciado: strava.silenciado })) { iniciar(); return; }
-    Alert.alert('Ya tenés Strava conectado', TEXTO_AVISO_STRAVA, [
-      { text: 'Abrir Strava', style: 'cancel', onPress: async () => {
+    Alert.alert(t('gps.stravaTitle'), language === 'en' ? t('gps.stravaCopy') : TEXTO_AVISO_STRAVA, [
+      { text: t('gps.openStrava'), style: 'cancel', onPress: async () => {
         navigation?.goBack?.();
         try { await Linking.openURL(STRAVA_APP); } catch { Linking.openURL(tiendaStrava(Platform.OS)).catch(() => {}); }
       } },
-      { text: 'Grabar con Korva GPS', onPress: () => iniciar() },
-      { text: 'Grabar y no volver a avisar', onPress: () => {
+      { text: t('gps.recordWithKorva'), onPress: () => iniciar() },
+      { text: t('gps.dontWarnAgain'), onPress: () => {
         setStrava((s) => ({ ...s, silenciado: true }));
         if (strava.userId) AsyncStorage.setItem(claveAvisoStrava(strava.userId), '1').catch(() => {});
         iniciar();
@@ -164,17 +166,17 @@ export default function GpsTrackerScreen({ navigation }) {
     try {
       const servicios = await Location.hasServicesEnabledAsync();
       if (!servicios) {
-        Alert.alert('Ubicación desactivada', 'Activá la ubicación del teléfono para registrar tu recorrido.');
+        Alert.alert(t('gps.locationOffTitle'), t('gps.locationOffCopy'));
         return;
       }
       const permiso = await Location.requestForegroundPermissionsAsync();
       if (permiso.status !== 'granted') {
-        Alert.alert('Permiso de ubicación', 'Korva necesita acceso a tu ubicación mientras registrás una actividad.');
+        Alert.alert(t('gps.locationPermissionTitle'), t('gps.locationPermissionCopy'));
         return;
       }
       const permisoBackground = await Location.requestBackgroundPermissionsAsync();
       if (permisoBackground.status !== 'granted') {
-        Alert.alert('Ubicación en segundo plano', 'Korva necesita permiso de ubicación Siempre para medir mientras bloqueás la pantalla.');
+        Alert.alert(t('gps.backgroundPermissionTitle'), t('gps.backgroundPermissionCopy'));
         return;
       }
       const nueva = crearSesionGps({ deporte, ahoraMs: Date.now() });
@@ -192,7 +194,7 @@ export default function GpsTrackerScreen({ navigation }) {
       }
       setEstadoGps('error');
       console.warn('KORVA_GPS_START_DIAGNOSTICO', e?.code, e?.message);
-      Alert.alert('GPS no disponible', e?.message || 'No pudimos iniciar el GPS. Intentá nuevamente.');
+      Alert.alert(t('gps.unavailableTitle'), language === 'en' ? e?.code === 'KORVA_GPS_APP_INACTIVA' ? t('gps.openAppAgain') : t('gps.startError') : e?.message || t('gps.startError'));
     } finally {
       arrancandoGpsRef.current = false;
     }
@@ -231,7 +233,7 @@ export default function GpsTrackerScreen({ navigation }) {
       }
       setEstadoGps('pausado');
       console.warn('KORVA_GPS_RESUME_DIAGNOSTICO', e?.code, e?.message);
-      Alert.alert('GPS no disponible', e?.message || 'No pudimos reanudar la ubicación.');
+      Alert.alert(t('gps.unavailableTitle'), language === 'en' ? t('gps.resumeError') : e?.message || t('gps.resumeError'));
     } finally {
       arrancandoGpsRef.current = false;
     }
@@ -256,12 +258,12 @@ export default function GpsTrackerScreen({ navigation }) {
       ) / 1000)
     : resumenBase.duration_seconds;
 
-  const etiquetaGps = estadoGps === 'buscando' ? 'Buscando GPS · puede tardar unos segundos'
-    : estadoGps === 'senal' ? `GPS listo ✓${precision != null ? ` · ±${precision} m` : ''}`
-    : estadoGps === 'pausado' ? 'Actividad pausada'
-    : estadoGps === 'finalizado' ? 'Actividad finalizada'
-    : estadoGps === 'error' ? 'GPS no disponible'
-    : 'Listo para salir';
+  const etiquetaGps = estadoGps === 'buscando' ? t('gps.searching')
+    : estadoGps === 'senal' ? `${t('gps.ready')} ✓${precision != null ? ` · ±${precision} m` : ''}`
+    : estadoGps === 'pausado' ? t('gps.paused')
+    : estadoGps === 'finalizado' ? t('gps.finished')
+    : estadoGps === 'error' ? t('gps.unavailableTitle')
+    : t('gps.readyToGo');
 
   const confirmar = async () => {
     if (!sesion || sesion.estado !== 'finalizada' || confirmando) return;
@@ -284,24 +286,22 @@ export default function GpsTrackerScreen({ navigation }) {
         });
       } else {
         Alert.alert(
-          data.idempotente ? 'Actividad ya guardada' : 'Actividad registrada',
-          data.idempotente
-            ? 'Korva ya tenía registrada esta actividad. No se duplicaron kilómetros.'
-            : 'Tu actividad se guardó correctamente y el progreso fue actualizado.'
+          data.idempotente ? t('gps.confirmDuplicateTitle') : t('gps.confirmSavedTitle'),
+          data.idempotente ? t('gps.confirmDuplicateCopy') : t('gps.confirmSavedCopy')
         );
         navigation.goBack();
       }
     } catch (e) {
       Alert.alert(
-        'Actividad pendiente',
-        'No pudimos confirmarla ahora. El recorrido quedó guardado en este teléfono para que puedas reintentar sin perderlo.'
+        t('gps.pendingTitle'),
+        t('gps.pendingCopy')
       );
     } finally {
       setConfirmando(false);
     }
   };
 
-  const nombreDeporte = deporte === 'ride' ? 'Bici' : 'Correr / Caminar';
+  const nombreDeporte = t(deporte === 'ride' ? 'gps.cycling' : 'gps.recording');
   const velocidadKmh = segundosVista > 0
     ? resumenBase.distancia_km / (segundosVista / 3600)
     : 0;
@@ -336,8 +336,8 @@ export default function GpsTrackerScreen({ navigation }) {
       {!sesion && (
         <View style={styles.sportRow}>
           {[
-            ['run', 'Correr / Caminar', 'footsteps-outline'],
-            ['ride', 'Bici', 'bicycle-outline'],
+            ['run', t('gps.recording'), 'footsteps-outline'],
+            ['ride', t('gps.cycling'), 'bicycle-outline'],
           ].map(([value, label, icon]) => (
             <TouchableOpacity
               key={value}
@@ -357,7 +357,7 @@ export default function GpsTrackerScreen({ navigation }) {
       </View>
 
       <View style={styles.hero}>
-        <Text style={styles.label}>DISTANCIA</Text>
+        <Text style={styles.label}>{t('gps.distance')}</Text>
         <Text style={styles.distance}>{resumenBase.distancia_km.toFixed(2)}</Text>
         <Text style={styles.unit}>km</Text>
       </View>
@@ -365,27 +365,25 @@ export default function GpsTrackerScreen({ navigation }) {
       <View style={styles.statsRow}>
         <View style={styles.stat}>
           <Text style={styles.statValue}>{formatearTiempo(segundosVista)}</Text>
-          <Text style={styles.statLabel}>TIEMPO</Text>
+          <Text style={styles.statLabel}>{t('gps.time')}</Text>
         </View>
         <View style={styles.divider} />
         <View style={styles.stat}>
           <Text style={styles.statValue}>
             {deporte === 'ride' ? (velocidadKmh > 0 ? `${velocidadKmh.toFixed(1)} km/h` : '--') : ritmoTexto}
           </Text>
-          <Text style={styles.statLabel}>{deporte === 'ride' ? 'VELOCIDAD' : 'RITMO'}</Text>
+          <Text style={styles.statLabel}>{t(deporte === 'ride' ? 'gps.speed' : 'gps.pace')}</Text>
         </View>
       </View>
 
       <View style={styles.note}>
         <Ionicons name="shield-checkmark-outline" size={20} color={colors.textSoft} />
         <Text style={styles.noteText}>
-          {sesion
-            ? 'El GPS sigue registrando si bloqueás la pantalla o usás otra app.'
-            : 'Al finalizar vas a revisar y confirmar la actividad. Recién al confirmarla suma a tus desafíos activos.'}
+          {sesion ? t('gps.backgroundNote') : t('gps.confirmNote')}
         </Text>
       </View>
       {strava.conectado && !sesion && (
-        <Text style={styles.stravaLinea}>Strava conectado · grabá cada salida con una sola app</Text>
+        <Text style={styles.stravaLinea}>{t('gps.stravaConnected')}</Text>
       )}
       </ScrollView>
 
@@ -396,7 +394,7 @@ export default function GpsTrackerScreen({ navigation }) {
             distanciaTxt={resumenBase.distancia_km.toFixed(2)}
             tiempoTxt={formatearTiempo(segundosVista)}
             ritmoTxt={deporte === 'ride' ? (velocidadKmh > 0 ? velocidadKmh.toFixed(1) : '--') : ritmoTexto.replace(' /km', '')}
-            ritmoLabel={deporte === 'ride' ? 'KM/H' : 'RITMO /KM'}
+            ritmoLabel={deporte === 'ride' ? 'KM/H' : t('gps.pace')}
             onInteraccionMapa={setMapaTocado}
           />
         )}
@@ -405,7 +403,7 @@ export default function GpsTrackerScreen({ navigation }) {
       </View>
 
       <View style={styles.puntos}>
-        {['Datos', 'Mapa'].map((nombre, i) => (
+        {[t('gps.dataTab'), t('gps.mapTab')].map((nombre, i) => (
           <TouchableOpacity key={nombre} onPress={() => irAPagina(i)} style={[styles.puntoBoton, pagina === i && styles.puntoBotonActivo]} accessibilityRole="button">
             <Text style={[styles.puntoTxt, pagina === i && styles.puntoTxtActivo]}>{nombre}</Text>
           </TouchableOpacity>
@@ -416,7 +414,7 @@ export default function GpsTrackerScreen({ navigation }) {
         {!sesion && (
           <TouchableOpacity style={styles.primary} onPress={iniciarConAviso}>
             <Ionicons name="play" size={22} color={colors.text} />
-            <Text style={styles.primaryText}>Iniciar actividad</Text>
+            <Text style={styles.primaryText}>{t('gps.start')}</Text>
           </TouchableOpacity>
         )}
 
@@ -424,11 +422,11 @@ export default function GpsTrackerScreen({ navigation }) {
           <View style={styles.controlRow}>
             <TouchableOpacity style={styles.secondary} onPress={pausar}>
               <Ionicons name="pause" size={24} color={colors.text} />
-              <Text style={styles.secondaryText}>Pausar</Text>
+              <Text style={styles.secondaryText}>{t('gps.pause')}</Text>
             </TouchableOpacity>
             <TouchableOpacity style={styles.finish} onPress={finalizar}>
               <Ionicons name="stop" size={24} color={colors.text} />
-              <Text style={styles.secondaryText}>Finalizar</Text>
+              <Text style={styles.secondaryText}>{t('gps.finish')}</Text>
             </TouchableOpacity>
           </View>
         )}
@@ -437,11 +435,11 @@ export default function GpsTrackerScreen({ navigation }) {
           <View style={styles.controlRow}>
             <TouchableOpacity style={styles.primarySmall} onPress={reanudar}>
               <Ionicons name="play" size={24} color={colors.text} />
-              <Text style={styles.secondaryText}>Reanudar</Text>
+              <Text style={styles.secondaryText}>{t('islandiaPage.resume')}</Text>
             </TouchableOpacity>
             <TouchableOpacity style={styles.finish} onPress={finalizar}>
               <Ionicons name="stop" size={24} color={colors.text} />
-              <Text style={styles.secondaryText}>Finalizar</Text>
+              <Text style={styles.secondaryText}>{t('gps.finish')}</Text>
             </TouchableOpacity>
           </View>
         )}
@@ -449,26 +447,26 @@ export default function GpsTrackerScreen({ navigation }) {
         {sesion?.estado === 'finalizada' && (
           <View>
             <View style={styles.summaryCard}>
-              <Text style={styles.summaryTitle}>Resumen de actividad</Text>
+              <Text style={styles.summaryTitle}>{t('gps.summary')}</Text>
               <Text style={styles.summarySport}>{nombreDeporte}</Text>
               <View style={styles.summaryRow}>
                 <View style={styles.summaryItem}>
                   <Text style={styles.summaryValue}>{resumenBase.distancia_km.toFixed(2)} km</Text>
-                  <Text style={styles.summaryLabel}>DISTANCIA</Text>
+                  <Text style={styles.summaryLabel}>{t('gps.distance')}</Text>
                 </View>
                 <View style={styles.summaryItem}>
                   <Text style={styles.summaryValue}>{formatearTiempo(resumenBase.duration_seconds)}</Text>
-                  <Text style={styles.summaryLabel}>TIEMPO ACTIVO</Text>
+                  <Text style={styles.summaryLabel}>{t('gps.activeTime')}</Text>
                 </View>
               </View>
               <View style={styles.summaryRow}>
                 <View style={styles.summaryItem}>
                   <Text style={styles.summaryValue}>{deporte === 'ride' ? `${velocidadKmh.toFixed(1)} km/h` : ritmoTexto}</Text>
-                  <Text style={styles.summaryLabel}>{deporte === 'ride' ? 'VELOCIDAD MEDIA' : 'RITMO MEDIO'}</Text>
+                  <Text style={styles.summaryLabel}>{t(deporte === 'ride' ? 'gps.averageSpeed' : 'gps.averagePace')}</Text>
                 </View>
                 <View style={styles.summaryItem}>
                   <Text style={styles.summaryValue}>{resumenBase.puntos}</Text>
-                  <Text style={styles.summaryLabel}>PUNTOS GPS</Text>
+                  <Text style={styles.summaryLabel}>{t('gps.gpsPoints')}</Text>
                 </View>
               </View>
             </View>
@@ -479,7 +477,7 @@ export default function GpsTrackerScreen({ navigation }) {
                 setEstadoGps('listo');
                 setPrecision(null);
               }}>
-                <Text style={styles.secondaryText}>Descartar</Text>
+                <Text style={styles.secondaryText}>{t('gps.discard')}</Text>
               </TouchableOpacity>
               <TouchableOpacity
                 style={[styles.primarySmall, confirmando && styles.disabled]}
@@ -487,7 +485,7 @@ export default function GpsTrackerScreen({ navigation }) {
                 onPress={confirmar}
               >
                 <Ionicons name="checkmark" size={22} color={colors.text} />
-                <Text style={styles.secondaryText}>{confirmando ? 'Guardando…' : 'Confirmar'}</Text>
+                <Text style={styles.secondaryText}>{confirmando ? t('gps.saving') : t('gps.confirm')}</Text>
               </TouchableOpacity>
             </View>
           </View>

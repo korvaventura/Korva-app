@@ -4,14 +4,22 @@ import { Ionicons } from '@expo/vector-icons';
 import { supabase } from '../supabase';
 import { colors, radius, spacing } from '../theme/korvaTheme';
 import KorvaCompletedShare from '../components/KorvaCompletedShare';
+import { localeForLanguage, useI18n } from '../i18n/I18nContext';
 
 const { datosDesafioCompletado } = require('../services/desafioShareCore');
 
 export default function CompletadoScreen({ challenge, nombrePersona, onVolver, onCargarDireccion, onVerKorvaMundi }) {
+  const { t, language } = useI18n();
+  const locale = localeForLanguage(language);
   const [tieneDireccion, setTieneDireccion] = useState(null);
   const [compartirVisible, setCompartirVisible] = useState(false);
   const datos = datosDesafioCompletado(challenge);
-  const nombreReto = datos?.nombre || challenge?.challenge || challenge?.challenge_title || 'Desafío completado';
+  const nombreReto = datos?.nombre || challenge?.challenge || challenge?.challenge_title || t('complete.challengeFallback');
+  const fechaCompletado = challenge?.completed_at
+    ? new Date(challenge.completed_at).toLocaleDateString(locale, { day: 'numeric', month: 'short', year: 'numeric' })
+    : datos?.fecha;
+  const version = datos?.version === 'Estándar' ? t('profile.standardVersion')
+    : datos?.version === 'Extendida' ? t('profile.extendedVersion') : datos?.version;
 
   useEffect(() => {
     let activo = true;
@@ -43,38 +51,38 @@ export default function CompletadoScreen({ challenge, nombrePersona, onVolver, o
           <Ionicons name="checkmark" size={34} color={colors.text} />
         </View>
 
-        <Text style={styles.eyebrow}>DESAFÍO COMPLETADO</Text>
-        <Text style={styles.title}>¡Felicitaciones!</Text>
-        <Text style={styles.challenge}>Completaste {nombreReto}</Text>
+        <Text style={styles.eyebrow}>{t('complete.eyebrow')}</Text>
+        <Text style={styles.title}>{t('complete.congratulations')}</Text>
+        <Text style={styles.challenge}>{language === 'en' ? `You completed ${nombreReto}` : `Completaste ${nombreReto}`}</Text>
 
         <View style={styles.rule} />
 
         <View style={styles.metrics}>
           <View style={styles.metric}>
             <Text style={styles.metricValue}>{datos?.distanciaTexto || '100%'}</Text>
-            <Text style={styles.metricLabel}>{datos?.distanciaTexto ? 'KM' : 'COMPLETADO'}</Text>
+            <Text style={styles.metricLabel}>{datos?.distanciaTexto ? 'KM' : t('complete.completed')}</Text>
           </View>
           <View style={styles.metricDivider} />
           <View style={styles.metric}>
             <Text style={styles.metricValue}>100%</Text>
-            <Text style={styles.metricLabel}>{datos?.version?.toUpperCase() || 'META ALCANZADA'}</Text>
+            <Text style={styles.metricLabel}>{version ? version.toUpperCase() : t('complete.goalReached')}</Text>
           </View>
         </View>
 
-        {(datos?.dorsal || datos?.fecha) && (
+        {(datos?.dorsal || fechaCompletado) && (
           <View style={styles.metaRow}>
-            {datos?.dorsal ? <Text style={styles.meta}>DORSAL #{datos.dorsal}</Text> : null}
-            {datos?.fecha ? <Text style={styles.meta}>{datos.fecha.toUpperCase()}</Text> : null}
+            {datos?.dorsal ? <Text style={styles.meta}>{t('shareCompleted.bib').replace('{number}', datos.dorsal)}</Text> : null}
+            {fechaCompletado ? <Text style={styles.meta}>{fechaCompletado.toUpperCase()}</Text> : null}
           </View>
         )}
 
         <Text style={styles.message}>
-          Cada kilómetro te trajo hasta acá. Tu desafío queda registrado como completado en Korva.
+          {t('complete.message')}
         </Text>
 
         <TouchableOpacity style={styles.primary} onPress={() => setCompartirVisible(true)} accessibilityRole="button">
           <Ionicons name="share-outline" size={19} color={colors.text} />
-          <Text style={styles.primaryText}>COMPARTIR MI LOGRO</Text>
+          <Text style={styles.primaryText}>{t('complete.share')}</Text>
         </TouchableOpacity>
 
         <View style={styles.shippingCard}>
@@ -84,23 +92,23 @@ export default function CompletadoScreen({ challenge, nombrePersona, onVolver, o
               : <Ionicons name={tieneDireccion ? 'checkmark-circle-outline' : 'location-outline'} size={22} color={tieneDireccion ? colors.success : colors.brandOrangeSoft} />}
           </View>
           <View style={styles.shippingCopy}>
-            <Text style={styles.shippingEyebrow}>TU MEDALLA</Text>
+            <Text style={styles.shippingEyebrow}>{t('complete.medal')}</Text>
             <Text style={styles.shippingTitle}>
-              {tieneDireccion === null ? 'Verificando dirección…' : tieneDireccion ? 'Prepararemos tu despacho' : 'Necesitamos tu dirección de envío'}
+              {tieneDireccion === null ? t('complete.checkingAddress') : tieneDireccion ? t('complete.prepareShipment') : t('complete.needAddress')}
             </Text>
             <Text style={styles.shippingText}>
               {tieneDireccion === null
-                ? 'Estamos revisando los datos de envío.'
+                ? t('complete.checkingShipping')
                 : tieneDireccion
-                  ? 'Nuestro equipo comenzará a preparar y gestionar el despacho de tu medalla. Cuando la información de seguimiento esté disponible, recibirás el enlace de rastreo por correo electrónico. No necesitás realizar ninguna acción por el momento.'
-                  : 'Cargá tu dirección para que podamos gestionar correctamente el despacho de tu medalla.'}
+                  ? t('complete.shipmentCopy')
+                  : t('complete.addressNeededCopy')}
             </Text>
           </View>
         </View>
 
         {tieneDireccion === false && onCargarDireccion ? (
           <TouchableOpacity style={styles.secondary} onPress={onCargarDireccion} accessibilityRole="button">
-            <Text style={styles.secondaryText}>CARGAR DIRECCIÓN</Text>
+            <Text style={styles.secondaryText}>{t('complete.addAddress')}</Text>
             <Ionicons name="arrow-forward" size={16} color={colors.actionBlue} />
           </TouchableOpacity>
         ) : null}
@@ -108,13 +116,13 @@ export default function CompletadoScreen({ challenge, nombrePersona, onVolver, o
         {onVerKorvaMundi ? (
           <TouchableOpacity style={styles.worldLink} onPress={onVerKorvaMundi} accessibilityRole="button">
             <Ionicons name="globe-outline" size={17} color={colors.textSoft} />
-            <Text style={styles.worldLinkText}>Ver mi conquista en KorvaMundi</Text>
+            <Text style={styles.worldLinkText}>{t('complete.worldLink')}</Text>
             <Ionicons name="arrow-forward" size={15} color={colors.textMuted} />
           </TouchableOpacity>
         ) : null}
 
         <TouchableOpacity style={styles.back} onPress={onVolver} accessibilityRole="button">
-          <Text style={styles.backText}>Volver a Inicio</Text>
+          <Text style={styles.backText}>{t('complete.backHome')}</Text>
         </TouchableOpacity>
       </ScrollView>
 

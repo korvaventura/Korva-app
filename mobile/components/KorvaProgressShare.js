@@ -5,6 +5,7 @@ import ViewShot from 'react-native-view-shot';
 import * as Sharing from 'expo-sharing';
 import KorvaActivityShareCard from './KorvaActivityShareCard';
 import { colors } from '../theme/korvaTheme';
+import { useI18n } from '../i18n/I18nContext';
 
 const { urlsFondo } = require('../services/compartirCore');
 
@@ -12,6 +13,7 @@ const { urlsFondo } = require('../services/compartirCore');
 // que al compartir una salida: foto del desafío, km y la línea con lo recorrido.
 // reto: { titulo, km, total, challenge_id? }
 export default function KorvaProgressShare({ reto, onClose }) {
+  const { t } = useI18n();
   const { width } = useWindowDimensions();
   const ancho = Math.min(360, width - 36);
   const shot = useRef(null);
@@ -37,11 +39,11 @@ export default function KorvaProgressShare({ reto, onClose }) {
         await new Promise((r) => setTimeout(r, 100));
       }
       await new Promise((r) => setTimeout(r, 120));
-      if (!(await Sharing.isAvailableAsync())) throw new Error('Este dispositivo no permite abrir la hoja de compartir.');
+      if (!(await Sharing.isAvailableAsync())) throw new Error(t('shareProgress.unavailable'));
       const uri = await shot.current.capture();
-      await Sharing.shareAsync(uri, { mimeType: formato === 'story' ? 'image/jpeg' : 'image/png', dialogTitle: 'Compartir mi progreso Korva' });
+      await Sharing.shareAsync(uri, { mimeType: formato === 'story' ? 'image/jpeg' : 'image/png', dialogTitle: t('shareProgress.dialogTitle') });
     } catch (e) {
-      Alert.alert('No se pudo compartir', e.message || 'Intentá nuevamente.');
+      Alert.alert(t('shareProgress.errorTitle'), e.message || t('shareProgress.tryAgain'));
     } finally {
       setPreparando(false);
     }
@@ -54,16 +56,16 @@ export default function KorvaProgressShare({ reto, onClose }) {
           <View style={s.asa} />
           <View style={s.cabecera}>
             <View style={{ flex: 1, paddingRight: 12 }}>
-              <Text style={s.eyebrow}>COMPARTÍ TU AVENTURA</Text>
-              <Text style={s.titulo}>Compartir progreso</Text>
+              <Text style={s.eyebrow}>{t('shareProgress.eyebrow')}</Text>
+              <Text style={s.titulo}>{t('shareProgress.title')}</Text>
             </View>
-            <TouchableOpacity style={s.cerrar} onPress={onClose} accessibilityRole="button" accessibilityLabel="Cerrar">
+            <TouchableOpacity style={s.cerrar} onPress={onClose} accessibilityRole="button" accessibilityLabel={t('shareProgress.close')}>
               <Text style={s.cerrarX}>×</Text>
             </TouchableOpacity>
           </View>
           <ScrollView style={{ flex: 1 }} contentContainerStyle={s.contenido}>
             <View style={s.formatos}>
-              {[['story', 'Historia'], ['overlay', 'Sin fondo']].map(([id, label]) => (
+              [['story', t('shareProgress.story')], ['overlay', t('shareProgress.overlay')]].map(([id, label]) => (
                 <TouchableOpacity key={id} style={[s.formato, formato === id && s.formatoActivo]} onPress={() => setFormato(id)}
                   accessibilityRole="button" accessibilityState={{ selected: formato === id }}>
                   <Text style={s.formatoTexto}>{label}</Text>
@@ -77,11 +79,11 @@ export default function KorvaProgressShare({ reto, onClose }) {
                   onFondoListo={(e) => { fondoRef.current = e; }} />
               </ViewShot>
             </View>
-            <Text style={s.ayuda}>{formato === 'overlay' ? 'Para pegar encima de una foto tuya.' : 'Lista para subir a tu historia.'}</Text>
+            <Text style={s.ayuda}>{t(formato === 'overlay' ? 'shareProgress.overlayHint' : 'shareProgress.storyHint')}</Text>
           </ScrollView>
           <View style={s.pie}>
             <TouchableOpacity style={s.boton} onPress={compartir} disabled={preparando} accessibilityRole="button">
-              <Text style={s.botonTexto}>{preparando ? 'PREPARANDO…' : 'COMPARTIR'}</Text>
+              <Text style={s.botonTexto}>{preparando ? t('shareProgress.prepare') : t('shareProgress.share')}</Text>
             </TouchableOpacity>
           </View>
         </SafeAreaView>
