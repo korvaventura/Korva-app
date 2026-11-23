@@ -2,12 +2,14 @@ import { useEffect, useRef, useState } from 'react';
 import { ActivityIndicator, StyleSheet, Text, TextInput, TouchableOpacity, View } from 'react-native';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { colors, radius, spacing } from '../theme/korvaTheme';
+import { localeForLanguage, useI18n } from '../i18n/I18nContext';
 const { crearObjetivosDiarios, leerObjetivoTexto, progresoObjetivo } = require('../services/objetivoDiarioCore');
 const objetivos = crearObjetivosDiarios(AsyncStorage);
-const format = (n) => n.toLocaleString('es-AR');
 
 // El padre usa key=userId: cada cuenta tiene su propia instancia y almacenamiento.
 export default function ObjetivoDiarioCard({ userId, pasos, integrado = false }) {
+  const { t, language } = useI18n();
+  const format = (n) => n.toLocaleString(localeForLanguage(language));
   const [objetivo, setObjetivo] = useState(null);
   const [texto, setTexto] = useState('');
   const [editando, setEditando] = useState(false);
@@ -26,10 +28,10 @@ export default function ObjetivoDiarioCard({ userId, pasos, integrado = false })
       if (cancelado) return;
       setObjetivo(valor); setLecturaLista(true); setError('');
     }).catch(() => {
-      if (!cancelado) setError('No pudimos leer tu objetivo. Reintentá.');
+      if (!cancelado) setError(t('goal.readError'));
     }).finally(() => { if (!cancelado) setCargando(false); });
     return () => { cancelado = true; vivo.current = false; };
-  }, [userId, intento]);
+  }, [userId, intento, t]);
   const guardar = async (quitar = false) => {
     if (enCurso.current || !lecturaLista) return;
     let valor;
@@ -40,7 +42,7 @@ export default function ObjetivoDiarioCard({ userId, pasos, integrado = false })
       await objetivos.guardar(userId, valor);
       if (vivo.current) { setObjetivo(valor); setEditando(false); }
     } catch {
-      if (vivo.current) setError('No pudimos guardar el objetivo. Intentá nuevamente.');
+      if (vivo.current) setError(t('goal.saveError'));
     } finally {
       enCurso.current = false;
       if (vivo.current) setGuardando(false);
@@ -50,42 +52,42 @@ export default function ObjetivoDiarioCard({ userId, pasos, integrado = false })
   return (
     <View style={[styles.card, integrado && styles.integrada]}>
       <View style={styles.header}>
-        <Text style={styles.title}>Objetivo diario · pasos</Text>
+        <Text style={styles.title}>{t('goal.title')}</Text>
         {lecturaLista && !editando && <TouchableOpacity onPress={() => {
           setTexto(objetivo === null ? '' : String(objetivo)); setError(''); setEditando(true);
-        }} accessibilityRole="button" accessibilityLabel={objetivo === null ? 'Elegir objetivo diario' : 'Editar objetivo diario'}>
-          <Text style={styles.action}>{objetivo === null ? 'Elegir' : 'Editar'}</Text>
+        }} accessibilityRole="button" accessibilityLabel={t(objetivo === null ? 'goal.chooseAccessibility' : 'goal.editAccessibility')}>
+          <Text style={styles.action}>{t(objetivo === null ? 'goal.choose' : 'goal.edit')}</Text>
         </TouchableOpacity>}
       </View>
       {cargando ? <ActivityIndicator color={colors.actionBlue} /> : !lecturaLista ? (
-        <TouchableOpacity onPress={() => setIntento((n) => n + 1)} accessibilityRole="button"><Text style={styles.action}>Reintentar</Text></TouchableOpacity>
+        <TouchableOpacity onPress={() => setIntento((n) => n + 1)} accessibilityRole="button"><Text style={styles.action}>{t('movement.retry')}</Text></TouchableOpacity>
       ) : editando ? (
         <>
           <TextInput style={styles.input} value={texto} onChangeText={setTexto} editable={!guardando}
-            keyboardType="number-pad" maxLength={6} placeholder="Cantidad de pasos" placeholderTextColor={colors.textMuted}
-            accessibilityLabel="Objetivo diario en pasos" />
+            keyboardType="number-pad" maxLength={6} placeholder={t('goal.stepsPlaceholder')} placeholderTextColor={colors.textMuted}
+            accessibilityLabel={t('goal.dailyStepsAccessibility')} />
           <View style={styles.buttons}>
-            <TouchableOpacity disabled={guardando} onPress={() => guardar()} accessibilityRole="button"><Text style={styles.action}>{guardando ? 'Guardando…' : 'Guardar'}</Text></TouchableOpacity>
-            <TouchableOpacity disabled={guardando} onPress={() => { setEditando(false); setError(''); }} accessibilityRole="button"><Text style={styles.note}>Cancelar</Text></TouchableOpacity>
-            {objetivo !== null && <TouchableOpacity disabled={guardando} onPress={() => guardar(true)} accessibilityRole="button"><Text style={styles.note}>Quitar objetivo</Text></TouchableOpacity>}
+            <TouchableOpacity disabled={guardando} onPress={() => guardar()} accessibilityRole="button"><Text style={styles.action}>{guardando ? t('goal.saving') : t('goal.save')}</Text></TouchableOpacity>
+            <TouchableOpacity disabled={guardando} onPress={() => { setEditando(false); setError(''); }} accessibilityRole="button"><Text style={styles.note}>{t('goal.cancel')}</Text></TouchableOpacity>
+            {objetivo !== null && <TouchableOpacity disabled={guardando} onPress={() => guardar(true)} accessibilityRole="button"><Text style={styles.note}>{t('goal.remove')}</Text></TouchableOpacity>}
           </View>
         </>
-      ) : objetivo === null ? (integrado ? null : <Text style={styles.note}>Elegí una meta de pasos a tu ritmo. Es opcional.</Text>) : (
+      ) : objetivo === null ? (integrado ? null : <Text style={styles.note}>{t('goal.optional')}</Text>) : (
         <>
-          <Text style={styles.value}>{format(objetivo)} pasos</Text>
-          {progreso === null ? <Text style={styles.note}>Pendiente de lectura de pasos de hoy.</Text> : (
+          <Text style={styles.value}>{format(objetivo)} {t('goal.steps')}</Text>
+          {progreso === null ? <Text style={styles.note}>{t('goal.pending')}</Text> : (
             <>
               <View style={styles.track} accessible accessibilityRole="progressbar"
-                accessibilityValue={{ min: 0, max: objetivo, now: Math.min(pasos, objetivo), text: `${format(pasos)} de ${format(objetivo)} pasos` }}>
+                accessibilityValue={{ min: 0, max: objetivo, now: Math.min(pasos, objetivo), text: `${format(pasos)} ${language === 'en' ? 'of' : 'de'} ${format(objetivo)} ${t('goal.steps')}` }}>
                 <View style={[styles.fill, { width: `${progreso.fraccion * 100}%` }]} />
               </View>
-              <Text style={styles.note}>{progreso.cumplido ? 'Objetivo de hoy alcanzado' : `${format(progreso.restantes)} pasos para tu objetivo de hoy`}</Text>
+              <Text style={styles.note}>{progreso.cumplido ? t('goal.reached') : t('goal.stepsRemaining').replace('{steps}', format(progreso.restantes))}</Text>
             </>
           )}
         </>
       )}
       {!!error && <Text accessibilityRole="alert" style={styles.error}>{error}</Text>}
-      {(!integrado || editando) && <Text style={styles.storage}>Guardado en este teléfono para tu cuenta.</Text>}
+      {(!integrado || editando) && <Text style={styles.storage}>{t('goal.savedOnPhone')}</Text>}
     </View>
   );
 }

@@ -6,6 +6,7 @@ import { supabase } from '../supabase';
 import { Ionicons } from '@expo/vector-icons';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { colors } from '../theme/korvaTheme';
+import { useI18n, localeForLanguage } from '../i18n/I18nContext';
 import KorvaGroups from '../components/KorvaGroups';
 import { ESTANDAR, versionDeInscripcion, versionesDelDesafio, iconoVersion } from '../utils/versionDesafio';
 
@@ -15,6 +16,7 @@ const TOP_VISIBLE = 10;
 const SCREEN_WIDTH = Dimensions.get('window').width;
 
 export default function RankingScreen({ navigation, route }) {
+  const { t, language } = useI18n();
   const [challenges, setChallenges] = useState([]);
   const [challengeIndex, setChallengeIndex] = useState(0);
   const [distanciasAbiertas, setDistanciasAbiertas] = useState({});
@@ -90,7 +92,7 @@ export default function RankingScreen({ navigation, route }) {
         setGrupoSeleccionado(grupos.find(g => g.id === route?.params?.grupoId) || grupos[0] || null);
         setEstadoMisGrupos('listo');
       } catch (error) {
-        if (vigente) { setEstadoMisGrupos('error'); setErrorMisGrupos(error.message); }
+        if (vigente) { setEstadoMisGrupos('error'); setErrorMisGrupos(language === 'en' ? t('community.groupLoadError') : error.message); }
       }
     })();
     return () => { vigente = false; ++grupoPeticion.current; };
@@ -296,7 +298,7 @@ export default function RankingScreen({ navigation, route }) {
             <Text style={styles.nombre} numberOfLines={1}>{item.nombre}</Text>
             {propio && (
               <View style={styles.tuTag}>
-                <Text style={styles.tuTagText}>Tú</Text>
+                <Text style={styles.tuTagText}>{t('community.you')}</Text>
               </View>
             )}
           </View>
@@ -383,7 +385,7 @@ export default function RankingScreen({ navigation, route }) {
             <TouchableOpacity style={styles.distanciasToggle} onPress={() => setDistanciasAbiertas(prev => ({ ...prev, [challenge.id]: !prev[challenge.id] }))} accessibilityRole="button" accessibilityState={{ expanded: !!distanciasAbiertas[challenge.id] }}>
               <Text style={styles.distanciaActual}>{mods.find(m => m.version === mod)?.distancia_km} km</Text>
               <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
-                <Text style={styles.distanciasToggleText}>Cambiar distancia</Text>
+                <Text style={styles.distanciasToggleText}>{t('community.changeDistance')}</Text>
                 <Ionicons name={distanciasAbiertas[challenge.id] ? 'chevron-up' : 'chevron-down'} size={15} color={colors.actionBlue} />
               </View>
             </TouchableOpacity>
@@ -411,7 +413,7 @@ export default function RankingScreen({ navigation, route }) {
               style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'center', marginTop: 6, marginBottom: 4 }}
               onPress={() => setModalInfoDistancia(true)}
             >
-              <Text style={{ color: colors.textMuted, fontSize: 11 }}>¿Cuál elegir? </Text>
+              <Text style={{ color: colors.textMuted, fontSize: 11 }}>{t('community.whichVersion')} </Text>
               <Text style={{ color: colors.actionBlue, fontSize: 13 }}>ℹ️</Text>
             </TouchableOpacity>
             </View>}
@@ -422,11 +424,11 @@ export default function RankingScreen({ navigation, route }) {
           <View style={styles.noInscriptoCard}>
             <Ionicons name="flag-outline" size={22} color={colors.brandOrangeSoft} />
             <View style={styles.noInscriptoInfo}>
-              <Text style={styles.noInscriptoTitulo}>Explorá el desafío</Text>
-              <Text style={styles.noInscriptoSubtitulo}>Conocé la ruta y cómo participar.</Text>
+              <Text style={styles.noInscriptoTitulo}>{t('community.exploreChallenge')}</Text>
+              <Text style={styles.noInscriptoSubtitulo}>{t('community.routeAndParticipation')}</Text>
             </View>
             <TouchableOpacity style={styles.noInscriptoBtn} onPress={() => navigation?.navigate('Catalogo')}>
-              <Text style={styles.noInscriptoBtnText}>Ver desafíos</Text>
+              <Text style={styles.noInscriptoBtnText}>{t('community.viewChallenges')}</Text>
             </TouchableOpacity>
           </View>
         )}
@@ -438,7 +440,7 @@ export default function RankingScreen({ navigation, route }) {
               onPress={() => { setTabActivo('en_curso'); setBusqueda(''); }}
             >
               <Text style={[styles.tabVistaText, tabActivo === 'en_curso' && styles.tabVistaTextActivo]}>
-                En curso ({listaEnCurso.length})
+                {t('community.inProgress')} ({listaEnCurso.length})
               </Text>
             </TouchableOpacity>
             <TouchableOpacity
@@ -446,7 +448,7 @@ export default function RankingScreen({ navigation, route }) {
               onPress={() => { setTabActivo('finishers'); setBusqueda(''); }}
             >
               <Text style={[styles.tabVistaText, tabActivo === 'finishers' && styles.tabVistaTextActivo]}>
-                Completados ({listaFinishers.length})
+                {t('community.completed')} ({listaFinishers.length})
               </Text>
             </TouchableOpacity>
           </View>
@@ -460,7 +462,7 @@ export default function RankingScreen({ navigation, route }) {
                 style={styles.buscadorInput}
                 value={busqueda}
                 onChangeText={setBusqueda}
-                placeholder="Buscar participante..."
+                placeholder={t('community.searchParticipant')}
                 placeholderTextColor={colors.textMuted}
                 blurOnSubmit={false}
                 returnKeyType="search"
@@ -473,32 +475,32 @@ export default function RankingScreen({ navigation, route }) {
             </View>
             {miPosicion !== -1 && (
               <TouchableOpacity style={styles.miPosicionBtn} onPress={irAMiPosicion}>
-                <Text style={styles.miPosicionBtnText}>Verme</Text>
+                <Text style={styles.miPosicionBtnText}>{t('community.seeMe')}</Text>
               </TouchableOpacity>
             )}
           </View>
         )}
 
         <View style={styles.listHeading}>
-          <Text style={styles.listLabel}>{tabActivo === 'finishers' ? 'Desafíos completados' : 'Participantes en curso'}</Text>
+            <Text style={styles.listLabel}>{tabActivo === 'finishers' ? t('community.completedChallenges') : t('community.currentParticipants')}</Text>
           <TouchableOpacity onPress={() => { rankingCache.current.delete(challenge.id); cargarRanking(challenge.id, mod); }}
-            disabled={!!cargando[key]} accessibilityRole="button" accessibilityLabel="Actualizar participantes" style={styles.refreshButton}>
-            <Text style={styles.refreshText}>{cargando[key] ? 'Actualizando…' : 'Actualizar'}</Text>
+            disabled={!!cargando[key]} accessibilityRole="button" accessibilityLabel={t('community.refreshParticipants')} style={styles.refreshButton}>
+            <Text style={styles.refreshText}>{cargando[key] ? t('community.updating') : t('community.refresh')}</Text>
           </TouchableOpacity>
         </View>
-        {erroresRanking[key] && <Text style={styles.statusNote}>No pudimos actualizar los participantes. Tocá Actualizar para reintentar.</Text>}
+        {erroresRanking[key] && <Text style={styles.statusNote}>{t('community.updateError')}</Text>}
         {erroresRanking[key] && !rankings[key] ? null : cargandoThis ? (
           <ActivityIndicator size="large" color={colors.actionBlue} style={{ marginTop: 40 }} />
         ) : lista.length === 0 ? (
           <View style={styles.emptyCard}>
             <Ionicons name="flag-outline" size={48} color={colors.textMuted} style={{ marginBottom: 16 }} />
-            <Text style={styles.emptyText}>Sin participantes todavía</Text>
-            <Text style={styles.emptySubtext}>Cuando haya participantes, los vas a ver acá.</Text>
+            <Text style={styles.emptyText}>{t('community.noParticipants')}</Text>
+            <Text style={styles.emptySubtext}>{t('community.participantsAppear')}</Text>
           </View>
         ) : listaFiltrada.length === 0 ? (
           <View style={styles.emptyCard}>
-            <Text style={styles.emptyText}>Sin resultados</Text>
-            <Text style={styles.emptySubtext}>{busqueda ? 'Probá con otro nombre.' : tabActivo === 'finishers' ? 'Todavía no hay desafíos completados en esta versión.' : 'Todavía no hay participantes en curso en esta versión.'}</Text>
+            <Text style={styles.emptyText}>{t('community.noResults')}</Text>
+            <Text style={styles.emptySubtext}>{busqueda ? t('community.tryAnotherName') : tabActivo === 'finishers' ? t('community.noFinishersVersion') : t('community.noCurrentVersion')}</Text>
           </View>
         ) : (
           <>
@@ -520,7 +522,7 @@ export default function RankingScreen({ navigation, route }) {
                 style={styles.verMasBtn}
                 onPress={() => setMostrarTodos(prev => ({ ...prev, [key]: true }))}
               >
-                <Text style={styles.verMasBtnText}>Ver los {listaFiltrada.length - TOP_VISIBLE} restantes</Text>
+                <Text style={styles.verMasBtnText}>{t('community.showMore').replace('{count}', String(listaFiltrada.length - TOP_VISIBLE))}</Text>
               </TouchableOpacity>
             )}
 
@@ -532,7 +534,7 @@ export default function RankingScreen({ navigation, route }) {
                   rankingScrollRefs.current[challenge.id]?.scrollTo({ y: 0, animated: true });
                 }}
               >
-                <Text style={styles.verMasBtnText}>Mostrar menos</Text>
+                <Text style={styles.verMasBtnText}>{t('community.showLess')}</Text>
               </TouchableOpacity>
             )}
           </>
@@ -544,9 +546,9 @@ export default function RankingScreen({ navigation, route }) {
   return (
     <SafeAreaView style={styles.screen} edges={['top']}>
       <View style={styles.header}>
-        <Text style={styles.eyebrow}>COMUNIDAD KORVA</Text>
-        <Text style={styles.titulo}>Comunidad</Text>
-        <Text style={styles.subtitle}>Cada persona, su recorrido.</Text>
+        <Text style={styles.eyebrow}>{t('community.eyebrow')}</Text>
+        <Text style={styles.titulo}>{t('community.title')}</Text>
+        <Text style={styles.subtitle}>{t('community.subtitle')}</Text>
 
         {/* Tab Ranking / Países */}
         <View style={{ flexDirection: 'row', backgroundColor: colors.background, borderRadius: 10, padding: 3, marginBottom: 12 }}>
@@ -554,7 +556,7 @@ export default function RankingScreen({ navigation, route }) {
             style={{ flex: 1, minHeight: 44, justifyContent: 'center', paddingVertical: 8, borderRadius: 12, backgroundColor: tabVista === 'ranking' ? colors.surfaceRaised : 'transparent', alignItems: 'center' }}
             onPress={() => setTabVista('ranking')}
           >
-            <Text style={{ color: colors.text, fontWeight: 'bold', fontSize: 12 }}>Participantes</Text>
+            <Text style={{ color: colors.text, fontWeight: 'bold', fontSize: 12 }}>{t('community.participants')}</Text>
           </TouchableOpacity>
             <TouchableOpacity
               style={{ flex: 1, minHeight: 44, justifyContent: 'center', paddingVertical: 8, borderRadius: 12, backgroundColor: tabVista === 'grupo' ? colors.surfaceRaised : 'transparent', alignItems: 'center' }}
@@ -563,13 +565,13 @@ export default function RankingScreen({ navigation, route }) {
                 if (grupoSeleccionado) cargarResumenGrupo(grupoSeleccionado.id);
               }}
             >
-              <Text style={{ color: colors.text, fontWeight: 'bold', fontSize: 12 }}>Grupos</Text>
+              <Text style={{ color: colors.text, fontWeight: 'bold', fontSize: 12 }}>{t('community.groups')}</Text>
             </TouchableOpacity>
           <TouchableOpacity
             style={{ flex: 1, minHeight: 44, justifyContent: 'center', paddingVertical: 8, borderRadius: 12, backgroundColor: tabVista === 'paises' ? colors.surfaceRaised : 'transparent', alignItems: 'center' }}
             onPress={() => { setTabVista('paises'); cargarRankingPaises(); }}
           >
-            <Text style={{ color: colors.text, fontWeight: 'bold', fontSize: 12 }}>Países</Text>
+            <Text style={{ color: colors.text, fontWeight: 'bold', fontSize: 12 }}>{t('community.countries')}</Text>
           </TouchableOpacity>
         </View>
 
@@ -615,8 +617,8 @@ export default function RankingScreen({ navigation, route }) {
       {estadoCatalogo === 'cargando' && <ActivityIndicator color={colors.actionBlue} style={{ marginVertical: 24 }} />}
       {estadoCatalogo === 'error' && (
         <View style={styles.emptyCard}>
-          <Text style={styles.emptyText}>No pudimos cargar los desafíos</Text>
-          <TouchableOpacity style={styles.refreshButton} onPress={cargarChallenges}><Text style={styles.refreshText}>Reintentar</Text></TouchableOpacity>
+          <Text style={styles.emptyText}>{t('community.loadChallengesError')}</Text>
+          <TouchableOpacity style={styles.refreshButton} onPress={cargarChallenges}><Text style={styles.refreshText}>{t('community.retry')}</Text></TouchableOpacity>
         </View>
       )}
 
@@ -624,18 +626,18 @@ export default function RankingScreen({ navigation, route }) {
       <Modal visible={modalInfoDistancia} transparent animationType="fade" onRequestClose={() => setModalInfoDistancia(false)}>
         <TouchableOpacity style={{ flex: 1, backgroundColor: 'rgba(0,0,0,0.7)', justifyContent: 'center', alignItems: 'center', padding: 24 }} activeOpacity={1} onPress={() => setModalInfoDistancia(false)}>
           <View style={{ backgroundColor: colors.background, borderRadius: 20, padding: 24, width: '100%', borderWidth: 1, borderColor: colors.surfaceSoft }}>
-            <Text style={{ color: colors.text, fontSize: 18, fontWeight: 'bold', marginBottom: 16, textAlign: 'center' }}>¿Qué versión elegir?</Text>
+            <Text style={{ color: colors.text, fontSize: 18, fontWeight: 'bold', marginBottom: 16, textAlign: 'center' }}>{t('community.versionTitle')}</Text>
             <View style={{ backgroundColor: colors.surfaceSoft, borderRadius: 12, padding: 14, marginBottom: 12 }}>
-              <Text style={{ color: colors.brandOrangeSoft, fontWeight: 'bold', fontSize: 13, marginBottom: 6 }}>Versión Estándar</Text>
-              <Text style={{ color: colors.textSoft, fontSize: 13, lineHeight: 20 }}>La distancia normal del desafío. Podés completarla caminando, corriendo o en bici.</Text>
+              <Text style={{ color: colors.brandOrangeSoft, fontWeight: 'bold', fontSize: 13, marginBottom: 6 }}>{t('community.standard')}</Text>
+              <Text style={{ color: colors.textSoft, fontSize: 13, lineHeight: 20 }}>{t('community.standardCopy')}</Text>
             </View>
             <View style={{ backgroundColor: colors.surfaceSoft, borderRadius: 12, padding: 14, marginBottom: 16 }}>
-              <Text style={{ color: colors.brandOrangeSoft, fontWeight: 'bold', fontSize: 13, marginBottom: 6 }}>Versión Extendida</Text>
-              <Text style={{ color: colors.textSoft, fontSize: 13, lineHeight: 20 }}>Una distancia mayor, para quien quiere un reto más largo. También se completa caminando, corriendo o en bici: todos los km cuentan igual.</Text>
+              <Text style={{ color: colors.brandOrangeSoft, fontWeight: 'bold', fontSize: 13, marginBottom: 6 }}>{t('community.extended')}</Text>
+              <Text style={{ color: colors.textSoft, fontSize: 13, lineHeight: 20 }}>{t('community.extendedCopy')}</Text>
             </View>
-            <Text style={{ color: colors.textMuted, fontSize: 12, textAlign: 'center', marginBottom: 16 }}>La medalla es la misma para las dos versiones.</Text>
+            <Text style={{ color: colors.textMuted, fontSize: 12, textAlign: 'center', marginBottom: 16 }}>{t('community.sameMedal')}</Text>
             <TouchableOpacity style={{ backgroundColor: colors.brandOrangeSoft, borderRadius: 12, padding: 14, alignItems: 'center' }} onPress={() => setModalInfoDistancia(false)}>
-              <Text style={{ color: colors.text, fontWeight: 'bold' }}>Entendido</Text>
+              <Text style={{ color: colors.text, fontWeight: 'bold' }}>{t('community.gotIt')}</Text>
             </TouchableOpacity>
           </View>
         </TouchableOpacity>
@@ -644,12 +646,12 @@ export default function RankingScreen({ navigation, route }) {
       {tabVista === 'grupo' && (
         <ScrollView style={{ flex: 1 }} contentContainerStyle={{ padding: 20 }}>
           {estadoMisGrupos === 'cargando' ? <ActivityIndicator color={colors.actionBlue} /> : estadoMisGrupos === 'error' ? (
-            <View style={styles.emptyCard}><Text style={styles.statusNote}>{errorMisGrupos}</Text><TouchableOpacity style={styles.verMasBtn} onPress={() => setRecargaGrupos(n => n + 1)}><Text style={styles.refreshText}>Reintentar</Text></TouchableOpacity></View>
+            <View style={styles.emptyCard}><Text style={styles.statusNote}>{errorMisGrupos}</Text><TouchableOpacity style={styles.verMasBtn} onPress={() => setRecargaGrupos(n => n + 1)}><Text style={styles.refreshText}>{t('community.retry')}</Text></TouchableOpacity></View>
           ) : !grupoSeleccionado ? (
             <View style={styles.emptyCard}>
               <Ionicons name="people-outline" size={34} color={colors.brandOrangeSoft} />
-              <Text style={styles.emptyText}>Tu aventura también puede ser compartida</Text>
-              <Text style={styles.statusNote}>Creá un grupo o unite con un código para acompañar a amigos, familia o equipo. Cada persona mantiene sus propios desafíos y progreso.</Text>
+              <Text style={styles.emptyText}>{t('community.sharedAdventure')}</Text>
+              <Text style={styles.statusNote}>{t('community.groupInvitationCopy')}</Text>
               <View style={{ marginTop:14, alignItems:'center' }}><KorvaGroups navigation={navigation} launcherOnly onGroupsChanged={refrescarGrupos} /></View>
             </View>
           ) : <>
@@ -666,36 +668,36 @@ export default function RankingScreen({ navigation, route }) {
               <View style={{ flexDirection:'row', alignItems:'center', gap:10 }}>
                 <View style={{ flex:1, minWidth:0 }}>
                   <Text style={{ color: colors.text, fontSize: 17, fontWeight: '800' }} numberOfLines={1}>{grupoSeleccionado.nombre}</Text>
-                  <Text style={{ color: colors.textMuted, fontSize: 11, marginTop: 3 }}>{resumenGrupo.length} {resumenGrupo.length === 1 ? 'participante' : 'participantes'} · Código {grupoSeleccionado.codigo}</Text>
+                <Text style={{ color: colors.textMuted, fontSize: 11, marginTop: 3 }}>{resumenGrupo.length} {t(resumenGrupo.length === 1 ? 'community.participantsOne' : 'community.participantsMany')} · {t('community.inviteCode')} {grupoSeleccionado.codigo}</Text>
                 </View>
-                <TouchableOpacity accessibilityRole="button" accessibilityLabel="Compartir invitación" style={{ width:40, height:40, alignItems:'center', justifyContent:'center', borderRadius:12, borderWidth:1, borderColor:colors.borderSoft }} onPress={() => Share.share({ message: `Unite a ${grupoSeleccionado.nombre} en Korva con el código ${grupoSeleccionado.codigo}. En Comunidad, abrí Grupos y elegí Unirme con código. https://korva.run` })}>
+                <TouchableOpacity accessibilityRole="button" accessibilityLabel={t('community.shareInvitation')} style={{ width:40, height:40, alignItems:'center', justifyContent:'center', borderRadius:12, borderWidth:1, borderColor:colors.borderSoft }} onPress={() => Share.share({ message: language === 'en' ? `Join ${grupoSeleccionado.nombre} on Korva with code ${grupoSeleccionado.codigo}. In Community, open Groups and choose Join with code. https://korva.run` : `Unite a ${grupoSeleccionado.nombre} en Korva con el código ${grupoSeleccionado.codigo}. En Comunidad, abrí Grupos y elegí Unirme con código. https://korva.run` })}>
                   <Ionicons name="share-outline" size={18} color={colors.actionBlue} />
                 </TouchableOpacity>
               </View>
             </View>
             <View style={{ flexDirection:'row', backgroundColor:colors.background, borderRadius:12, padding:3, marginBottom:16 }}>
-              <TouchableOpacity style={{ flex:1, minHeight:42, alignItems:'center', justifyContent:'center', borderRadius:10, backgroundColor:vistaGrupo==='desafios'?colors.surfaceRaised:'transparent' }} onPress={()=>setVistaGrupo('desafios')}><Text style={{ color:colors.text, fontWeight:'700', fontSize:13 }}>Desafíos</Text></TouchableOpacity>
-              <TouchableOpacity style={{ flex:1, minHeight:42, alignItems:'center', justifyContent:'center', borderRadius:10, backgroundColor:vistaGrupo==='actividad'?colors.surfaceRaised:'transparent' }} onPress={()=>setVistaGrupo('actividad')}><Text style={{ color:colors.text, fontWeight:'700', fontSize:13 }}>Actividad</Text></TouchableOpacity>
+              <TouchableOpacity style={{ flex:1, minHeight:42, alignItems:'center', justifyContent:'center', borderRadius:10, backgroundColor:vistaGrupo==='desafios'?colors.surfaceRaised:'transparent' }} onPress={()=>setVistaGrupo('desafios')}><Text style={{ color:colors.text, fontWeight:'700', fontSize:13 }}>{t('community.groupChallenges')}</Text></TouchableOpacity>
+              <TouchableOpacity style={{ flex:1, minHeight:42, alignItems:'center', justifyContent:'center', borderRadius:10, backgroundColor:vistaGrupo==='actividad'?colors.surfaceRaised:'transparent' }} onPress={()=>setVistaGrupo('actividad')}><Text style={{ color:colors.text, fontWeight:'700', fontSize:13 }}>{t('community.groupActivity')}</Text></TouchableOpacity>
             </View>
             {vistaGrupo === 'actividad' ? (
               <View style={styles.emptyCard}>
                 <Ionicons name="footsteps-outline" size={32} color={colors.brandOrangeSoft} />
-                <Text style={styles.emptyText}>Movimiento del grupo</Text>
-                <Text style={styles.statusNote}>Acá vas a poder comparar pasos y constancia por semana, mes y año. Los rankings se renovarán y tus logros quedarán guardados.</Text>
-                <Text style={styles.statusNote}>Próximamente · no afecta los kilómetros de tus desafíos.</Text>
+                <Text style={styles.emptyText}>{t('community.groupMovement')}</Text>
+                <Text style={styles.statusNote}>{t('community.groupMovementCopy')}</Text>
+                <Text style={styles.statusNote}>{t('community.comingSoonNoChallengeImpact')}</Text>
               </View>
             ) : estadoGrupo === 'cargando' ? <ActivityIndicator color={colors.actionBlue} /> : estadoGrupo === 'error' ? (
-              <TouchableOpacity style={styles.verMasBtn} onPress={() => cargarResumenGrupo(grupoSeleccionado.id)}><Text style={styles.refreshText}>No pudimos cargar el grupo · Reintentar</Text></TouchableOpacity>
+              <TouchableOpacity style={styles.verMasBtn} onPress={() => cargarResumenGrupo(grupoSeleccionado.id)}><Text style={styles.refreshText}>{t('community.groupLoadError')}</Text></TouchableOpacity>
             ) : resumenGrupo.length === 0 ? (
-              <Text style={styles.statusNote}>Todavía no hay participantes para mostrar.</Text>
+              <Text style={styles.statusNote}>{t('community.noParticipantsYet')}</Text>
             ) : <>
               {participantesGrupo.length > 10 && (
                 <View style={{ flexDirection:'row', alignItems:'center', backgroundColor:colors.surfaceSoft, borderRadius:12, paddingHorizontal:12, marginBottom:10, borderWidth:1, borderColor:colors.borderSoft }}>
                   <Ionicons name="search-outline" size={17} color={colors.textMuted} />
-                  <TextInput value={busquedaGrupo} onChangeText={setBusquedaGrupo} placeholder="Buscar participante..." placeholderTextColor={colors.textMuted} autoCorrect={false} style={{ flex:1, minHeight:44, color:colors.text, fontSize:14, paddingHorizontal:9 }} />
+                  <TextInput value={busquedaGrupo} onChangeText={setBusquedaGrupo} placeholder={t('community.searchParticipant')} placeholderTextColor={colors.textMuted} autoCorrect={false} style={{ flex:1, minHeight:44, color:colors.text, fontSize:14, paddingHorizontal:9 }} />
                 </View>
               )}
-              {participantesGrupoVisibles.length === 0 ? <Text style={styles.statusNote}>No encontramos participantes con ese nombre.</Text> : participantesGrupoVisibles.map((persona) => {
+              {participantesGrupoVisibles.length === 0 ? <Text style={styles.statusNote}>{t('community.noParticipantsFound')}</Text> : participantesGrupoVisibles.map((persona) => {
               const expandida = personaExpandida === persona.user_id;
               const completados = persona.desafios.filter(d => ['completed','shipped','cargado'].includes(d.status) || Number(d.porcentaje) >= 100).length;
               const enCurso = persona.desafios.filter(d => !['completed','shipped','cargado'].includes(d.status) && Number(d.porcentaje) < 100);
@@ -705,8 +707,8 @@ export default function RankingScreen({ navigation, route }) {
                   <View style={{ flexDirection:'row', alignItems:'center' }}>
                     <AvatarItem item={persona} size={38} />
                     <View style={{ flex:1, marginLeft:11 }}>
-                      <Text style={{ color:colors.text, fontWeight:'800', fontSize:14 }} numberOfLines={1}>{persona.nombre}{persona.user_id === miUserId ? ' (vos)' : ''}</Text>
-                      <Text style={{ color:colors.textMuted, fontSize:11, marginTop:3 }}>{persona.total_desafios} {persona.total_desafios === 1 ? 'desafío' : 'desafíos'} · {completados} completados{enCurso.length ? ` · ${enCurso.length} en curso` : ''}</Text>
+                      <Text style={{ color:colors.text, fontWeight:'800', fontSize:14 }} numberOfLines={1}>{persona.nombre}{persona.user_id === miUserId ? ` (${t('community.you').toLowerCase()})` : ''}</Text>
+                      <Text style={{ color:colors.textMuted, fontSize:11, marginTop:3 }}>{persona.total_desafios} {t(persona.total_desafios === 1 ? 'community.challengeCountSingular' : 'community.challengeCount')} · {completados} {t('community.completedCount')}{enCurso.length ? ` · ${enCurso.length} ${t('community.inProgressCount')}` : ''}</Text>
                     </View>
                     <Ionicons name={expandida ? 'chevron-up' : 'chevron-down'} size={18} color={colors.textMuted} />
                   </View>
@@ -716,10 +718,10 @@ export default function RankingScreen({ navigation, route }) {
                       <Text style={{ color:colors.brandOrangeSoft, fontSize:12, fontWeight:'800' }}>{destacado.porcentaje === null ? '—' : `${destacado.porcentaje}%`}</Text>
                     </View>
                   )}
-                  {expandida && (persona.desafios.length === 0 ? <Text style={[styles.statusNote,{marginTop:10}]}>Sin desafíos activos o completados para mostrar.</Text> : persona.desafios.map((d) => (
+                  {expandida && (persona.desafios.length === 0 ? <Text style={[styles.statusNote,{marginTop:10}]}>{t('community.noChallengesToShow')}</Text> : persona.desafios.map((d) => (
                     <View key={d.challenge_id} style={{ paddingTop:10, paddingBottom:7, borderTopWidth:1, borderTopColor:colors.borderSoft, marginTop:8 }}>
                       <View style={{ flexDirection:'row', alignItems:'center' }}><Text style={{ color:colors.textSoft, fontSize:12, fontWeight:'700', flex:1 }}>{d.titulo}</Text><Text style={{ color:colors.brandOrangeSoft, fontSize:12, fontWeight:'800' }}>{d.porcentaje === null ? '—' : `${d.porcentaje}%`}</Text></View>
-                      <Text style={{ color:colors.textMuted, fontSize:11, marginTop:4 }}>{d.km_completados} / {d.distancia_total ?? '—'} km · {(['completed','shipped','cargado'].includes(d.status) || Number(d.porcentaje) >= 100) ? 'Completado' : d.pausado ? 'Pausado' : 'En curso'}</Text>
+                      <Text style={{ color:colors.textMuted, fontSize:11, marginTop:4 }}>{d.km_completados} / {d.distancia_total ?? '—'} km · {(['completed','shipped','cargado'].includes(d.status) || Number(d.porcentaje) >= 100) ? t('community.completed') : d.pausado ? t('community.paused') : t('community.inProgress')}</Text>
                     </View>
                   )))}
                 </TouchableOpacity>
@@ -735,23 +737,23 @@ export default function RankingScreen({ navigation, route }) {
         <ScrollView style={{ flex: 1 }} contentContainerStyle={{ padding: 20 }}>
           {resumenPaises && (
             <View style={styles.countrySummary}>
-              <Text style={styles.countrySummaryTitle}>Comunidad global</Text>
+              <Text style={styles.countrySummaryTitle}>{t('community.global')}</Text>
               <Text style={styles.countrySummaryLine}>
-                <Text style={styles.countrySummaryStrong}>{resumenPaises.total_completados.toLocaleString('es-AR')}</Text> desafíos completados · <Text style={styles.countrySummaryStrong}>{rankingPaises.length}</Text> países
+                {t('community.globalSummary').replace('{total}', resumenPaises.total_completados.toLocaleString(localeForLanguage(language))).replace('{count}', String(rankingPaises.length))}
               </Text>
-              {resumenPaises.sin_pais > 0 && <Text style={styles.countryHint}>{resumenPaises.sin_pais} completados aún no tienen país informado.</Text>}
+              {resumenPaises.sin_pais > 0 && <Text style={styles.countryHint}>{resumenPaises.sin_pais} {t('community.noCountry')}</Text>}
             </View>
           )}
           <View style={styles.countryListHeader}>
-            <Text style={styles.countryListTitle}>Por país</Text>
-            <TouchableOpacity style={styles.countryRefreshButton} disabled={estadoPaises === 'cargando'} onPress={cargarRankingPaises} accessibilityRole="button" accessibilityLabel="Actualizar países">
-              <Text style={styles.refreshText}>{estadoPaises === 'cargando' ? 'Actualizando…' : 'Actualizar'}</Text>
+            <Text style={styles.countryListTitle}>{t('community.byCountry')}</Text>
+            <TouchableOpacity style={styles.countryRefreshButton} disabled={estadoPaises === 'cargando'} onPress={cargarRankingPaises} accessibilityRole="button" accessibilityLabel={t('community.refreshCountries')}>
+              <Text style={styles.refreshText}>{estadoPaises === 'cargando' ? t('community.updating') : t('community.refresh')}</Text>
             </TouchableOpacity>
           </View>
-          {estadoPaises === 'no_disponible' ? <Text style={styles.statusNote}>El resumen general por país estará disponible próximamente.</Text> : estadoPaises === 'cargando' ? <ActivityIndicator color={colors.actionBlue} /> : estadoPaises === 'error' ? (
-            <TouchableOpacity style={styles.verMasBtn} onPress={cargarRankingPaises}><Text style={styles.refreshText}>No pudimos cargar los países · Reintentar</Text></TouchableOpacity>
+          {estadoPaises === 'no_disponible' ? <Text style={styles.statusNote}>{t('community.countrySummarySoon')}</Text> : estadoPaises === 'cargando' ? <ActivityIndicator color={colors.actionBlue} /> : estadoPaises === 'error' ? (
+            <TouchableOpacity style={styles.verMasBtn} onPress={cargarRankingPaises}><Text style={styles.refreshText}>{t('community.countryLoadError')}</Text></TouchableOpacity>
           ) : rankingPaises.length === 0 ? (
-            <Text style={styles.statusNote}>Todavía no hay desafíos completados por país.</Text>
+            <Text style={styles.statusNote}>{t('community.noCountryChallenges')}</Text>
           ) : (
             rankingPaises.map((item) => (
               <View key={item.pais} style={{ flexDirection: 'row', alignItems: 'center', backgroundColor: colors.surfaceSoft, borderRadius: 12, padding: 14, marginBottom: 8 }}>

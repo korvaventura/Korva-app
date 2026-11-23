@@ -148,7 +148,7 @@ export default function PerfilScreen() {
       if (data.error) {
         console.error('Error cargando perfil:', data.error, data.detalle);
         if (res.status === 404) {
-          Alert.alert('Sesión desactualizada', data.detalle || 'Cerrá sesión y volvé a entrar para solucionarlo.');
+          Alert.alert(t('profile.sessionStale'), data.detalle || t('profile.sessionStaleBody'));
         }
         return;
       }
@@ -179,10 +179,10 @@ export default function PerfilScreen() {
   };
 
   const eliminarActividad = async (actividadId) => {
-    Alert.alert('Eliminar actividad', '¿Estás seguro que querés eliminar esta actividad?', [
-      { text: 'Cancelar', style: 'cancel' },
+    Alert.alert(t('profile.deleteActivityTitle'), t('profile.deleteActivityQuestion'), [
+      { text: t('health.cancel'), style: 'cancel' },
       {
-        text: 'Eliminar', style: 'destructive',
+        text: t('profile.deleteActivityAction'), style: 'destructive',
         onPress: async () => {
           try {
             await fetch(`${BACKEND_URL}/actividades/${actividadId}`, {
@@ -196,7 +196,7 @@ export default function PerfilScreen() {
             await cargarActividades();
             await cargarInscripcionesActivas();
           } catch (error) {
-            Alert.alert('Error', 'No se pudo eliminar la actividad.');
+            Alert.alert(t('profile.error'), t('profile.activityDeleteError'));
           }
         }
       }
@@ -255,9 +255,9 @@ export default function PerfilScreen() {
       setInscripcionesActivas(prev => prev.map(i =>
         i.challenge_id === inscripcion.challenge_id ? { ...i, version: nuevaVersion, modalidad: modalidadLegacy(nuevaVersion) } : i
       ));
-      Alert.alert(`✅ Versión ${etiquetaVersion(nuevaVersion)} activada`, 'Tus km no cambiaron: solo cambió la distancia a completar.');
+      Alert.alert(t('profile.versionActivated').replace('{version}', t(nuevaVersion === 'extendida' ? 'profile.extendedVersion' : 'profile.standardVersion')), t('profile.versionActivatedBody'));
     } catch (error) {
-      Alert.alert('Error', 'No se pudo cambiar la versión');
+      Alert.alert(t('profile.error'), t('profile.changeVersion'));
     } finally { setCambiandoModalidad(false); }
   };
 
@@ -284,15 +284,15 @@ export default function PerfilScreen() {
     const dia = language === 'en' ? segundo : primero;
     const mes = language === 'en' ? primero : segundo;
     const fecha = new Date(anio, mes - 1, dia, 12, 0, 0);
-    if (isNaN(fecha.getTime())) { Alert.alert('Fecha inválida'); return; }
-    if (fecha <= new Date()) { Alert.alert('La fecha debe ser futura'); return; }
+    if (isNaN(fecha.getTime())) { Alert.alert(t('profile.invalidDate')); return; }
+    if (fecha <= new Date()) { Alert.alert(t('profile.futureDate')); return; }
     setGuardandoMeta(prev => ({ ...prev, [cId]: true }));
     try {
       await supabase.from('user_challenges').update({ meta_fecha: fecha.toISOString() }).eq('user_id', userId).eq('challenge_id', cId);
       setMetaFecha(prev => ({ ...prev, [cId]: fecha.toISOString() }));
       setEditandoMeta(prev => ({ ...prev, [cId]: false }));
     } catch (error) {
-      Alert.alert('Error', 'No se pudo guardar la meta.');
+      Alert.alert(t('profile.error'), t('profile.goalError'));
     } finally { setGuardandoMeta(prev => ({ ...prev, [cId]: false })); }
   };
 
@@ -355,7 +355,7 @@ export default function PerfilScreen() {
       }));
       setDireccionConfirmada(true);
     } catch (error) {
-      Alert.alert('Error', 'No se pudo cargar el detalle de esa dirección. Intentá elegir otra de la lista.');
+      Alert.alert(t('profile.error'), t('profile.addressLookupError'));
     } finally {
       setBuscandoDireccion(false);
     }
@@ -364,7 +364,7 @@ export default function PerfilScreen() {
   const guardarDireccion = async () => {
     const { nombre, direccion, ciudad, pais, telefono, codigo_postal } = formDireccion;
     if (!nombre?.trim() || !direccion?.trim() || !ciudad?.trim() || !pais?.trim()) {
-      Alert.alert('Faltan datos', 'Por favor completá nombre, dirección, ciudad y país.');
+      Alert.alert(t('profile.missingDataTitle'), t('profile.missingAddressData'));
       return;
     }
     // Solo advertencia si tiene una sola palabra — no bloquea
@@ -377,14 +377,14 @@ export default function PerfilScreen() {
     // if (!codigo_postal || codigo_postal.trim().length < 3) { ... }
     // Teléfono recomendado pero no bloquea
     if (telefono && telefono.trim().length > 0 && telefono.trim().length < 6) {
-      Alert.alert('Teléfono inválido', 'El teléfono parece muy corto. Ingresá el número con código de país.');
+      Alert.alert(t('profile.phoneInvalid'), t('profile.phoneInvalidBody'));
       return;
     }
     // CUIL recomendado pero no bloquea
     if ((pais.toLowerCase().includes('argentina') || pais.toLowerCase().includes('arg')) && formDireccion.documento) {
       const doc = formDireccion.documento?.trim().replace(/[^0-9]/g, '');
       if (doc.length > 0 && (doc.length < 7 || doc.length > 11)) {
-        Alert.alert('CUIL inválido', 'El CUIL debe tener entre 7 y 11 dígitos (solo números, sin guiones).');
+        Alert.alert(t('profile.taxIdInvalid'), t('profile.taxIdInvalidBody'));
         return;
       }
     }
@@ -400,9 +400,9 @@ export default function PerfilScreen() {
       if (data.error) throw new Error(data.detalle);
       setUsuario(prev => ({ ...prev, shipping_address: { ...formDireccion }, name: formDireccion.nombre }));
       setEditandoDireccion(false);
-      Alert.alert('✅ Dirección guardada', 'Tu dirección de envío fue actualizada.');
+      Alert.alert(t('profile.addressSaved'), t('profile.addressSavedBody'));
     } catch (error) {
-      Alert.alert('Error', 'No se pudo guardar la dirección. Intentá de nuevo.');
+      Alert.alert(t('profile.error'), t('profile.addressSaveError'));
     } finally { setGuardando(false); }
   };
 
@@ -414,8 +414,8 @@ export default function PerfilScreen() {
         setModalStravaInfoVisible(true);
       } else if (data.motivo === 'sin_reto') {
         Alert.alert(
-          '🔗 Strava disponible',
-          'La sincronización con Strava está disponible para atletas con un desafío activo. ¡Inscribite en un desafío para conectarla! 🏅'
+          t('profile.stravaAvailable'),
+          t('profile.stravaNeedsChallenge')
         );
       } else {
         setModalStravaProximamente(true);
@@ -441,7 +441,7 @@ export default function PerfilScreen() {
       });
       cargarInscripcionesActivas();
     } catch (e) {
-      Alert.alert('Error', 'No se pudo cambiar el estado del desafío.');
+      Alert.alert(t('profile.error'), t('profile.challengeStatusError'));
     }
   };
 
@@ -453,11 +453,11 @@ export default function PerfilScreen() {
         : `${BACKEND_URL}/usuarios/bib/${userId}`;
       const res = await fetch(fetchUrl);
       const data = await res.json();
-      if (data.error) { Alert.alert('Error', data.error); return; }
+      if (data.error) { Alert.alert(t('profile.error'), data.error); return; }
       const url = tipo === 'dorsal' ? data.dorsal_url : data.postal_url;
       await Linking.openURL(url);
     } catch (e) {
-      Alert.alert('Error', 'No se pudo abrir el archivo.');
+      Alert.alert(t('profile.error'), t('profile.fileOpenError'));
     } finally {
       setCargandoBib(false);
     }
@@ -467,7 +467,7 @@ export default function PerfilScreen() {
     try {
       const permiso = await ImagePicker.requestMediaLibraryPermissionsAsync();
       if (!permiso.granted) {
-        Alert.alert('Permiso requerido', 'Necesitamos acceso a tu galería para subir la foto.');
+        Alert.alert(t('profile.permissionRequired'), t('profile.galleryPermission'));
         return;
       }
       const result = await ImagePicker.launchImageLibraryAsync({
@@ -492,20 +492,20 @@ export default function PerfilScreen() {
       if (data.url) {
         await supabase.from('users').update({ avatar_url: data.url }).eq('id', userId);
         setUsuario(prev => ({ ...prev, avatar_url: data.url }));
-        Alert.alert('✅ Foto actualizada');
+        Alert.alert(t('profile.photoUpdated'));
       }
     } catch (e) {
-      Alert.alert('Error', 'No se pudo subir la foto. Intentá de nuevo.');
+      Alert.alert(t('profile.error'), t('profile.photoUploadError'));
     }
   };
 
   const desconectarStrava = async () => {
     Alert.alert(
-      'Desconectar Strava',
-      '¿Seguro que querés desconectar Strava? Tus actividades anteriores quedan guardadas pero no se sincronizarán nuevas.',
+      t('profile.disconnectStravaTitle'),
+      t('profile.disconnectStravaQuestion'),
       [
-        { text: 'Cancelar', style: 'cancel' },
-        { text: 'Desconectar', style: 'destructive', onPress: async () => {
+        { text: t('health.cancel'), style: 'cancel' },
+        { text: t('health.disconnect'), style: 'destructive', onPress: async () => {
           try {
             const { error } = await supabase.from('users').update({
               strava_token: null,
@@ -516,9 +516,9 @@ export default function PerfilScreen() {
             }).eq('id', userId);
             if (error) throw error;
             setUsuario(prev => ({ ...prev, strava_token: null, strava_habilitado: false }));
-            Alert.alert('✅ Strava desconectada', 'Tu cuenta de Strava fue desvinculada exitosamente.');
+            Alert.alert(t('profile.stravaDisconnected'), t('profile.stravaDisconnectedBody'));
           } catch (e) {
-            Alert.alert('Error', 'No se pudo desconectar. Intentá de nuevo.');
+            Alert.alert(t('profile.error'), t('profile.stravaDisconnectError'));
           }
         }},
       ]
@@ -543,21 +543,21 @@ export default function PerfilScreen() {
 
   const eliminarCuenta = () => {
     Alert.alert(
-      '⚠️ Eliminar cuenta',
-      'Esta acción es permanente. Se eliminarán tu cuenta y todos tus datos personales asociados. Tu historial de desafíos quedará anonimizado.',
+      t('profile.deleteAccountTitle'),
+      t('profile.deleteAccountBody'),
       [
-        { text: 'Cancelar', style: 'cancel' },
+        { text: t('health.cancel'), style: 'cancel' },
         {
-          text: 'Continuar',
+          text: t('profile.continue'),
           style: 'destructive',
           onPress: () => {
             Alert.alert(
-              '¿Estás seguro/a?',
-              'No podrás recuperar tu cuenta ni tus datos. ¿Querés eliminar tu cuenta definitivamente?',
+              t('profile.areYouSure'),
+              t('profile.deleteAccountConfirmBody'),
               [
-                { text: 'No, conservar mi cuenta', style: 'cancel' },
+                { text: t('profile.keepAccount'), style: 'cancel' },
                 {
-                  text: 'Sí, eliminar definitivamente',
+                  text: t('profile.deleteForever'),
                   style: 'destructive',
                   onPress: confirmarEliminacion,
                 },
@@ -572,13 +572,13 @@ export default function PerfilScreen() {
   const confirmarEliminacion = async () => {
     try {
       const { data: { session } } = await supabase.auth.getSession();
-      if (!session) { Alert.alert('Error', 'No hay sesión activa.'); return; }
+      if (!session) { Alert.alert(t('profile.error'), t('profile.noSession')); return; }
 
       const res = await fetch(`${BACKEND_URL}/usuarios/${session.user.id}`, { method: 'DELETE' });
       const data = await res.json();
 
       if (data.error) {
-        Alert.alert('Error', 'No se pudo eliminar la cuenta. Intentá de nuevo.');
+        Alert.alert(t('profile.error'), t('profile.deleteAccountError'));
         return;
       }
 
@@ -586,9 +586,9 @@ export default function PerfilScreen() {
       await supabase.auth.signOut();
       await AsyncStorage.clear();
 
-      Alert.alert('Cuenta eliminada', 'Tu cuenta fue eliminada correctamente.');
+      Alert.alert(t('profile.accountDeleted'), t('profile.accountDeletedBody'));
     } catch (e) {
-      Alert.alert('Error', 'No se pudo conectar. Verificá tu conexión e intentá de nuevo.');
+      Alert.alert(t('profile.error'), t('profile.connectionError'));
     }
   };
 
@@ -722,22 +722,22 @@ export default function PerfilScreen() {
           <View style={styles.modalCard}>
             <Text style={styles.modalEmoji}>🎯</Text>
             <Text style={styles.modalTitulo}>
-              Versión {modalCambioModalidad?.nuevaData?.label} · {modalCambioModalidad?.nuevaData?.distancia_km} km
+              {t('profile.versionLabel')} {t(modalCambioModalidad?.nuevaVersion === 'extendida' ? 'profile.extendedVersion' : 'profile.standardVersion')} · {modalCambioModalidad?.nuevaData?.distancia_km} km
             </Text>
             <Text style={styles.modalSubtitulo}>{modalCambioModalidad?.inscripcion?.challenges?.title}</Text>
             <View style={styles.confirmInfoBox}>
               <Text style={styles.confirmInfoTexto}>
-                {`🎯 Tu nueva meta será ${modalCambioModalidad?.nuevaData?.distancia_km} km. Tus km acumulados no cambian. Tu certificado va a mostrar la distancia de la versión que completes.`}
+                {t('profile.newGoalText').replace('{distance}', String(modalCambioModalidad?.nuevaData?.distancia_km))}
               </Text>
               <Text style={styles.confirmInfoTexto}>
-                👟 En cualquier versión podés caminar, correr o andar en bici: todos los km cuentan igual.
+                {t('profile.walkRunCycle')}
               </Text>
               {(() => {
                 const estandarKm = distanciaDeVersion(modalCambioModalidad?.inscripcion?.challenges, 'estandar');
                 if (modalCambioModalidad?.nuevaVersion !== 'estandar' && estandarKm && estandarKm !== modalCambioModalidad?.nuevaData?.distancia_km) {
                   return (
                     <Text style={styles.confirmInfoTexto}>
-                      🏅 Tu medalla física dirá <Text style={{ fontWeight: 'bold', color: colors.text }}>{estandarKm}K</Text> — el diseño es el mismo para las dos versiones del desafío.
+                      {t('profile.medalInscription').replace('{distance}', String(estandarKm))}
                     </Text>
                   );
                 }
@@ -745,10 +745,10 @@ export default function PerfilScreen() {
               })()}
             </View>
             <TouchableOpacity style={styles.modalBtn} onPress={confirmarCambioModalidad}>
-              <Text style={styles.modalBtnText}>Confirmar cambio</Text>
+              <Text style={styles.modalBtnText}>{t('profile.changeConfirm')}</Text>
             </TouchableOpacity>
             <TouchableOpacity style={{ alignItems: 'center', paddingVertical: 12 }} onPress={() => setModalCambioModalidad(null)}>
-              <Text style={{ color: colors.textMuted, fontSize: 14 }}>Cancelar</Text>
+              <Text style={{ color: colors.textMuted, fontSize: 14 }}>{t('profile.cancel')}</Text>
             </TouchableOpacity>
           </View>
         </View>
@@ -756,8 +756,11 @@ export default function PerfilScreen() {
 
       {/* Perfil */}
       <View style={styles.heroBg}>
+        <View style={{ position: 'absolute', top: 8, right: 24, zIndex: 2 }}>
+          <LanguageSelector compact />
+        </View>
         <View style={styles.heroRow}>
-        <TouchableOpacity style={styles.avatarWrapper} onPress={subirFoto} accessibilityRole="button" accessibilityLabel="Cambiar foto de perfil">
+        <TouchableOpacity style={styles.avatarWrapper} onPress={subirFoto} accessibilityRole="button" accessibilityLabel={t('profile.changePhoto')}>
           {usuario?.avatar_url ? (
             <Image source={{ uri: usuario.avatar_url }} style={styles.avatar} />
           ) : (
@@ -771,7 +774,7 @@ export default function PerfilScreen() {
         </TouchableOpacity>
           <View style={{ flex: 1 }}>
             <Text style={styles.heroEyebrow}>{t('profile.eyebrow')}</Text>
-            <Text style={styles.nombre}>{usuario?.name || 'Cargando...'}</Text>
+            <Text style={styles.nombre}>{usuario?.name || t('profile.loading')}</Text>
             <Text style={styles.heroSub}>{t('profile.tagline')}</Text>
             <TouchableOpacity style={styles.editarPerfil} accessibilityRole="button"
               onPress={() => { setNombreEditado(usuario?.name || ''); setEditandoNombre(true); }}>
@@ -822,11 +825,6 @@ export default function PerfilScreen() {
         )}
       </View>
 
-      <View style={{ backgroundColor: colors.surfaceSoft, borderRadius: 16, padding: 16, marginBottom: 16, borderWidth: 1, borderColor: colors.borderSoft, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }}>
-        <Text style={{ color: colors.text, fontSize: 13, fontWeight: '700' }}>{t('language.label')}</Text>
-        <LanguageSelector compact />
-      </View>
-
       {/* Banner dirección faltante */}
       {!usuario?.shipping_address && inscripcionesActivas.length > 0 && (
         <TouchableOpacity
@@ -854,7 +852,7 @@ export default function PerfilScreen() {
         onPress={() => navigation.navigate('KorvaMundi')}
         activeOpacity={0.82}
         accessibilityRole="button"
-        accessibilityLabel="Abrir KorvaMundi"
+        accessibilityLabel={t('profile.openWorld')}
       >
         <View style={styles.korvaMundiPerfilIcon}>
           <Ionicons name="globe-outline" size={18} color={colors.textSoft} />
@@ -895,11 +893,11 @@ export default function PerfilScreen() {
                   {(() => {
                     // Islandia con la misma tarjeta que los demás desafíos; verde = ruta libre.
                     const pl = rutaLibre?.datos?.participacion;
-                    if (!pl) return <RutaLibreCardVista navigation={navigation} estado={rutaLibre} destacado accion="Ver ruta" onActualizar={() => actualizarRutaLibre({ conservarDatos: true })} />;
+                    if (!pl) return <RutaLibreCardVista navigation={navigation} estado={rutaLibre} destacado accion="route" onActualizar={() => actualizarRutaLibre({ conservarDatos: true })} />;
                     const pctL = Math.min(100, Number(pl.porcentaje) || 0);
                     return (
                       <View style={[styles.retoCard, { borderColor: '#32665C' }]}>
-                        <Text style={[styles.retoEyebrow, { color: '#78DEC5' }]}>{pl.estado === 'pausada' ? 'RUTA LIBRE · PAUSADA' : pl.estado === 'completada' ? 'RUTA LIBRE · COMPLETADA' : 'RUTA LIBRE · SIN MEDALLA'}</Text>
+                        <Text style={[styles.retoEyebrow, { color: '#78DEC5' }]}>{pl.estado === 'pausada' ? t('profile.freePaused') : pl.estado === 'completada' ? t('profile.freeCompleted') : t('profile.freeNoMedal')}</Text>
                         <View style={styles.retoTitleRow}>
                           <Text style={styles.retoCardTitulo}>Islandia · Ring Road</Text>
                           <View style={styles.retoPctPill}><Text style={[styles.retoProgressPct, { color: '#78DEC5' }]}>{Math.floor(pctL)}%</Text></View>
@@ -908,20 +906,20 @@ export default function PerfilScreen() {
                           <Text style={styles.retoMetric}>{formatoKm(pl.km)}</Text>
                           <Text style={styles.retoMetricUnit}>km</Text>
                         </View>
-                        <Text style={styles.retoKm}>de 1.400 km</Text>
+                        <Text style={styles.retoKm}>{language === 'en' ? 'of 1,400 km' : 'de 1.400 km'}</Text>
                         <View style={styles.retoProgressBar}><View style={[styles.retoProgressFill, { width: `${pctL}%`, backgroundColor: '#78DEC5' }]} /></View>
                         <TouchableOpacity style={styles.retoRutaBtn} accessibilityRole="button" onPress={() => navigation.navigate('RutaLibre', { abrirRuta: true })}>
                           <Ionicons name="map-outline" size={16} color={colors.actionBlue} />
-                          <Text style={styles.retoRutaBtnText}>Ver ruta</Text>
+                          <Text style={styles.retoRutaBtnText}>{t('profile.viewRoute')}</Text>
                           <Ionicons name="chevron-forward" size={15} color={colors.textMuted} />
                         </TouchableOpacity>
                         <TouchableOpacity style={styles.retoRutaBtn} accessibilityRole="button"
                           onPress={() => setProgresoCompartir({ titulo: 'Islandia · Ring Road', km: pl.km, total: 1400, challenge_id: '3b211caf-ee16-54c8-a93c-343a5eb2d57e' })}>
-                          <Ionicons name="share-outline" size={16} color={colors.actionBlue} /><Text style={styles.retoRutaBtnText}>Compartir progreso</Text>
+                          <Ionicons name="share-outline" size={16} color={colors.actionBlue} /><Text style={styles.retoRutaBtnText}>{t('profile.shareProgress')}</Text>
                         </TouchableOpacity>
                         <TouchableOpacity style={styles.retoRutaBtn} accessibilityRole="button" onPress={() => navigation.navigate('RutaLibre')}>
                           <Ionicons name="book-outline" size={16} color={colors.actionBlue} />
-                          <Text style={styles.retoRutaBtnText}>Historia del desafío</Text>
+                          <Text style={styles.retoRutaBtnText}>{t('profile.challengeStory')}</Text>
                           <Ionicons name="chevron-forward" size={15} color={colors.textMuted} />
                         </TouchableOpacity>
                       </View>
@@ -944,7 +942,7 @@ export default function PerfilScreen() {
                 <View key={cId} style={{ width: SCREEN_WIDTH, paddingHorizontal: 24, alignSelf: 'flex-start' }}
                   onLayout={e => { const h = Math.ceil(e.nativeEvent.layout.height); setAlturasRetos(prev => prev[idx] === h ? prev : { ...prev, [idx]: h }); }}>
                   <View style={styles.retoCard}>
-                    <Text style={styles.retoEyebrow}>{inscripcion.status === 'active' ? (inscripcion.pausado ? 'DESAFÍO PAUSADO' : 'TU AVENTURA') : 'DESAFÍO COMPLETADO'}</Text>
+                    <Text style={styles.retoEyebrow}>{inscripcion.status === 'active' ? (inscripcion.pausado ? t('profile.challengePaused') : t('home.yourAdventure')) : t('profile.challengeCompleted')}</Text>
                     <View style={styles.retoTitleRow}>
                       <Text style={styles.retoCardTitulo}>{inscripcion.challenges?.title}</Text>
                       <View style={styles.retoPctPill}><Text style={styles.retoProgressPct}>{pct.toFixed(0)}%</Text></View>
@@ -953,12 +951,12 @@ export default function PerfilScreen() {
                       <Text style={styles.retoMetric}>{formatoKm(kmCompletados)}</Text>
                       <Text style={styles.retoMetricUnit}>km</Text>
                     </View>
-                    <Text style={styles.retoKm}>de {distanciaTotal} km</Text>
+                    <Text style={styles.retoKm}>{language === 'en' ? 'of' : 'de'} {distanciaTotal} km</Text>
                     <View style={styles.retoProgressBar}>
                       <View style={[styles.retoProgressFill, { width: `${pct}%` }]} />
                     </View>
                     <View style={styles.retoResumen}>
-                      <Text style={styles.retoVersionResumen}>A tu ritmo</Text>
+                      <Text style={styles.retoVersionResumen}>{t('profile.yourPace')}</Text>
                       {mFecha && (
                         <View style={styles.retoMetaResumen}>
                           <Ionicons name="calendar-outline" size={13} color={colors.textMuted} />
@@ -983,22 +981,22 @@ export default function PerfilScreen() {
                       accessibilityRole="button"
                     >
                       <Ionicons name="map-outline" size={16} color={colors.actionBlue} />
-                      <Text style={styles.retoRutaBtnText}>Ver ruta</Text>
+                      <Text style={styles.retoRutaBtnText}>{t('profile.viewRoute')}</Text>
                       <Ionicons name="chevron-forward" size={15} color={colors.textMuted} />
                     </TouchableOpacity>
                     <TouchableOpacity style={styles.retoRutaBtn} accessibilityRole="button"
                       onPress={() => setProgresoCompartir({ titulo: inscripcion.challenges?.title, km: kmCompletados, total: distanciaTotal, challenge_id: inscripcion.challenge_id })}>
-                      <Ionicons name="share-outline" size={16} color={colors.actionBlue} /><Text style={styles.retoRutaBtnText}>Compartir progreso</Text>
+                      <Ionicons name="share-outline" size={16} color={colors.actionBlue} /><Text style={styles.retoRutaBtnText}>{t('profile.shareProgress')}</Text>
                     </TouchableOpacity>
                     <TouchableOpacity style={styles.retoDetailsToggle}
                       onPress={() => setDetallesReto(prev => ({ ...prev, [cId]: !prev[cId] }))}
                       accessibilityRole="button" accessibilityState={{ expanded: detallesAbiertos }}>
-                      <Text style={styles.retoDetailsLabel}>Opciones y documentos</Text>
+                      <Text style={styles.retoDetailsLabel}>{t('profile.optionsDocuments')}</Text>
                       <Ionicons name={detallesAbiertos ? 'chevron-up' : 'chevron-down'} size={16} color={colors.textMuted} />
                     </TouchableOpacity>
                     {detallesAbiertos && (
                       <View style={styles.retoSettings}>
-                    <Text style={styles.modalidadLabel}>DISTANCIA DEL DESAFÍO</Text>
+                    <Text style={styles.modalidadLabel}>{t('profile.challengeDistance')}</Text>
                     <View style={styles.modalidadBtns}>
                       {versiones.map((v) => (
                         <TouchableOpacity
@@ -1015,12 +1013,12 @@ export default function PerfilScreen() {
                     </View>
                     <View style={styles.metaSeparador} />
                     <View style={styles.metaHeader}>
-                      <Text style={styles.metaTitulo}>Meta personal</Text>
+                      <Text style={styles.metaTitulo}>{t('profile.personalGoal')}</Text>
                       <TouchableOpacity onPress={() => {
                         setInputMeta(prev => ({ ...prev, [cId]: mFecha ? new Date(mFecha).toLocaleDateString(localeForLanguage(language)) : '' }));
                         setEditandoMeta(prev => ({ ...prev, [cId]: !prev[cId] }));
                       }}>
-                        <Text style={styles.metaEditarBtn}>{editandoMeta[cId] ? 'Cancelar' : mFecha ? 'Editar' : '+ Elegir fecha'}</Text>
+                      <Text style={styles.metaEditarBtn}>{editandoMeta[cId] ? t('profile.cancel') : mFecha ? t('profile.edit') : `+ ${t('profile.chooseDate')}`}</Text>
                       </TouchableOpacity>
                     </View>
                     {editandoMeta[cId] ? (
@@ -1036,22 +1034,22 @@ export default function PerfilScreen() {
                             maxLength={10}
                           />
                           <TouchableOpacity style={styles.metaGuardarBtn} onPress={() => guardarMeta(inscripcion)} disabled={guardandoMeta[cId]}>
-                            {guardandoMeta[cId] ? <ActivityIndicator color="#FFFFFF" size="small" /> : <Text style={styles.metaGuardarBtnText}>Guardar</Text>}
+                            {guardandoMeta[cId] ? <ActivityIndicator color="#FFFFFF" size="small" /> : <Text style={styles.metaGuardarBtnText}>{t('profile.saveGoal')}</Text>}
                           </TouchableOpacity>
                         </View>
                         <Text style={styles.metaVacio}>{t('profile.goalReference')}</Text>
                       </>
                     ) : mFecha ? (
                       <View style={styles.metaInfo}>
-                        <Text style={styles.metaFechaText}>{language === 'en' ? 'Goal:' : 'Objetivo:'} {formatearFecha(mFecha, language)}</Text>
+                        <Text style={styles.metaFechaText}>{t('profile.goalPrefix')} {formatearFecha(mFecha, language)}</Text>
                         <Text style={styles.metaDias}>{diasEntre(new Date(), new Date(mFecha))} {t('profile.daysRemaining')}</Text>
                         <Text style={styles.metaRitmo}>
-                          Referencia matemática: ~{(Math.max(0, distanciaTotal - kmCompletados) / diasEntre(new Date(), new Date(mFecha))).toFixed(1)} km/día
+                          {t('profile.goalPaceLabel').replace('{pace}', (Math.max(0, distanciaTotal - kmCompletados) / diasEntre(new Date(), new Date(mFecha))).toFixed(1))}
                         </Text>
-                        <Text style={styles.metaVacio}>No es un plan de entrenamiento ni determina el envío de tu medalla.</Text>
+                        <Text style={styles.metaVacio}>{t('profile.goalNotTrainingPlan')}</Text>
                       </View>
                     ) : (
-                      <Text style={styles.metaVacio}>Fecha objetivo opcional para organizar tu progreso. No afecta el envío de tu medalla.</Text>
+                      <Text style={styles.metaVacio}>{t('profile.goalOptional')}</Text>
                     )}
                       </View>
                     )}
@@ -1071,7 +1069,7 @@ export default function PerfilScreen() {
                           nombrePersona: usuario?.name,
                         })}
                       >
-                        <Text style={{ color: colors.textSoft, fontWeight: 'bold', fontSize: 12 }}><Ionicons name="book-outline" size={14} color={colors.textSoft} /> Historia</Text>
+                        <Text style={{ color: colors.textSoft, fontWeight: 'bold', fontSize: 12 }}><Ionicons name="book-outline" size={14} color={colors.textSoft} /> {t('profile.story')}</Text>
                       </TouchableOpacity>
                       {inscripcion.status === 'active' && (
                         <TouchableOpacity
@@ -1080,7 +1078,7 @@ export default function PerfilScreen() {
                         >
                           <View style={styles.retoActionRow}>
                             <Ionicons name={inscripcion.pausado ? 'play-outline' : 'pause-outline'} size={14} color={inscripcion.pausado ? colors.brandOrangeSoft : colors.textMuted} />
-                            <Text style={styles.secondaryActionText}>{inscripcion.pausado ? 'Reanudar' : 'Pausar'}</Text>
+                            <Text style={styles.secondaryActionText}>{inscripcion.pausado ? t('register.resume') : t('register.pause')}</Text>
                           </View>
                         </TouchableOpacity>
                       )}
@@ -1089,23 +1087,23 @@ export default function PerfilScreen() {
                           style={styles.challengeAction}
                           onPress={() => setModalEnvioReto(inscripcion)}
                         >
-                          <Text style={{ color: colors.textSoft, fontWeight: 'bold', fontSize: 12 }}><Ionicons name="medal-outline" size={14} color={colors.brandOrangeSoft} /> Medalla y envío</Text>
+                          <Text style={{ color: colors.textSoft, fontWeight: 'bold', fontSize: 12 }}><Ionicons name="medal-outline" size={14} color={colors.brandOrangeSoft} /> {t('profile.medalShipping')}</Text>
                         </TouchableOpacity>
                       )}
                     </View>
                     {detallesAbiertos && <View style={styles.bibRow}>
                       <TouchableOpacity style={styles.bibBtn} onPress={() => descargarBib('dorsal', inscripcion.challenge_id)} disabled={!!cargandoBib}>
-                        {cargandoBib === 'dorsal' ? <ActivityIndicator color="#FFFFFF" size="small" /> : <Text style={styles.bibBtnText}><Ionicons name="document-text-outline" size={14} color={colors.textSoft} /> Mi dorsal</Text>}
+                        {cargandoBib === 'dorsal' ? <ActivityIndicator color="#FFFFFF" size="small" /> : <Text style={styles.bibBtnText}><Ionicons name="document-text-outline" size={14} color={colors.textSoft} /> {t('profile.bib')}</Text>}
                       </TouchableOpacity>
                       <TouchableOpacity style={[styles.bibBtn, styles.bibBtnSecundario]} onPress={() => descargarBib('postal', inscripcion.challenge_id)} disabled={!!cargandoBib}>
-                        {cargandoBib === 'postal' ? <ActivityIndicator color="#FFFFFF" size="small" /> : <Text style={[styles.bibBtnText, { color: colors.textSoft }]}><Ionicons name="image-outline" size={14} color={colors.textSoft} /> Mi postal</Text>}
+                        {cargandoBib === 'postal' ? <ActivityIndicator color="#FFFFFF" size="small" /> : <Text style={[styles.bibBtnText, { color: colors.textSoft }]}><Ionicons name="image-outline" size={14} color={colors.textSoft} /> {t('profile.postcard')}</Text>}
                       </TouchableOpacity>
                     </View>}
                     {['completed', 'cargado', 'shipped'].includes(inscripcion.status) && (
                       <TouchableOpacity style={styles.completedShareBtn} accessibilityRole="button"
                         onPress={() => setRetoCompartir({ ...inscripcion, distancia_total: distanciaTotal })}>
                         <Ionicons name="share-outline" size={16} color={colors.brandOrangeSoft} />
-                        <Text style={styles.completedShareText}>Compartir desafío completado</Text>
+                        <Text style={styles.completedShareText}>{t('profile.shareCompleted')}</Text>
                       </TouchableOpacity>
                     )}
                   </View>
@@ -1127,25 +1125,25 @@ export default function PerfilScreen() {
         <TouchableOpacity style={styles.modalOverlay} activeOpacity={1} onPress={() => setModalEnvioReto(null)}>
           <View style={[styles.modalCard, { padding: 24 }]}>
             <Text style={{ fontSize: 30, marginBottom: 10, textAlign: 'center' }}>🎁</Text>
-            <Text style={{ color: colors.text, fontSize: 17, fontWeight: 'bold', textAlign: 'center', marginBottom: 6 }}>Sobre tu medalla</Text>
+            <Text style={{ color: colors.text, fontSize: 17, fontWeight: 'bold', textAlign: 'center', marginBottom: 6 }}>{t('profile.aboutMedal')}</Text>
             <Text style={{ color: '#6F91B5', fontSize: 12, textAlign: 'center', marginBottom: 16 }}>{modalEnvioReto?.challenge || modalEnvioReto?.challenge_title || ''}</Text>
             <Text style={{ color: colors.textSoft, fontSize: 13, lineHeight: 20, marginBottom: 12 }}>
-              Nuestro equipo está preparando y gestionando tu pedido. Cuando el envío tenga información de seguimiento disponible, la recibirás por correo electrónico.
+              {t('home.shippingPreparing')}
             </Text>
             <Text style={{ color: colors.textSoft, fontSize: 13, lineHeight: 20, marginBottom: 12 }}>
-              Si compraste varias medallas en una misma compra, pueden prepararse y enviarse juntas. En ese caso recibirás un único enlace de seguimiento para el pedido, no un correo por cada medalla.
+              {t('home.combinedShipment')}
             </Text>
             <Text style={{ color: '#7F96AD', fontSize: 12, lineHeight: 18, marginBottom: 18 }}>
-              El estado del desafío dentro de la app no confirma por sí solo que una medalla haya sido despachada individualmente. No necesitás realizar ninguna acción por el momento.
+              {t('home.shippingStatusNote')}
             </Text>
             <TouchableOpacity
               style={{ borderWidth: 1, borderColor: '#2A5A8A', borderRadius: 12, padding: 12, alignItems: 'center', marginBottom: 12 }}
               onPress={() => Linking.openURL('https://korva.run/pages/envios')}
             >
-              <Text style={{ color: colors.actionBlue, fontWeight: 'bold', fontSize: 13 }}>Ver información completa sobre envíos →</Text>
+              <Text style={{ color: colors.actionBlue, fontWeight: 'bold', fontSize: 13 }}>{t('profile.shippingInfo')}</Text>
             </TouchableOpacity>
             <TouchableOpacity onPress={() => setModalEnvioReto(null)}>
-              <Text style={{ color: '#6F8298', textAlign: 'center', fontSize: 13 }}>Cerrar</Text>
+              <Text style={{ color: '#6F8298', textAlign: 'center', fontSize: 13 }}>{t('profile.close')}</Text>
             </TouchableOpacity>
           </View>
         </TouchableOpacity>
@@ -1193,11 +1191,11 @@ export default function PerfilScreen() {
                 </View>
                 <Text style={styles.actividadKm}>{formatoKm(act.distance_km)} km</Text>
                 <TouchableOpacity onPress={() => navigation.navigate('DetalleActividad', { actividad: act, userId, abrirCompartir: true })}
-                  style={styles.eliminarBtn} accessibilityRole="button" accessibilityLabel="Compartir actividad">
+                  style={styles.eliminarBtn} accessibilityRole="button" accessibilityLabel={t('profile.avatarShare')}>
                   <Ionicons name="share-outline" size={18} color={colors.brandOrangeSoft} />
                 </TouchableOpacity>
                 <TouchableOpacity onPress={() => eliminarActividad(act.id)} style={styles.eliminarBtn}
-                  accessibilityRole="button" accessibilityLabel="Eliminar actividad">
+                  accessibilityRole="button" accessibilityLabel={t('profile.deleteActivity')}>
                   <Ionicons name="trash-outline" size={17} color={colors.textMuted} />
                 </TouchableOpacity>
               </TouchableOpacity>
@@ -1222,8 +1220,8 @@ export default function PerfilScreen() {
             <View style={styles.nivelInfo}>
               <Text style={styles.nivelNombre}>{nivel.nombre}</Text>
               {nivel.siguiente 
-                ? <Text style={styles.nivelSiguiente}>Completá {nivel.faltanParaSiguiente === 1 ? '1 desafío más' : `${nivel.faltanParaSiguiente} desafíos más`} para subir de nivel</Text>
-                : <Text style={styles.nivelSiguiente}>Nivel máximo alcanzado — sos una leyenda 🐐</Text>
+                ? <Text style={styles.nivelSiguiente}>{t(nivel.faltanParaSiguiente === 1 ? 'profile.levelNextOne' : 'profile.levelNextMany').replace('{count}', String(nivel.faltanParaSiguiente))}</Text>
+                : <Text style={styles.nivelSiguiente}>{t('profile.maxLevel')}</Text>
               }
             </View>
           </View>
@@ -1233,7 +1231,7 @@ export default function PerfilScreen() {
       {/* Logros */}
       {(insignias.length > 0 || Object.keys(insigniasProgreso).length > 0) && (
         <View style={styles.seccion}>
-          <Text style={styles.seccionTitulo}><Ionicons name="trophy-outline" size={18} color={colors.brandOrange} /> Logros {insignias.length > 0 ? `(${insignias.length})` : ''}</Text>
+          <Text style={styles.seccionTitulo}><Ionicons name="trophy-outline" size={18} color={colors.brandOrange} /> {t('profile.achievements')} {insignias.length > 0 ? `(${insignias.length})` : ''}</Text>
           
           {/* Carrusel horizontal de logros ganados */}
           {insignias.length > 0 && (
@@ -1419,7 +1417,7 @@ const styles = StyleSheet.create({
   actividadIcon: { width: 36, height: 36, borderRadius: 18, alignItems: 'center', justifyContent: 'center', backgroundColor: colors.backgroundDeep },
   scroll: { flex: 1, backgroundColor: colors.background },
   container: { paddingBottom: 60, alignItems: 'center' },
-  heroBg: { width: '100%', paddingHorizontal: 24, paddingTop: 18, paddingBottom: 12, marginBottom: spacing.sm },
+  heroBg: { width: '100%', paddingHorizontal: 24, paddingTop: 46, paddingBottom: 12, marginBottom: spacing.sm },
   heroRow: { flexDirection: 'row', alignItems: 'center', gap: 18 },
   heroEyebrow: { color: colors.brandOrangeSoft, fontSize: 9, fontWeight: '800', letterSpacing: 1.5, marginBottom: 5 },
   heroSub: { color: colors.textMuted, fontSize: 12, marginTop: 2 },

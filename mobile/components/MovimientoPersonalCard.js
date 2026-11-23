@@ -5,17 +5,13 @@ import { ActivityIndicator, Modal, ScrollView, StyleSheet, Text, TouchableOpacit
 import { colors, radius, spacing } from '../theme/korvaTheme';
 import SaludConfiguracion from './SaludConfiguracion';
 import ObjetivoDiarioCard from './ObjetivoDiarioCard';
-
-const format = (n, decimales = 2) => n.toLocaleString('es-AR', { maximumFractionDigits: decimales });
-const estados = {
-  esperando: 'Preparando tu movimiento.',
-  cargando: 'Cargando tu movimiento…',
-  no_disponible: 'Tu resumen personal estará disponible próximamente. Podés seguir registrando actividades.',
-  sesion: 'Volvé a iniciar sesión para consultar tu movimiento.',
-  error: 'No pudimos cargar tu movimiento. Intentá nuevamente.',
-};
+import { localeForLanguage, useI18n } from '../i18n/I18nContext';
 
 export default function MovimientoPersonalCard({ estado, onActualizar, compacto = false, abrirAportes = false }) {
+  const { t, language } = useI18n();
+  const locale = localeForLanguage(language);
+  const format = (n, decimales = 2) => n.toLocaleString(locale, { maximumFractionDigits: decimales });
+  const estados = { esperando: t('movement.waiting'), cargando: t('movement.loading'), no_disponible: t('movement.unavailable'), sesion: t('movement.session'), error: t('movement.loadError') };
   const [detalleAbierto, setDetalleAbierto] = useState(false);
   const [desgloseAbierto, setDesgloseAbierto] = useState(false);
   const listo = estado.status === 'disponible';
@@ -26,9 +22,9 @@ export default function MovimientoPersonalCard({ estado, onActualizar, compacto 
   if (compacto) return (
     <View style={styles.summaryGroup}>
       <TouchableOpacity style={styles.summary} activeOpacity={0.85} onPress={() => setDetalleAbierto(true)}
-        accessibilityRole="button" accessibilityLabel="Ver mi movimiento de hoy y esta semana">
+        accessibilityRole="button" accessibilityLabel={t('movement.viewTodayWeek')}>
         <View style={styles.summaryHeader}>
-          <Text style={styles.eyebrow}>TU MOVIMIENTO · HOY</Text>
+          <Text style={styles.eyebrow}>{t('movement.summaryLabel')}</Text>
           <Ionicons name="chevron-forward" size={17} color={colors.textSoft} />
         </View>
         {listo ? (
@@ -39,20 +35,20 @@ export default function MovimientoPersonalCard({ estado, onActualizar, compacto 
             </View>
             <View style={styles.metric}>
               <Text style={styles.summaryValue}>{r.hoy.pasos === null ? '—' : format(r.hoy.pasos, 0)}</Text>
-              <Text style={styles.label}>pasos · de Salud</Text>
+              <Text style={styles.label}>{t('movement.fromHealth')}</Text>
             </View>
           </View>
         ) : <Text style={styles.note}>{estados[estado.status] || estados.error}</Text>}
-        <Text style={styles.summaryLink}>Ver detalle y configurar Salud</Text>
+        <Text style={styles.summaryLink}>{t('movement.detailHealth')}</Text>
       </TouchableOpacity>
       <Modal visible={detalleAbierto} animationType="slide" presentationStyle="pageSheet" allowSwipeDismissal
         onRequestClose={() => setDetalleAbierto(false)} onDismiss={() => setDetalleAbierto(false)}>
         <SafeAreaProvider>
           <SafeAreaView style={styles.sheet} edges={['top', 'bottom']}>
             <View style={styles.sheetHeader}>
-              <Text style={styles.title}>Tu movimiento</Text>
+              <Text style={styles.title}>{t('movement.yourMovement')}</Text>
               <TouchableOpacity style={styles.close} onPress={() => setDetalleAbierto(false)}
-                accessibilityRole="button" accessibilityLabel="Cerrar mi movimiento">
+                accessibilityRole="button" accessibilityLabel={t('movement.close')}>
                 <Ionicons name="close" size={24} color={colors.textSoft} />
               </TouchableOpacity>
             </View>
@@ -68,11 +64,11 @@ export default function MovimientoPersonalCard({ estado, onActualizar, compacto 
     <View style={[styles.card, !listo && styles.cardCompact]}>
       <View style={styles.header}>
         <View style={{ flex: 1 }}>
-          <Text style={styles.eyebrow}>TU MOVIMIENTO</Text>
-          <Text style={styles.title}>Hoy</Text>
+          <Text style={styles.eyebrow}>{t('movement.summaryLabel').replace(' · TODAY', '').replace(' · HOY', '')}</Text>
+          <Text style={styles.title}>{t('movement.today')}</Text>
         </View>
-        {!listo && <TouchableOpacity onPress={onActualizar} disabled={estado.status === 'cargando'} accessibilityRole="button" accessibilityLabel="Actualizar tu movimiento" hitSlop={10}>
-          <Text style={styles.refresh}>{estado.status === 'no_disponible' ? 'Consultar' : 'Reintentar'}</Text>
+        {!listo && <TouchableOpacity onPress={onActualizar} disabled={estado.status === 'cargando'} accessibilityRole="button" accessibilityLabel={t('movement.update')} hitSlop={10}>
+          <Text style={styles.refresh}>{estado.status === 'no_disponible' ? t('movement.ask') : t('movement.retry')}</Text>
         </TouchableOpacity>}
       </View>
       {!listo ? (
@@ -85,39 +81,39 @@ export default function MovimientoPersonalCard({ estado, onActualizar, compacto 
           <View style={styles.metrics}>
             <View style={styles.metric}>
               <Text style={styles.value}>{r.hoy.pasos === null ? '—' : format(r.hoy.pasos, 0)}</Text>
-              <Text style={styles.label}>pasos de Salud</Text>
+              <Text style={styles.label}>{t('movement.stepsHealth')}</Text>
             </View>
             <View style={styles.metric}>
               <Text style={styles.value}>{format(r.hoy.km_movimiento)}</Text>
-              <Text style={styles.label}>km recorridos</Text>
+              <Text style={styles.label}>{t('movement.distanceTravelled')}</Text>
             </View>
           </View>
-          <Text style={styles.note}>Los pasos no se convierten a km.</Text>
+          <Text style={styles.note}>{t('movement.stepsNotDistance')}</Text>
           {Number.isFinite(r.hoy.km_actividades) && Number.isFinite(r.hoy.km_health_adicional) && (
             <>
             <TouchableOpacity onPress={() => setDesgloseAbierto(v => !v)} accessibilityRole="button" accessibilityState={{ expanded: desgloseAbierto }}>
-              <Text style={styles.summaryLink}>{desgloseAbierto ? 'Ocultar desglose' : '¿De dónde salen los km?'}</Text>
+              <Text style={styles.summaryLink}>{t(desgloseAbierto ? 'movement.hideBreakdown' : 'movement.showBreakdown')}</Text>
             </TouchableOpacity>
             {desgloseAbierto && <View style={styles.breakdown}>
-              <View style={styles.breakdownRow}><Text style={styles.label}>Actividades registradas</Text><Text style={styles.breakdownValue}>{format(r.hoy.km_actividades)} km</Text></View>
-              <View style={styles.breakdownRow}><Text style={[styles.label,styles.breakdownLabel]}>Salud · sin repetir actividades</Text><Text style={styles.breakdownValue}>+ {format(r.hoy.km_health_adicional)} km</Text></View>
-              <Text style={styles.note}>Salud suma solo la distancia que no está registrada en tus actividades.</Text>
-              {r.hoy.health_estado !== 'disponible' && <Text style={[styles.note,{marginTop:6}]}>Todavía no hay datos de Salud compatibles para hoy. El total muestra tus actividades registradas.</Text>}
-              {r.hoy.health_estado === 'disponible' && r.hoy.health_actualizado_at && Number.isFinite(Date.parse(r.hoy.health_actualizado_at)) && <Text style={[styles.note,{marginTop:6}]}>Última lectura de Salud: {new Date(r.hoy.health_actualizado_at).toLocaleString('es-AR',{day:'numeric',month:'short',hour:'2-digit',minute:'2-digit'})}</Text>}
-              <Text style={[styles.note,{marginTop:8}]}>Historial de actividades: {format(r.historial.km_actividades)} km.</Text>
+              <View style={styles.breakdownRow}><Text style={styles.label}>{t('movement.loggedActivities')}</Text><Text style={styles.breakdownValue}>{format(r.hoy.km_actividades)} km</Text></View>
+              <View style={styles.breakdownRow}><Text style={[styles.label,styles.breakdownLabel]}>{t('movement.healthWithoutDuplicates')}</Text><Text style={styles.breakdownValue}>+ {format(r.hoy.km_health_adicional)} km</Text></View>
+              <Text style={styles.note}>{t('movement.healthOnlyAddsMissing')}</Text>
+              {r.hoy.health_estado !== 'disponible' && <Text style={[styles.note,{marginTop:6}]}>{t('movement.noCompatibleHealth')}</Text>}
+              {r.hoy.health_estado === 'disponible' && r.hoy.health_actualizado_at && Number.isFinite(Date.parse(r.hoy.health_actualizado_at)) && <Text style={[styles.note,{marginTop:6}]}>{t('movement.lastHealthRead').replace('{date}', new Date(r.hoy.health_actualizado_at).toLocaleString(locale,{day:'numeric',month:'short',hour:'2-digit',minute:'2-digit'}))}</Text>}
+              <Text style={[styles.note,{marginTop:8}]}>{t('movement.activityHistory').replace('{distance}', format(r.historial.km_actividades))}</Text>
             </View>}
             </>
           )}
-          {r.hoy.pasos === null && <Text style={styles.note}>Todavía no hay una lectura de pasos para hoy.</Text>}
+          {r.hoy.pasos === null && <Text style={styles.note}>{t('movement.noStepsToday')}</Text>}
           <View style={styles.week}>
             <View style={styles.weekHeader}>
-              <Text style={styles.period}>ESTA SEMANA</Text>
+              <Text style={styles.period}>{t('movement.thisWeek')}</Text>
               <Text style={styles.weekKm}>{format(r.semana.km_movimiento)} km</Text>
             </View>
             <View style={styles.days}>
               {r.semana.dias.map((d) => {
                 const conMovimiento = d.km_movimiento > 0 || (d.pasos ?? 0) > 0;
-                const dia = new Date(`${d.fecha}T12:00:00Z`).toLocaleDateString('es-AR', { weekday: 'short', timeZone: 'UTC' });
+                const dia = new Date(`${d.fecha}T12:00:00Z`).toLocaleDateString(locale, { weekday: 'short', timeZone: 'UTC' });
                 return (
                   <View key={d.fecha} style={styles.day} accessibilityLabel={`${d.fecha}: ${format(d.km_movimiento)} kilómetros${d.pasos === null ? '' : `, ${format(d.pasos, 0)} pasos`}`}>
                     <Text style={styles.dayLabel}>{dia.toUpperCase()}</Text>

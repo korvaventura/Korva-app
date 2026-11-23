@@ -1,5 +1,7 @@
 import LegalDocument from '../components/LegalDocument';
-import { PRIVACIDAD } from '../content/legal';
+import { PRIVACIDAD, PRIVACY_EN } from '../content/legal';
+import { useI18n } from '../i18n/I18nContext';
 export default function PrivacidadScreen({ onVolver }) {
-  return <LegalDocument title="Tu privacidad" sections={PRIVACIDAD} onBack={onVolver} />;
+  const { t, language } = useI18n();
+  return <LegalDocument title={t('legal.privacyTitle')} sections={language === 'en' ? PRIVACY_EN : PRIVACIDAD} onBack={onVolver} />;
 }

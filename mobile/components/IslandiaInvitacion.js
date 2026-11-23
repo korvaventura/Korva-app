@@ -3,6 +3,7 @@ import { StyleSheet, Text, TouchableOpacity, View } from 'react-native';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { colors } from '../theme/korvaTheme';
 import { clave, debeInvitar, ocultarHasta } from '../services/islandiaInvitacionCore';
+import { useI18n } from '../i18n/I18nContext';
 
 const { formatoKm } = require('../services/compartirCore');
 
@@ -11,6 +12,7 @@ const VERDE = '#3DDC84';
 // Invitación a Islandia, la ruta libre (sin costo y, por ahora, sin medalla). En Inicio se puede ocultar 7 días;
 // en el Catálogo queda fija arriba de todo.
 export default function IslandiaInvitacion({ navigation, userId, participacion, lugar = 'inicio' }) {
+  const { t, language } = useI18n();
   const [oculta, setOculta] = useState(lugar === 'inicio' ? null : 0);
 
   useEffect(() => {
@@ -22,18 +24,18 @@ export default function IslandiaInvitacion({ navigation, userId, participacion, 
   // En el Catálogo Islandia está siempre: si ya la empezaste, se ve tu avance.
   const enCurso = !!participacion && !participacion.abandonado;
   if (lugar === 'catalogo' && enCurso) {
-    const estado = participacion.estado === 'completada' ? 'Completada' : participacion.pausado ? 'Pausada' : 'En curso';
+    const estado = participacion.estado === 'completada' ? t('islandia.state.completed') : participacion.pausado ? t('islandia.state.paused') : t('islandia.state.inProgress');
     return (
       <TouchableOpacity activeOpacity={0.9} style={styles.card} onPress={() => navigation.navigate('RutaLibre')} accessibilityRole="button"
-        accessibilityLabel={`Islandia, ruta libre. ${estado}. Ver tu avance`}>
+        accessibilityLabel={`${language === 'en' ? 'Islandia, free route' : 'Islandia, ruta libre'}. ${estado}. ${t('islandia.viewProgress')}`}>
         <View style={styles.fila}>
-          <View style={styles.etiqueta}><Text style={styles.etiquetaTxt}>RUTA LIBRE · {estado.toUpperCase()}</Text></View>
-          <Text style={styles.km}>1.400 km</Text>
+          <View style={styles.etiqueta}><Text style={styles.etiquetaTxt}>{t('islandia.freeRoute')} · {estado.toUpperCase()}</Text></View>
+          <Text style={styles.km}>{t('islandia.distance')}</Text>
         </View>
         <Text style={styles.titulo}>Islandia · Ring Road</Text>
-        <Text style={styles.texto}>Llevás {formatoKm(participacion.km)} de 1.400 km.</Text>
+        <Text style={styles.texto}>{t('islandia.progress').replace('{km}', formatoKm(participacion.km))}</Text>
         <View style={styles.acciones}>
-          <View style={styles.boton}><Text style={styles.botonTxt}>Ver mi avance</Text></View>
+          <View style={styles.boton}><Text style={styles.botonTxt}>{t('islandia.viewProgress')}</Text></View>
         </View>
       </TouchableOpacity>
     );
@@ -48,21 +50,21 @@ export default function IslandiaInvitacion({ navigation, userId, participacion, 
 
   return (
     <TouchableOpacity activeOpacity={0.9} style={styles.card} onPress={() => navigation.navigate('RutaLibre')} accessibilityRole="button"
-      accessibilityLabel="Islandia, ruta libre sin costo. Por ahora sin medalla. Empezar la ruta">
+      accessibilityLabel={t('islandia.inviteAccessibility')}>
       <View style={styles.fila}>
         <View style={styles.etiqueta}>
-          <Text style={styles.etiquetaTxt}>RUTA LIBRE · SIN COSTO</Text>
+          <Text style={styles.etiquetaTxt}>{t('islandia.freeRoute')} · {t('islandia.noCost')}</Text>
         </View>
-        <Text style={styles.km}>1.400 km</Text>
+        <Text style={styles.km}>{t('islandia.distance')}</Text>
       </View>
       <Text style={styles.titulo}>Islandia · Ring Road</Text>
-      <Text style={styles.texto}>Cascadas, glaciares y volcanes. Es nuestra primera ruta que podés empezar sin comprar: tus próximas salidas suman.</Text>
-      <Text style={styles.medalla}>Por ahora no tiene medalla. En el futuro va a existir una, y vas a poder comprarla con tu recorrido validado.</Text>
+      <Text style={styles.texto}>{t('islandia.inviteCopy')}</Text>
+      <Text style={styles.medalla}>{t('islandia.medalCopy')}</Text>
       <View style={styles.acciones}>
-        <View style={styles.boton}><Text style={styles.botonTxt}>Empezar la ruta</Text></View>
+        <View style={styles.boton}><Text style={styles.botonTxt}>{t('islandia.startRoute')}</Text></View>
         {lugar === 'inicio' && (
           <TouchableOpacity onPress={ahoraNo} hitSlop={10} accessibilityRole="button">
-            <Text style={styles.ahoraNo}>Ahora no</Text>
+            <Text style={styles.ahoraNo}>{t('islandia.notNow')}</Text>
           </TouchableOpacity>
         )}
       </View>

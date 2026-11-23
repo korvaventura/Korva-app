@@ -4,14 +4,17 @@ import LegalDocument from '../components/LegalDocument';
 import { TERMINOS } from '../content/legal';
 import PrivacidadScreen from './PrivacidadScreen';
 import { colors } from '../theme/korvaTheme';
+import { useI18n } from '../i18n/I18nContext';
+import { TERMS_EN } from '../content/legal';
 export default function TerminosScreen({ onAceptar, onVolver }) {
+  const { t, language } = useI18n();
   const [aceptado,setAceptado]=useState(false),[privacidad,setPrivacidad]=useState(false),[guardando,setGuardando]=useState(false);
-  const aceptar=async()=>{if(!aceptado||guardando)return;setGuardando(true);try{await onAceptar();}catch{Alert.alert('No se pudo guardar','Intentá nuevamente.');}finally{setGuardando(false);}};
+  const aceptar=async()=>{if(!aceptado||guardando)return;setGuardando(true);try{await onAceptar();}catch{Alert.alert(t('legal.saveError'),t('legal.tryAgain'));}finally{setGuardando(false);}};
   if(privacidad)return <PrivacidadScreen onVolver={()=>setPrivacidad(false)}/>;
-  return <LegalDocument title="Antes de empezar" sections={TERMINOS} onBack={onVolver}>
+  return <LegalDocument title={t('legal.termsTitle')} sections={language === 'en' ? TERMS_EN : TERMINOS} onBack={onVolver}>
     <View style={styles.footer}>
-      <TouchableOpacity accessibilityRole="button" onPress={()=>setPrivacidad(true)}><Text style={styles.link}>Leer la política de privacidad →</Text></TouchableOpacity>
-      {onAceptar && <><TouchableOpacity accessibilityRole="checkbox" accessibilityState={{checked:aceptado}} onPress={()=>setAceptado(!aceptado)} style={styles.row}><Text style={styles.check}>{aceptado?'☑':'☐'}</Text><Text style={styles.copy}>Acepto los términos de uso y confirmo que leí la política de privacidad.</Text></TouchableOpacity><Text style={styles.note}>Esto no activa Salud, ubicación ni notificaciones.</Text><TouchableOpacity accessibilityRole="button" disabled={!aceptado||guardando} onPress={aceptar} style={[styles.button,(!aceptado||guardando)&&{opacity:.4}]}><Text style={styles.label}>{guardando?'Guardando…':'Aceptar y continuar'}</Text></TouchableOpacity></>}
+      <TouchableOpacity accessibilityRole="button" onPress={()=>setPrivacidad(true)}><Text style={styles.link}>{t('legal.privacyLink')}</Text></TouchableOpacity>
+      {onAceptar && <><TouchableOpacity accessibilityRole="checkbox" accessibilityState={{checked:aceptado}} onPress={()=>setAceptado(!aceptado)} style={styles.row}><Text style={styles.check}>{aceptado?'☑':'☐'}</Text><Text style={styles.copy}>{t('legal.acceptText')}</Text></TouchableOpacity><Text style={styles.note}>{t('legal.permissionNote')}</Text><TouchableOpacity accessibilityRole="button" disabled={!aceptado||guardando} onPress={aceptar} style={[styles.button,(!aceptado||guardando)&&{opacity:.4}]}><Text style={styles.label}>{guardando?t('legal.saving'):t('legal.acceptContinue')}</Text></TouchableOpacity></>}
     </View>
   </LegalDocument>;
 }

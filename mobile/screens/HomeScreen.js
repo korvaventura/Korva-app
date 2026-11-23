@@ -310,20 +310,22 @@ export default function HomeScreen({ navigation }) {
     const input = metaInputs[item.challenge_id] || '';
     if (!input) { saltarMeta(item.challenge_id); return; }
     const partes = input.split('/');
-    if (partes.length !== 3) { Alert.alert('Formato inválido', 'Usá DD/MM/AAAA'); return; }
-    const [dia, mes, anio] = partes.map(Number);
+    if (partes.length !== 3) { Alert.alert(t('profile.goalFormat'), language === 'en' ? t('profile.goalDateFormatEn') : t('profile.goalDateFormat')); return; }
+    const [primero, segundo, anio] = partes.map(Number);
+    const dia = language === 'en' ? segundo : primero;
+    const mes = language === 'en' ? primero : segundo;
     const fecha = new Date(anio, mes - 1, dia, 12, 0, 0);
-    if (isNaN(fecha.getTime())) { Alert.alert('Fecha inválida'); return; }
-    if (fecha <= new Date()) { Alert.alert('La fecha debe ser futura'); return; }
+    if (isNaN(fecha.getTime())) { Alert.alert(t('profile.invalidDate')); return; }
+    if (fecha <= new Date()) { Alert.alert(t('profile.futureDate')); return; }
     setGuardandoMeta(prev => ({ ...prev, [item.challenge_id]: true }));
     try {
       await supabase.from('user_challenges').update({ meta_fecha: fecha.toISOString() })
         .eq('user_id', userId).eq('challenge_id', item.challenge_id);
       await AsyncStorage.setItem(`meta_preguntada_${item.challenge_id}`, 'true');
       setMetaVisibles(prev => ({ ...prev, [item.challenge_id]: false }));
-      Alert.alert('✅ Meta guardada', `Tu objetivo es el ${input}.`);
+      Alert.alert(t('home.goalSavedTitle'), t('home.goalSavedBody').replace('{date}', input));
     } catch (error) {
-      Alert.alert('Error', 'No se pudo guardar la meta.');
+      Alert.alert(t('profile.error'), t('profile.goalError'));
     } finally {
       setGuardandoMeta(prev => ({ ...prev, [item.challenge_id]: false }));
     }
@@ -339,7 +341,7 @@ export default function HomeScreen({ navigation }) {
       });
       cargarProgreso();
     } catch (e) {
-      Alert.alert('Error', 'No se pudo cambiar el estado del desafío.');
+      Alert.alert(t('profile.error'), t('register.challengeUpdateError'));
     }
   };
 
@@ -351,11 +353,11 @@ export default function HomeScreen({ navigation }) {
         : `${BACKEND_URL}/usuarios/bib/${userId}`;
       const res = await fetch(fetchUrl);
       const data = await res.json();
-      if (data.error) { Alert.alert('Error', data.error); return; }
+      if (data.error) { Alert.alert(t('profile.error'), data.error); return; }
       const url = tipo === 'dorsal' ? data.dorsal_url : data.postal_url;
       await Linking.openURL(url);
     } catch (e) {
-      Alert.alert('Error', 'No se pudo abrir el archivo.');
+      Alert.alert(t('profile.error'), t('profile.fileOpenError'));
     } finally {
       setCargandoBib(false);
     }
@@ -374,7 +376,7 @@ export default function HomeScreen({ navigation }) {
       } else if (data.motivo === 'sin_reto') {
         Alert.alert(
           '🔗 Strava disponible',
-          'La sincronización con Strava está disponible para atletas con un desafío activo. ¡Inscribite en un desafío desde el Catálogo para conectarla! 🏅'
+          t('home.stravaNeedsChallenge')
         );
       } else {
         setModalStravaProximamente(true);
@@ -812,14 +814,14 @@ export default function HomeScreen({ navigation }) {
         <View style={styles.movimientoSection} onLayout={(e) => { movimientoInicioY.current = e.nativeEvent.layout.y; }}>
 
           <View onLayout={(e) => { actividadesInicioY.current = e.nativeEvent.layout.y; }}>
-            <Text style={styles.movimientoTitulo}>Tus actividades</Text>
+            <Text style={styles.movimientoTitulo}>{t('home.movementActivities')}</Text>
       {actividadReciente && (
         <TouchableOpacity
           style={styles.actividadRecienteCard}
           onPress={() => navigation.navigate('DetalleActividad', { actividad: actividadReciente })}
         >
           <View style={styles.actividadRecienteHeader}>
-            <Text style={styles.actividadRecienteEyebrow}>ACTIVIDAD RECIENTE</Text>
+            <Text style={styles.actividadRecienteEyebrow}>{t('home.recentActivity')}</Text>
             <Text style={styles.actividadRecienteFecha}>
               {actividadReciente.recorded_at ? new Date(actividadReciente.recorded_at).toLocaleDateString(localeForLanguage(language), { day: 'numeric', month: 'short' }) : ''}
             </Text>
@@ -841,7 +843,7 @@ export default function HomeScreen({ navigation }) {
 
       <TouchableOpacity style={styles.actividadesInicioCard} onPress={() => navigation.navigate('MisActividades')}>
         <View style={{ flex: 1 }}>
-          <Text style={styles.actividadesInicioTitulo}>Mis actividades</Text>
+          <Text style={styles.actividadesInicioTitulo}>{t('home.myActivities')}</Text>
           <Text style={styles.actividadesInicioDesc}>{t('home.activityHistory')}</Text>
         </View>
         <Ionicons name="chevron-forward" size={20} color={colors.actionBlue} />
@@ -863,7 +865,7 @@ export default function HomeScreen({ navigation }) {
       {!error && challengesCompletados.length > 0 && (
         <View style={{ marginTop: 8, marginBottom: 8 }}>
           <View style={{ flexDirection: 'row', alignItems: 'center', marginHorizontal: 0, marginBottom: 12 }}>
-            <Text style={[styles.seccionTitulo, { flex: 1 }]}><Ionicons name="checkmark-circle-outline" size={18} color={colors.brandOrangeSoft} /> Completados</Text>
+            <Text style={[styles.seccionTitulo, { flex: 1 }]}><Ionicons name="checkmark-circle-outline" size={18} color={colors.brandOrangeSoft} /> {t('home.completed')}</Text>
           </View>
           {challengesCompletados.map((item, i) => (
             <View key={i} style={styles.completadoCard}>
@@ -912,7 +914,7 @@ export default function HomeScreen({ navigation }) {
 
       {!error && (
         <TouchableOpacity style={styles.actualizarLink} onPress={cargarProgreso} accessibilityRole="button">
-          <Text style={styles.actualizarLinkText}>Tu progreso se actualiza solo · <Text style={styles.actualizarLinkAccion}>Actualizar ahora</Text></Text>
+          <Text style={styles.actualizarLinkText}>{t('home.autoRefresh')}<Text style={styles.actualizarLinkAccion}>{t('home.refreshNow')}</Text></Text>
         </TouchableOpacity>
       )}
 
@@ -939,7 +941,7 @@ export default function HomeScreen({ navigation }) {
               <Text style={{ color: colors.actionBlue, fontWeight: 'bold', fontSize: 13 }}>{t('home.fullShippingInfo')}</Text>
             </TouchableOpacity>
             <TouchableOpacity onPress={() => setModalInfoVisible(false)}>
-              <Text style={{ color: '#4a6a8a', textAlign: 'center', fontSize: 13 }}>Cerrar</Text>
+              <Text style={{ color: '#4a6a8a', textAlign: 'center', fontSize: 13 }}>{t('home.close')}</Text>
             </TouchableOpacity>
           </View>
         </TouchableOpacity>
@@ -967,7 +969,7 @@ export default function HomeScreen({ navigation }) {
               </View>
             </View>
             <TouchableOpacity style={styles.modalBtn} onPress={() => setModalModalidadVisible(false)}>
-              <Text style={styles.modalBtnText}>Entendido 👍</Text>
+              <Text style={styles.modalBtnText}>{t('home.understood')}</Text>
             </TouchableOpacity>
           </View>
         </View>
@@ -981,17 +983,18 @@ export default function HomeScreen({ navigation }) {
 
 // ─── Componente reto individual ──────────────────────────────────
 function KorvaMundiTeaser({ conquistados, enCurso, onPress }) {
+  const { t } = useI18n();
   const resumen = conquistados === 0 && enCurso === 0
-    ? 'El mundo te espera'
-    : `${conquistados} conquistado${conquistados === 1 ? '' : 's'} · ${enCurso} en curso`;
+    ? t('home.worldWaiting')
+    : `${conquistados} ${t(conquistados === 1 ? 'home.conqueredOne' : 'home.conqueredMany')} · ${enCurso} ${t(enCurso === 1 ? 'home.adventureOne' : 'home.adventureMany')}`;
   return (
     <TouchableOpacity style={styles.korvaMundiCard} onPress={onPress} activeOpacity={0.9}>
       <View style={styles.korvaMundiCopy}>
-        <Text style={styles.korvaMundiEyebrow}>KORVAMUNDI</Text>
-        <Text style={styles.korvaMundiTitle}>Tu mundo por conquistar</Text>
+        <Text style={styles.korvaMundiEyebrow}>{t('home.korvaMundiEyebrow')}</Text>
+        <Text style={styles.korvaMundiTitle}>{t('home.worldToConquer')}</Text>
         <Text style={styles.korvaMundiMeta}>{resumen}</Text>
         <View style={styles.korvaMundiLink}>
-          <Text style={styles.korvaMundiLinkText}>Explorar mundo</Text>
+          <Text style={styles.korvaMundiLinkText}>{t('home.exploreWorld')}</Text>
           <Ionicons name="arrow-forward" size={14} color={colors.brandOrangeSoft} />
         </View>
       </View>
@@ -1010,6 +1013,7 @@ function KorvaMundiTeaser({ conquistados, enCurso, onPress }) {
 }
 
 function GpsHomeAction({ navigation }) {
+  const { t } = useI18n();
   const [estadoGps, setEstadoGps] = useState(null);
   useFocusEffect(useCallback(() => {
     let enFoco = true;
@@ -1019,20 +1023,20 @@ function GpsHomeAction({ navigation }) {
     return () => { enFoco = false; };
   }, []));
   const tituloGps = {
-    grabando: 'Actividad en curso',
-    pausada: 'Actividad pausada',
-    finalizada: 'Actividad por confirmar',
+    grabando: t('home.gps.recording'),
+    pausada: t('home.gps.paused'),
+    finalizada: t('home.gps.pending'),
   }[estadoGps];
   return (
     <TouchableOpacity style={styles.gpsHeroAction} onPress={() => navigation.navigate('GpsTracker')} activeOpacity={0.88}>
       <View style={styles.gpsHeroTop}>
         <View style={{ flex: 1 }}>
           <Text style={styles.gpsHeroEyebrow}>KORVA GPS</Text>
-          <Text style={styles.gpsHeroTitulo}>{tituloGps ?? 'Iniciar actividad'}</Text>
+          <Text style={styles.gpsHeroTitulo}>{tituloGps ?? t('home.gps.start')}</Text>
         </View>
         <View style={styles.gpsHeroStart}>
           <Ionicons name="play" size={14} color={colors.text} />
-          <Text style={styles.gpsHeroStartText}>{tituloGps ? 'VER' : 'INICIAR'}</Text>
+          <Text style={styles.gpsHeroStartText}>{tituloGps ? t('home.gps.view') : t('home.gps.startShort')}</Text>
         </View>
       </View>
 
@@ -1048,8 +1052,8 @@ function RetoCard({ item, index, nombre, nombrePersona, userId, navigation, meta
       {/* Islandia con la misma tarjeta que los demás desafíos; verde = ruta libre */}
       <View style={[styles.shareCard, { borderColor: '#32665C' }]}>
         <View style={styles.shareHeader}>
-          <Text style={styles.shareKorvaLogo}>TU AVENTURA</Text>
-          <TouchableOpacity accessibilityRole="button" accessibilityLabel="Compartir progreso" hitSlop={8} style={{ padding: 8 }} onPress={() => compartirProgreso(index)}>
+          <Text style={styles.shareKorvaLogo}>{t('home.yourAdventure')}</Text>
+          <TouchableOpacity accessibilityRole="button" accessibilityLabel={t('profile.shareProgress')} hitSlop={8} style={{ padding: 8 }} onPress={() => compartirProgreso(index)}>
             <Ionicons name="share-outline" size={22} color={colors.actionBlue} />
           </TouchableOpacity>
         </View>
@@ -1061,17 +1065,17 @@ function RetoCard({ item, index, nombre, nombrePersona, userId, navigation, meta
             <Text style={[styles.heroPctText, { color: '#78DEC5' }]}>{Math.floor(Math.min(100, item.participacion.porcentaje || 0))}%</Text>
           </View>
         </View>
-        <Text style={styles.heroTotal}>de 1.400 km</Text>
+        <Text style={styles.heroTotal}>{language === 'en' ? 'of 1,400 km' : 'de 1.400 km'}</Text>
         <View style={styles.heroFooter}>
           <Text style={[styles.heroFooterMuted, { color: '#78DEC5' }]}>
-            {item.participacion.estado === 'pausada' ? 'Ruta libre · pausada' : item.participacion.estado === 'completada' ? 'Ruta libre · completada' : 'Ruta libre · sin medalla'}
+            {item.participacion.estado === 'pausada' ? t('islandia.pausedStatus') : item.participacion.estado === 'completada' ? t('islandia.completedStatus') : t('islandia.noMedalStatus')}
           </Text>
         </View>
         <MapaRecorrido challengeId="3b211caf-ee16-54c8-a93c-343a5eb2d57e" challengeTitle="Islandia · Ring Road"
           kmCompletados={item.participacion.km} distanciaTotal={1400} porcentaje={item.participacion.porcentaje} enTarjeta
           accionDerecha={(
             <TouchableOpacity style={styles.heroHistoriaLink} onPress={() => navigation.navigate('RutaLibre')} activeOpacity={0.72} hitSlop={10}>
-              <Text style={styles.heroHistoriaText}>Historia del desafío</Text>
+              <Text style={styles.heroHistoriaText}>{t('profile.challengeStory')}</Text>
               <Ionicons name="arrow-forward" size={13} color={colors.actionBlue} />
             </TouchableOpacity>
           )} />
@@ -1096,8 +1100,8 @@ function RetoCard({ item, index, nombre, nombrePersona, userId, navigation, meta
         <View style={[styles.shareCard, { borderColor: bordeCard }]}>
           {/* FIX: header rediseñado — sin colores que parezcan botones */}
           <View style={styles.shareHeader}>
-            <Text style={styles.shareKorvaLogo}>TU AVENTURA</Text>
-            <TouchableOpacity accessibilityRole="button" accessibilityLabel="Compartir progreso" hitSlop={8} style={{ padding: 8 }} onPress={() => compartirProgreso(index)}>
+            <Text style={styles.shareKorvaLogo}>{t('home.yourAdventure')}</Text>
+            <TouchableOpacity accessibilityRole="button" accessibilityLabel={t('profile.shareProgress')} hitSlop={8} style={{ padding: 8 }} onPress={() => compartirProgreso(index)}>
               <Ionicons name="share-outline" size={22} color={colors.actionBlue} />
             </TouchableOpacity>
           </View>
@@ -1109,7 +1113,7 @@ function RetoCard({ item, index, nombre, nombrePersona, userId, navigation, meta
               <Text style={styles.heroPctText}>{pct.toFixed(0)}%</Text>
             </View>
           </View>
-          <Text style={styles.heroTotal}>de {Number(item.distancia_total || 0).toFixed(0)} km</Text>
+          <Text style={styles.heroTotal}>{language === 'en' ? 'of' : 'de'} {Number(item.distancia_total || 0).toFixed(0)} km</Text>
           {!tieneExpedicion && (
             <>
               <View style={styles.shareProgressBar}>
@@ -1120,9 +1124,9 @@ function RetoCard({ item, index, nombre, nombrePersona, userId, navigation, meta
           )}
           <View style={styles.heroFooter}>
             {metaFormateada
-              ? <Text style={styles.shareMetaText}>🎯 Objetivo · {metaFormateada}</Text>
-              : <Text style={styles.heroFooterMuted}>Completalo a tu ritmo</Text>}
-            {estaCompletado && <Text style={styles.shareCompletadoBadge}>🏅 Completado</Text>}
+              ? <Text style={styles.shareMetaText}>🎯 {t('home.goalDate')} · {metaFormateada}</Text>
+              : <Text style={styles.heroFooterMuted}>{t('home.completeAtYourPace')}</Text>}
+            {estaCompletado && <Text style={styles.shareCompletadoBadge}>{t('home.completedBadge')}</Text>}
           </View>
           <MapaRecorrido
             kmCompletados={item.km_completados}
@@ -1133,7 +1137,7 @@ function RetoCard({ item, index, nombre, nombrePersona, userId, navigation, meta
             enTarjeta
             accionDerecha={(
               <TouchableOpacity style={styles.heroHistoriaLink} onPress={() => navigation.navigate('DetalleReto', { item, userId, nombrePersona })} activeOpacity={0.72} hitSlop={10}>
-                <Text style={styles.heroHistoriaText}>Historia del desafío</Text>
+                <Text style={styles.heroHistoriaText}>{t('profile.challengeStory')}</Text>
                 <Ionicons name="arrow-forward" size={13} color={colors.actionBlue} />
               </TouchableOpacity>
             )}
@@ -1143,14 +1147,14 @@ function RetoCard({ item, index, nombre, nombrePersona, userId, navigation, meta
 
       {mostrarCardMeta && (
         <View style={styles.metaCard}>
-          <Text style={styles.metaCardTitulo}>🎯 ¿Cuándo querés terminar?</Text>
-          <Text style={styles.metaCardSubtitulo}>Opcional — te ayuda a planificar tu entrenamiento</Text>
+          <Text style={styles.metaCardTitulo}>{t('home.whenFinish')}</Text>
+          <Text style={styles.metaCardSubtitulo}>{t('home.optionalTrainingGoal')}</Text>
           <View style={styles.metaInputRow}>
             <TextInput
               style={styles.metaInput}
               value={metaInputs[item.challenge_id] || ''}
               onChangeText={v => setMetaInputs(prev => ({ ...prev, [item.challenge_id]: aplicarMascaraFecha(v) }))}
-              placeholder="DD/MM/AAAA"
+              placeholder={language === 'en' ? 'MM/DD/YYYY' : 'DD/MM/AAAA'}
               placeholderTextColor="#4a6a8a"
               keyboardType="number-pad"
               maxLength={10}
@@ -1167,12 +1171,12 @@ function RetoCard({ item, index, nombre, nombrePersona, userId, navigation, meta
             >
               {guardandoMeta[item.challenge_id]
                 ? <ActivityIndicator color={colors.text} size="small" />
-                : <Text style={styles.metaGuardarBtnText}>Guardar</Text>
+                : <Text style={styles.metaGuardarBtnText}>{t('profile.saveGoal')}</Text>
               }
             </TouchableOpacity>
           </View>
           <TouchableOpacity onPress={() => saltarMeta(item.challenge_id)} style={styles.metaSaltarBtn}>
-            <Text style={styles.metaSaltarText}>Saltar por ahora</Text>
+            <Text style={styles.metaSaltarText}>{t('home.skipForNow')}</Text>
           </TouchableOpacity>
         </View>
       )}

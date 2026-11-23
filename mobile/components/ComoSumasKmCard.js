@@ -7,12 +7,14 @@ import MovimientoPersonalCard from './MovimientoPersonalCard';
 import { plataformaSoportada } from '../services/health/healthkitLectura';
 import { autoSyncActivado } from '../services/health/syncAutomatico';
 import { consultarAportesHealth } from '../services/health/aportesDesafios';
-import { opcionesRegistro, estadoSaludTarjeta, fmt, numerosHoy, textoPasos } from '../services/comoSumasCore';
+import { opcionesRegistro, estadoSaludTarjeta, fmt, numerosHoy } from '../services/comoSumasCore';
+import { useI18n } from '../i18n/I18nContext';
 
 // Tarjeta "Cómo sumás km": de dónde salen los km de hoy y a qué suma cada fuente.
 // Reemplaza al resumen "Tu movimiento · hoy" del Home. No cambia ningún cálculo:
 // sólo muestra lo que ya existe y lleva directo a la configuración de Salud.
 export default function ComoSumasKmCard({ userId, movimiento, onActualizarMovimiento, stravaConectado, onStrava, navigation, tieneDesafios = true }) {
+  const { t, language } = useI18n();
   const [conectada, setConectada] = useState(false);
   const [aportes, setAportes] = useState(null);
   const [detalle, setDetalle] = useState(null); // null | 'resumen' | 'aportes'
@@ -34,25 +36,39 @@ export default function ComoSumasKmCard({ userId, movimiento, onActualizarMovimi
 
   const salud = estadoSaludTarjeta({ soportada: plataformaSoportada, conectada, aportes });
   const hoy = numerosHoy(movimiento);
+  const opcionesCopy = {
+    garmin: ['movement.garminTitle', 'movement.garminCopy'],
+    strava: ['movement.stravaTitle', 'movement.stravaCopy'],
+    manual: ['movement.manualTitle', 'movement.manualCopy'],
+    gps: ['movement.gpsTitle', 'movement.gpsCopy'],
+    catalogo: ['movement.catalogTitle', 'movement.catalogCopy'],
+  };
+  const saludTexto = !conectada ? t('health.stepsNotRecorded')
+    : !aportes || aportes.disponible === false ? t('health.connectedSummary')
+      : !(aportes.desafios || []).some((d) => d.activo)
+        ? t('health.notAddingChallenges')
+        : t('health.addsTo').replace('{challenges}', (aportes.desafios || []).filter((d) => d.activo).map((d) => d.titulo).join(', '));
+  const saludAccion = salud?.accion?.tipo === 'conectarSalud' ? t('health.connectAction')
+    : salud?.accion?.tipo === 'elegirDesafios' ? t('health.chooseChallenges') : null;
   const cerrar = () => { setDetalle(null); leerSalud(); };
 
   return (
     <View style={styles.card}>
       <View style={styles.cabecera}>
-        <Text style={styles.eyebrow}>CÓMO SUMÁS KM</Text>
+        <Text style={styles.eyebrow}>{t('movement.howYouLog')}</Text>
         <TouchableOpacity onPress={() => setDetalle('resumen')} accessibilityRole="button" hitSlop={10}>
-          <Text style={styles.verMas}>Tu semana ›</Text>
+          <Text style={styles.verMas}>{t('movement.week')} ›</Text>
         </TouchableOpacity>
       </View>
 
       <View style={[styles.fila, !salud && styles.filaUltima]}>
         <View style={[styles.icono, styles.iconoActividad]}><Ionicons name="walk" size={18} color={colors.brandOrange} /></View>
         <View style={styles.filaTexto}>
-          <Text style={styles.filaTitulo}>Actividades</Text>
-          <Text style={styles.filaDetalle}>Garmin, Strava, Korva GPS o manual · suman a todos tus desafíos</Text>
+          <Text style={styles.filaTitulo}>{t('movement.activities')}</Text>
+          <Text style={styles.filaDetalle}>{t('movement.sources')}</Text>
           <TouchableOpacity onPress={() => setOtraApp(true)} accessibilityRole="button" hitSlop={8} style={styles.filaLink}>
             <Ionicons name="watch-outline" size={13} color={colors.actionBlue} />
-            <Text style={styles.filaLinkTxt}>¿Usás otro reloj o app? ›</Text>
+            <Text style={styles.filaLinkTxt}>{t('movement.otherDevice')}</Text>
           </TouchableOpacity>
         </View>
         <Text style={styles.km}>{hoy ? `${fmt(hoy.actividades)} km` : '—'}</Text>
@@ -62,12 +78,12 @@ export default function ComoSumasKmCard({ userId, movimiento, onActualizarMovimi
         <View style={[styles.fila, styles.filaUltima]}>
           <View style={[styles.icono, styles.iconoSalud]}><Ionicons name="heart" size={17} color="#8ACBF1" /></View>
           <View style={styles.filaTexto}>
-            <Text style={styles.filaTitulo}>Movimiento del día <Text style={styles.opcional}>Salud · opcional</Text></Text>
-            <Text style={styles.filaDetalle}>{salud.texto}</Text>
-            {conectada && hoy && <Text style={styles.filaNota}>{textoPasos(hoy.pasos)}</Text>}
+            <Text style={styles.filaTitulo}>{t('movement.day')} <Text style={styles.opcional}>{t('movement.optionalHealth')}</Text></Text>
+            <Text style={styles.filaDetalle}>{saludTexto}</Text>
+            {conectada && hoy && <Text style={styles.filaNota}>{hoy.pasos == null ? t('movement.noHealthSteps') : t('movement.healthStepsNote').replace('{steps}', fmt(hoy.pasos, 0))}</Text>}
             {!!salud.accion && (
               <TouchableOpacity onPress={() => setDetalle('aportes')} accessibilityRole="button" hitSlop={8} style={styles.filaLink}>
-                <Text style={styles.filaLinkTxt}>{salud.accion.texto} ›</Text>
+                <Text style={styles.filaLinkTxt}>{saludAccion} ›</Text>
               </TouchableOpacity>
             )}
           </View>
@@ -75,31 +91,31 @@ export default function ComoSumasKmCard({ userId, movimiento, onActualizarMovimi
         </View>
       )}
       {!!salud?.activos.length && hoy?.salud > 0 && (
-        <Text style={styles.aclaracion}>La distancia de Salud se confirma 48 h después y nunca repite una actividad.</Text>
+        <Text style={styles.aclaracion}>{t('movement.healthDelay')}</Text>
       )}
 
       <Modal visible={otraApp} transparent animationType="fade" onRequestClose={() => setOtraApp(false)}>
         <View style={styles.velo}>
           <View style={styles.aviso}>
-            <Text style={styles.avisoTitulo}>Seguí usando tu reloj o app</Text>
+            <Text style={styles.avisoTitulo}>{t('movement.keepUsingDevice')}</Text>
             {opcionesRegistro({ tieneDesafios }).map((o, n) => (
               <View key={o.id} style={styles.opcion}>
                 <Text style={styles.opcionNumero}>{n + 1}</Text>
                 <View style={{ flex: 1 }}>
-                  <Text style={styles.opcionTitulo}>{o.titulo}</Text>
-                  <Text style={styles.opcionTexto}>{o.texto}</Text>
+                  <Text style={styles.opcionTitulo}>{language === 'en' ? t(opcionesCopy[o.id]?.[0]) : o.titulo}</Text>
+                  <Text style={styles.opcionTexto}>{language === 'en' ? t(opcionesCopy[o.id]?.[1]) : o.texto}</Text>
                   {o.id === 'strava' && (stravaConectado
-                    ? <Text style={styles.opcionOk}>✓ Strava conectado</Text>
-                    : <TouchableOpacity onPress={() => { setOtraApp(false); onStrava?.(); }}><Text style={styles.opcionLink}>Conectar Strava ›</Text></TouchableOpacity>)}
-                  {o.id === 'garmin' && <TouchableOpacity onPress={() => { setOtraApp(false); navigation?.navigate('Perfil'); }}><Text style={styles.opcionLink}>Ir a Conexiones ›</Text></TouchableOpacity>}
-                  {o.id === 'manual' && <TouchableOpacity onPress={() => { setOtraApp(false); navigation?.navigate('Registrar'); }}><Text style={styles.opcionLink}>Ir a Registrar ›</Text></TouchableOpacity>}
-                  {o.id === 'catalogo' && <TouchableOpacity onPress={() => { setOtraApp(false); navigation?.navigate('Catalogo'); }}><Text style={styles.opcionLink}>Ver catálogo ›</Text></TouchableOpacity>}
-                  {o.id === 'gps' && <TouchableOpacity onPress={() => { setOtraApp(false); navigation?.navigate('GpsTracker'); }}><Text style={styles.opcionLink}>Abrir Korva GPS ›</Text></TouchableOpacity>}
+                    ? <Text style={styles.opcionOk}>{t('movement.stravaConnected')}</Text>
+                    : <TouchableOpacity onPress={() => { setOtraApp(false); onStrava?.(); }}><Text style={styles.opcionLink}>{t('movement.connectStrava')}</Text></TouchableOpacity>)}
+                  {o.id === 'garmin' && <TouchableOpacity onPress={() => { setOtraApp(false); navigation?.navigate('Perfil'); }}><Text style={styles.opcionLink}>{t('movement.connections')}</Text></TouchableOpacity>}
+                  {o.id === 'manual' && <TouchableOpacity onPress={() => { setOtraApp(false); navigation?.navigate('Registrar'); }}><Text style={styles.opcionLink}>{t('movement.register')}</Text></TouchableOpacity>}
+                  {o.id === 'catalogo' && <TouchableOpacity onPress={() => { setOtraApp(false); navigation?.navigate('Catalogo'); }}><Text style={styles.opcionLink}>{t('movement.catalog')}</Text></TouchableOpacity>}
+                  {o.id === 'gps' && <TouchableOpacity onPress={() => { setOtraApp(false); navigation?.navigate('GpsTracker'); }}><Text style={styles.opcionLink}>{t('movement.openGps')}</Text></TouchableOpacity>}
                 </View>
               </View>
             ))}
             <TouchableOpacity style={styles.avisoCerrar} onPress={() => setOtraApp(false)} accessibilityRole="button">
-              <Text style={styles.avisoCerrarTxt}>Entendido</Text>
+              <Text style={styles.avisoCerrarTxt}>{t('movement.gotIt')}</Text>
             </TouchableOpacity>
           </View>
         </View>
@@ -110,8 +126,8 @@ export default function ComoSumasKmCard({ userId, movimiento, onActualizarMovimi
         <SafeAreaProvider>
           <SafeAreaView style={styles.hoja} edges={['top', 'bottom']}>
             <View style={styles.hojaCabecera}>
-              <Text style={styles.hojaTitulo}>{detalle === 'aportes' ? 'Salud y desafíos' : 'Tu movimiento'}</Text>
-              <TouchableOpacity onPress={cerrar} accessibilityRole="button" accessibilityLabel="Cerrar">
+              <Text style={styles.hojaTitulo}>{t(detalle === 'aportes' ? 'movement.healthAndChallenges' : 'movement.yourMovement')}</Text>
+              <TouchableOpacity onPress={cerrar} accessibilityRole="button" accessibilityLabel={t('movement.close')}>
                 <Ionicons name="close" size={24} color={colors.textSoft} />
               </TouchableOpacity>
             </View>

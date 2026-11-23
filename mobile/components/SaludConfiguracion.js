@@ -5,8 +5,10 @@ import { estadoSalud, plataformaSoportada } from '../services/health/healthkitLe
 import { autoSyncActivado, setAutoSyncActivado, ejecutarSyncAutomatico } from '../services/health/syncAutomatico';
 import { colors } from '../theme/korvaTheme';
 import SaludAportesDesafios from './SaludAportesDesafios';
+import { useI18n } from '../i18n/I18nContext';
 
 export default function SaludConfiguracion({ userId, abrirAportes = false }) {
+  const { t } = useI18n();
   const [abierto,setAbierto]=useState(false),[activo,setActivo]=useState(false),[ocupado,setOcupado]=useState(false),[mensaje,setMensaje]=useState(''),[info,setInfo]=useState(false);
   const vivo=useRef(false),bloqueado=useRef(false);
   const nombre=Platform.OS==='android'?'Health Connect':'Apple Health';
@@ -15,34 +17,34 @@ export default function SaludConfiguracion({ userId, abrirAportes = false }) {
   const actualizar=async()=>{
     const r=await ejecutarSyncAutomatico(userId,{forzar:true});
     if(!vivo.current)return;
-    if(r?.motivo==='ok') {setMensaje('Tu movimiento está actualizado.');DeviceEventEmitter.emit('korva:movimiento-actualizado',{userId});}
-    else if(r?.motivo==='sin_datos')setMensaje('No hay distancia medida disponible. Revisá los permisos de lectura y los datos en Salud.');
-    else if(r?.motivo==='sin_permiso')setMensaje('Revisá los permisos de lectura en Salud para conectar tu movimiento.');
-    else if(r?.motivo==='en_curso')setMensaje('Ya hay una sincronización en curso.');
-    else setMensaje('No se pudo actualizar ahora. Podés volver a intentarlo.');
+    if(r?.motivo==='ok') {setMensaje(t('health.updated'));DeviceEventEmitter.emit('korva:movimiento-actualizado',{userId});}
+    else if(r?.motivo==='sin_datos')setMensaje(t('health.noDistance'));
+    else if(r?.motivo==='sin_permiso')setMensaje(t('health.noPermission'));
+    else if(r?.motivo==='en_curso')setMensaje(t('health.syncing'));
+    else setMensaje(t('health.updateError'));
   };
-  const operar=async(fn)=>{if(bloqueado.current)return;bloqueado.current=true;setOcupado(true);try{await fn();}catch(e){if(vivo.current)Alert.alert('No se pudo conectar',e?.message||'Intentá nuevamente.');}finally{bloqueado.current=false;if(vivo.current)setOcupado(false);}};
+  const operar=async(fn)=>{if(bloqueado.current)return;bloqueado.current=true;setOcupado(true);try{await fn();}catch(e){if(vivo.current)Alert.alert(t('health.connectError'),e?.message||t('health.tryAgain'));}finally{bloqueado.current=false;if(vivo.current)setOcupado(false);}};
   const conectarResumen=()=>operar(async()=>{
-    const estado=await estadoSalud();if(!estado.disponible)throw Error(`${nombre} no está disponible en este dispositivo.`);
+    const estado=await estadoSalud();if(!estado.disponible)throw Error(t('health.notAvailable').replace('{name}', nombre));
     await conectar();const despues=await estadoSalud();
     // Apple does not disclose per-type read authorization; never label it "all permissions granted".
-    if(despues.estadoPermiso!=='ya_pedido')throw Error('Completá la conexión y los permisos de lectura para continuar.');
+    if(despues.estadoPermiso!=='ya_pedido')throw Error(t('health.completePermissions'));
     if(!vivo.current)return;
     await setAutoSyncActivado(userId,true);if(!vivo.current)return;setActivo(true);await actualizar();
   });
-  const desconectar=()=>Alert.alert('Desconectar Salud','Se detiene la sincronización en este teléfono. Tu historial ya guardado se conserva.',[{text:'Cancelar',style:'cancel'},{text:'Desconectar',style:'destructive',onPress:()=>operar(async()=>{await setAutoSyncActivado(userId,false);if(vivo.current){setActivo(false);setMensaje('Sincronización desactivada.');}})}]);
+  const desconectar=()=>Alert.alert(t('health.disconnectTitle'),t('health.disconnectBody'),[{text:t('health.cancel'),style:'cancel'},{text:t('health.disconnect'),style:'destructive',onPress:()=>operar(async()=>{await setAutoSyncActivado(userId,false);if(vivo.current){setActivo(false);setMensaje(t('health.disconnected'));}})}]);
   return <View style={styles.card}>
-    <TouchableOpacity accessibilityRole="button" onPress={()=>setAbierto(v=>!v)} style={styles.header}><Text style={styles.title}>Salud y desafíos</Text><Text style={styles.link}>{abierto?'Cerrar':'Configurar'}</Text></TouchableOpacity>
-    <Text style={styles.note}>{activo?'Salud conectada · elegí si querés sumar a desafíos':'Conectá Salud y elegí dónde sumar distancia'}</Text>
+    <TouchableOpacity accessibilityRole="button" onPress={()=>setAbierto(v=>!v)} style={styles.header}><Text style={styles.title}>{t('health.title')}</Text><Text style={styles.link}>{abierto?t('health.close'):t('health.configure')}</Text></TouchableOpacity>
+    <Text style={styles.note}>{activo?t('health.connectedChoose'):t('health.connectChoose')}</Text>
     {abierto && <View style={styles.body}>
-      <Text style={styles.status}>{nombre} · {activo?'Conectada':'Sin conectar'}</Text>
-      {!activo && <Text style={styles.copy}>Leé tus pasos y distancia diaria desde Salud.</Text>}
-      <TouchableOpacity style={[styles.button,activo && styles.syncButton]} disabled={ocupado} onPress={activo?()=>operar(actualizar):conectarResumen} accessibilityRole="button"><Text style={[styles.buttonText,activo && styles.syncText]}>{ocupado?'Procesando…':activo?'Sincronizar ahora':'Conectar Salud'}</Text></TouchableOpacity>
+      <Text style={styles.status}>{nombre} · {activo?t('health.connected'):t('health.notConnected')}</Text>
+      {!activo && <Text style={styles.copy}>{t('health.readData')}</Text>}
+      <TouchableOpacity style={[styles.button,activo && styles.syncButton]} disabled={ocupado} onPress={activo?()=>operar(actualizar):conectarResumen} accessibilityRole="button"><Text style={[styles.buttonText,activo && styles.syncText]}>{ocupado?t('health.processing'):activo?t('health.syncNow'):t('health.connect')}</Text></TouchableOpacity>
       {!!mensaje && <Text accessibilityLiveRegion="polite" style={styles.copy}>{mensaje}</Text>}
       <SaludAportesDesafios key={userId} userId={userId} conectado={activo} abiertoInicial={abrirAportes}/>
-      <TouchableOpacity accessibilityRole="button" accessibilityState={{expanded:info}} onPress={()=>setInfo(v=>!v)}><Text style={styles.link}>{info?'Cerrar opciones':'Opciones de conexión'}</Text></TouchableOpacity>
-      {info && <View style={{gap:8}}><Text style={styles.copy}>Se sincroniza al abrir la app, como máximo cada 3 horas. Korva solo lee Salud; no modifica sus datos.</Text>
-        {activo && <TouchableOpacity disabled={ocupado} onPress={desconectar} accessibilityRole="button"><Text style={styles.link}>Desconectar Salud</Text></TouchableOpacity>}
+      <TouchableOpacity accessibilityRole="button" accessibilityState={{expanded:info}} onPress={()=>setInfo(v=>!v)}><Text style={styles.link}>{info?t('health.closeOptions'):t('health.options')}</Text></TouchableOpacity>
+      {info && <View style={{gap:8}}><Text style={styles.copy}>{t('health.syncExplanation')}</Text>
+        {activo && <TouchableOpacity disabled={ocupado} onPress={desconectar} accessibilityRole="button"><Text style={styles.link}>{t('health.disconnectAction')}</Text></TouchableOpacity>}
       </View>}
     </View>}
   </View>;
