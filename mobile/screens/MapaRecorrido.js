@@ -3,6 +3,8 @@ import { View, Text, TouchableOpacity, Modal, StyleSheet, ScrollView, Animated, 
 import Svg, { Path, Circle, Rect, Text as SvgText, Defs, LinearGradient, Stop, Mask, Ellipse, Polygon, G } from 'react-native-svg';
 import MapaConGlobo from '../components/MapaConGlobo';
 import { escenaParaConfig } from '../services/mapa3d/escenas';
+import { localeForLanguage, useI18n } from '../i18n/I18nContext';
+import { localizedCheckpoint } from '../i18n/checkpointCopy';
 const { formatoKm } = require('../services/compartirCore');
 
 const SCREEN_WIDTH = Dimensions.get('window').width;
@@ -450,7 +452,7 @@ const EfectoCieloEstrellado = () => {
 const AnimatedCircle = Animated.createAnimatedComponent(Circle);
 
 // ─── SCROLL HINT ANIMADO ─────────────────────────────────────────
-function ScrollHintAnimado() {
+function ScrollHintAnimado({ t }) {
   const flechaIzq = useRef(new Animated.Value(0)).current;
   const flechaDer = useRef(new Animated.Value(0)).current;
   useEffect(() => {
@@ -467,38 +469,38 @@ function ScrollHintAnimado() {
   return (
     <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'center', paddingVertical: 8, gap: 8 }}>
       <Animated.Text style={{ color: '#EA580C', fontSize: 16, transform: [{ translateX: flechaIzq }] }}>👈</Animated.Text>
-      <Text style={{ color: '#94A3B8', fontSize: 11, fontStyle: 'italic' }}>Deslizá para explorar</Text>
+      <Text style={{ color: '#94A3B8', fontSize: 11, fontStyle: 'italic' }}>{t('map.swipeToExplore')}</Text>
       <Animated.Text style={{ color: '#EA580C', fontSize: 16, transform: [{ translateX: flechaDer }] }}>👉</Animated.Text>
     </View>
   );
 }
 
 // ─── HISTORIA INLINE ─────────────────────────────────────────────
-function HistoriaInline({ cp, factor, distanciaTotal, estaDesbloqueado, esInicio, esFin, onCerrar, compacto = false }) {
+function HistoriaInline({ cp, factor, distanciaTotal, estaDesbloqueado, esInicio, esFin, onCerrar, compacto = false, t }) {
   if (!cp) return null;
   if (compacto) {
     const kmPunto = ((cp.kmFisico || 0) * factor).toFixed(0);
-    const estado = !estaDesbloqueado ? 'POR DESCUBRIR' : esInicio ? 'PUNTO DE PARTIDA' : esFin ? 'DESTINO CONQUISTADO' : 'LUGAR CONQUISTADO';
+    const estado = !estaDesbloqueado ? t('map.discover').toUpperCase() : esInicio ? t('map.startPoint').toUpperCase() : esFin ? t('map.conqueredDestination').toUpperCase() : t('map.conqueredPlace').toUpperCase();
     return (
       <View style={styles.journeyHistoria}>
         <View style={styles.journeyHistoriaCabecera}>
           <View style={styles.historiaTituloWrap}>
             <Text style={styles.journeyHistoriaEstado}>{estado}</Text>
             <Text style={styles.journeyHistoriaNombre}>{cp.nombre}</Text>
-            <Text style={styles.journeyHistoriaKm}>KM {kmPunto} · RECORRIDO DE {distanciaTotal} KM</Text>
+            <Text style={styles.journeyHistoriaKm}>KM {kmPunto} · {t('map.distanceOfRoute').replace('{distance}', String(distanciaTotal))}</Text>
           </View>
-          <TouchableOpacity onPress={onCerrar} accessibilityRole="button" accessibilityLabel="Cerrar historia" style={styles.journeyHistoriaCerrar}>
+          <TouchableOpacity onPress={onCerrar} accessibilityRole="button" accessibilityLabel={t('map.closeStory')} style={styles.journeyHistoriaCerrar}>
             <Text style={styles.journeyHistoriaCerrarTexto}>✕</Text>
           </TouchableOpacity>
         </View>
         <View style={styles.journeyHistoriaSeparador} />
         {estaDesbloqueado ? (
           <>
-            {(esInicio || esFin) && <Text style={styles.journeyHistoriaIntroduccion}>{esInicio ? 'Tu recorrido empieza acá.' : 'Llegaste al final de esta aventura.'}</Text>}
+            {(esInicio || esFin) && <Text style={styles.journeyHistoriaIntroduccion}>{esInicio ? t('map.routeStartsHere') : t('map.finalAdventureReached')}</Text>}
             <Text style={styles.journeyHistoriaCuerpo}>{cp.desc}</Text>
             {!!cp.datoRaro && (
               <View style={styles.journeyHistoriaDetalle}>
-                <Text style={styles.journeyHistoriaDetalleTitulo}>UNA HISTORIA DEL LUGAR</Text>
+                <Text style={styles.journeyHistoriaDetalleTitulo}>{t('map.placeStory').toUpperCase()}</Text>
                 <Text style={styles.journeyHistoriaCuerpo}>{String(cp.datoRaro).replace(/^[^A-Za-zÀ-ÿ0-9]+/, '')}</Text>
               </View>
             )}
@@ -507,8 +509,8 @@ function HistoriaInline({ cp, factor, distanciaTotal, estaDesbloqueado, esInicio
           <>
             <Text style={styles.journeyHistoriaCuerpo}>{cp.pista}</Text>
             <View style={styles.journeyHistoriaDetalle}>
-              <Text style={styles.journeyHistoriaDetalleTitulo}>TU PRÓXIMA CONQUISTA</Text>
-              <Text style={styles.journeyHistoriaCuerpo}>La historia completa se revela al llegar al km {kmPunto}.</Text>
+            <Text style={styles.journeyHistoriaDetalleTitulo}>{t('map.nextConquest').toUpperCase()}</Text>
+            <Text style={styles.journeyHistoriaCuerpo}>{t('map.fullStoryAt').replace('{km}', kmPunto)}</Text>
             </View>
           </>
         )}
@@ -521,9 +523,9 @@ function HistoriaInline({ cp, factor, distanciaTotal, estaDesbloqueado, esInicio
         <Text style={styles.historiaEmoji}>{estaDesbloqueado ? cp.emoji : '🔒'}</Text>
         <View style={styles.historiaTituloWrap}>
           <Text style={styles.historiaNombre}>{cp.nombre}</Text>
-          <Text style={styles.historiaKm}>{((cp.kmFisico || 0) * factor).toFixed(0)} km de {distanciaTotal} km</Text>
+          <Text style={styles.historiaKm}>{((cp.kmFisico || 0) * factor).toFixed(0)} km {t('shareCard.of')} {distanciaTotal} km</Text>
         </View>
-        <TouchableOpacity onPress={onCerrar} style={styles.historiaCerrarBtn} accessibilityLabel="Cerrar historia" hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}>
+        <TouchableOpacity onPress={onCerrar} style={styles.historiaCerrarBtn} accessibilityLabel={t('map.closeStory')} hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}>
           <Text style={styles.historiaCerrarText}>✕</Text>
         </TouchableOpacity>
       </View>
@@ -532,7 +534,7 @@ function HistoriaInline({ cp, factor, distanciaTotal, estaDesbloqueado, esInicio
           {(esInicio || esFin) && (
             <View style={styles.mensajeEspecialBox}>
               <Text style={styles.mensajeEspecial}>
-                {esInicio ? '🚀 ¡Bienvenido al desafío! Cada paso te acerca a tu medalla.' : '🏅 ¡Conquista completada! Llegaste al final de este recorrido.'}
+                {esInicio ? `🚀 ${t('map.welcomeToChallenge')}` : `🏅 ${t('map.finalConquestComplete')}`}
               </Text>
             </View>
           )}
@@ -549,7 +551,7 @@ function HistoriaInline({ cp, factor, distanciaTotal, estaDesbloqueado, esInicio
             <Text style={styles.pistaTexto}>💭 {cp.pista}</Text>
           </View>
           <View style={styles.desbloqueoBox}>
-            <Text style={styles.desbloqueoTexto}>🔒 Llegá a {((cp.kmFisico || 0) * factor).toFixed(0)} km para descubrir la historia completa</Text>
+            <Text style={styles.desbloqueoTexto}>🔒 {t('map.unlockStoryAt').replace('{km}', ((cp.kmFisico || 0) * factor).toFixed(0))}</Text>
           </View>
         </>
       )}
@@ -617,6 +619,7 @@ function MapaSVG({ config, kmFisicos, pinPos, rutaBasePath, pathCompletado, puls
 }
 
 export default function MapaRecorrido({ kmCompletados, distanciaTotal, porcentaje, challengeId, challengeTitle, actividades = [], onScrollBegin, onScrollEnd, fullscreen = false, integrado = false, enTarjeta = false, accionDerecha = null, ocultarTitulo = false, alturaMapa = 455, onHistoriaAbierta, onInteraccionMapa, pantallaFija = false }) {
+  const { t, language } = useI18n();
   const [cpSeleccionado, setCpSeleccionado] = useState(null);
   const [modalMapaVisible, setModalMapaVisible] = useState(false);
   const [altoModal, setAltoModal] = useState(Dimensions.get('window').height - 140);
@@ -628,7 +631,12 @@ export default function MapaRecorrido({ kmCompletados, distanciaTotal, porcentaj
   const config = getConfig(challengeId, challengeTitle);
   // Desafío que el globo Korva marca como "estás acá" al alejarse del mapa.
   const destinoGlobo = useMemo(() => ({ id: challengeId, title: challengeTitle }), [challengeId, challengeTitle]);
-  const { titulo, distanciaFisica, clima, segmentos, checkpoints, decoraciones } = config;
+  const { titulo: tituloOriginal, distanciaFisica, clima, segmentos, checkpoints, decoraciones } = config;
+  const configKey = Object.keys(CONFIGS).find((k) => CONFIGS[k] === config) || 'default';
+  const titulo = language === 'en' ? t(`map.challengeTitle.${configKey}`) : tituloOriginal;
+  const checkpointsUI = checkpoints.map((cp) => localizedCheckpoint(cp, configKey, language));
+  const configUI = { ...config, checkpoints: checkpointsUI };
+  const formatKmMapNumber = (value) => Number(value || 0).toLocaleString(localeForLanguage(language), { maximumFractionDigits: 1 });
 
   const factor = (distanciaTotal || distanciaFisica) / distanciaFisica;
   const kmFisicos = Math.min(parseFloat(kmCompletados || 0) / factor, distanciaFisica);
@@ -706,8 +714,8 @@ export default function MapaRecorrido({ kmCompletados, distanciaTotal, porcentaj
     const kmActual = Math.max(0, Number(kmCompletados) || 0);
     const total = Math.max(1, Number(distanciaTotal) || distanciaFisica);
     const pct = Math.max(0, Math.min(100, (kmActual / total) * 100));
-    const ultimo = [...checkpoints].reverse().find(cp => cp.kmFisico * factor <= kmActual);
-    const proximo = checkpoints.find((cp) => (cp.kmFisico * factor) > kmActual);
+    const ultimo = [...checkpointsUI].reverse().find(cp => cp.kmFisico * factor <= kmActual);
+    const proximo = checkpointsUI.find((cp) => (cp.kmFisico * factor) > kmActual);
     const proximoKm = proximo ? proximo.kmFisico * factor : total;
     const faltan = Math.max(0, proximoKm - kmActual);
 
@@ -735,12 +743,12 @@ export default function MapaRecorrido({ kmCompletados, distanciaTotal, porcentaj
         <View>
           <TouchableOpacity onPress={() => setModalMapaVisible(true)} activeOpacity={0.75} style={styles.tarjetaProximo}>
             <Text style={styles.tarjetaProximoTexto} numberOfLines={1}>
-              {proximo ? `${proximo.emoji} Próximo: ${proximo.nombre} · faltan ${formatoKm(faltan)} km` : '🏁 Llegaste a la meta'}
+              {proximo ? `${proximo.emoji} ${t('map.nextShort')} ${proximo.nombre} · ${t('map.distanceLeft').replace('{distance}', formatKmMapNumber(faltan))}` : `🏁 ${t('map.goalReached')}`}
             </Text>
           </TouchableOpacity>
           <View style={styles.tarjetaPie}>
             <TouchableOpacity onPress={() => setModalMapaVisible(true)} hitSlop={10} accessibilityRole="button">
-              <Text style={styles.tarjetaVerMapa}>Ver mapa</Text>
+              <Text style={styles.tarjetaVerMapa}>{t('map.viewMap')}</Text>
             </TouchableOpacity>
             {accionDerecha}
           </View>
@@ -755,7 +763,7 @@ export default function MapaRecorrido({ kmCompletados, distanciaTotal, porcentaj
           {!integrado && (
             <View style={styles.previewAventuraTop}>
               <View style={{ flex: 1 }}>
-                <Text style={styles.previewEyebrow}>TU EXPEDICIÓN</Text>
+                <Text style={styles.previewEyebrow}>{t('map.yourExpedition')}</Text>
                 <Text style={styles.previewTituloGrande} numberOfLines={1}>{titulo.replace(/^🗺️\s*/, '')}</Text>
               </View>
               <View style={styles.previewPctPill}>
@@ -765,9 +773,9 @@ export default function MapaRecorrido({ kmCompletados, distanciaTotal, porcentaj
           )}
           {integrado ? (
             <View style={styles.previewNavCompacta}>
-              {!!ultimo && <Text style={styles.previewUbicacion} numberOfLines={1}>{proximo ? `Último punto · ${ultimo.nombre}` : `Llegaste a ${ultimo.nombre}`}</Text>}
+              {!!ultimo && <Text style={styles.previewUbicacion} numberOfLines={1}>{proximo ? `${t('map.lastPoint')} · ${ultimo.nombre}` : `${t('map.arrivedAtPrefix')} ${ultimo.nombre}`}</Text>}
               <View style={styles.previewNavFila}>
-                <Text style={styles.previewNavKm}>{kmActual.toFixed(1)} km</Text>
+                <Text style={styles.previewNavKm}>{formatKmMapNumber(kmActual)} km</Text>
                 <View style={styles.previewNavDireccion}>
                   <View style={styles.previewNavLineaBase} />
                   <Text style={styles.previewNavFlecha}>›</Text>
@@ -775,14 +783,14 @@ export default function MapaRecorrido({ kmCompletados, distanciaTotal, porcentaj
                 <View style={styles.previewNavDestino}>
                   <Text style={styles.previewNavEmoji}>{proximo ? proximo.emoji : '🏁'}</Text>
                   <View style={styles.previewNavDestinoTexto}>
-                    <Text style={styles.previewNavRumbo}>RUMBO A</Text>
-                    <Text style={styles.previewNavNombre} numberOfLines={1}>{proximo ? proximo.nombre : 'Meta'}</Text>
+                    <Text style={styles.previewNavRumbo}>{t('map.headingTo')}</Text>
+                    <Text style={styles.previewNavNombre} numberOfLines={1}>{proximo ? proximo.nombre : t('map.finish')}</Text>
                   </View>
                 </View>
               </View>
               <View style={styles.previewNavFooter}>
-                <Text style={styles.previewNavFalta}>{proximo ? `${faltan.toFixed(1)} km para llegar` : 'Ruta completada'}</Text>
-                <Text style={styles.previewNavExplorar}>Explorar ruta →</Text>
+                <Text style={styles.previewNavFalta}>{proximo ? t('map.distanceToArrive').replace('{distance}', formatKmMapNumber(faltan)) : t('map.routeComplete')}</Text>
+                <Text style={styles.previewNavExplorar}>{t('map.exploreRoute')} →</Text>
               </View>
             </View>
           ) : (
@@ -800,11 +808,11 @@ export default function MapaRecorrido({ kmCompletados, distanciaTotal, porcentaj
               </View>
               <View style={styles.previewNarrativa}>
                 <View style={{ flex: 1 }}>
-                  <Text style={styles.previewAhora}>{`ESTÁS EN EL KM ${kmActual.toFixed(1)}`}</Text>
-                  <Text style={styles.previewHacia} numberOfLines={1}>{proximo ? `Rumbo a ${proximo.nombre}` : '🏁 Meta alcanzada'}</Text>
-                  <Text style={styles.previewFalta}>{proximo ? `Te separan ${faltan.toFixed(1)} km del próximo punto` : `${total.toFixed(0)} km completados`}</Text>
+                  <Text style={styles.previewAhora}>{t('map.youAreAtKm').replace('{distance}', formatKmMapNumber(kmActual))}</Text>
+                  <Text style={styles.previewHacia} numberOfLines={1}>{proximo ? `${t('map.headingTo')} ${proximo.nombre}` : `🏁 ${t('map.goalReached')}`}</Text>
+                  <Text style={styles.previewFalta}>{proximo ? t('map.distanceToNext').replace('{distance}', formatKmMapNumber(faltan)) : t('map.kmCompleted').replace('{distance}', formatKmMapNumber(total))}</Text>
                 </View>
-                <Text style={styles.previewExplorarGrande}>Explorar{String.fromCharCode(10)}ruta →</Text>
+                <Text style={styles.previewExplorarGrande}>{t('map.exploreRoute').replace(' ', String.fromCharCode(10))} →</Text>
               </View>
             </>
           )}
@@ -858,7 +866,7 @@ export default function MapaRecorrido({ kmCompletados, distanciaTotal, porcentaj
             altura={alturaMapa}
             escena={mapa3D.escena}
             horneado={mapa3D.horneado}
-            checkpoints={checkpoints}
+            checkpoints={checkpointsUI}
             progreso={progreso3D}
             completado={completado3D}
             kmUsuario={Number(kmCompletados) || 0}
@@ -869,7 +877,7 @@ export default function MapaRecorrido({ kmCompletados, distanciaTotal, porcentaj
             onInteraccionMapa={onInteraccionMapa}
           />
           <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.selectorCheckpoints}>
-            {checkpoints.map((cp) => (
+            {checkpointsUI.map((cp) => (
               <TouchableOpacity key={cp.id} onPress={() => handleCheckpointPress(cp)} activeOpacity={0.75} accessibilityRole="button" accessibilityLabel={`Checkpoint ${cp.nombre}`}
                 style={[styles.selectorCheckpoint, cpSeleccionado?.id === cp.id && styles.selectorCheckpointActivo]}>
                 <Text numberOfLines={1} style={styles.selectorCheckpointNombre}>{cp.nombre}</Text>
@@ -884,15 +892,15 @@ export default function MapaRecorrido({ kmCompletados, distanciaTotal, porcentaj
           onScrollBeginDrag={() => onScrollBegin && onScrollBegin()}
           onScrollEndDrag={() => onScrollEnd && onScrollEnd()}
           onMomentumScrollEnd={() => onScrollEnd && onScrollEnd()}>
-          <MapaSVG config={config} kmFisicos={kmFisicos} pinPos={pinPos} rutaBasePath={rutaBasePath} pathCompletado={pathCompletado} pulseAnim={pulseAnim} onCheckpointPress={handleCheckpointPress} />
+          <MapaSVG config={configUI} kmFisicos={kmFisicos} pinPos={pinPos} rutaBasePath={rutaBasePath} pathCompletado={pathCompletado} pulseAnim={pulseAnim} onCheckpointPress={handleCheckpointPress} />
         </ScrollView>
         {!fullscreen && mostrarClima()}
       </View>
       )}
-      {!mapa3D && <ScrollHintAnimado />}
+      {!mapa3D && <ScrollHintAnimado t={t} />}
       {!mapa3D && (
         <ScrollView horizontal showsHorizontalScrollIndicator={false} style={styles.leyendaScroll}>
-          {checkpoints.map((cp) => {
+          {checkpointsUI.map((cp) => {
             const bloqueado = !desbloqueado(cp);
             const seleccionado = cpSeleccionado?.id === cp.id;
             return (
@@ -911,17 +919,17 @@ export default function MapaRecorrido({ kmCompletados, distanciaTotal, porcentaj
         pantallaFija && mapa3D ? (
           <View style={styles.historiaFlotante}>
             <ScrollView showsVerticalScrollIndicator={false} contentContainerStyle={{ padding: 12 }}>
-              <HistoriaInline cp={cpSeleccionado} factor={factor} distanciaTotal={distanciaTotal} estaDesbloqueado={estaDesbloqueado} esInicio={esInicio} esFin={esFin} onCerrar={() => setCpSeleccionado(null)} compacto />
+              <HistoriaInline cp={localizedCheckpoint(cpSeleccionado, configKey, language)} factor={factor} distanciaTotal={distanciaTotal} estaDesbloqueado={estaDesbloqueado} esInicio={esInicio} esFin={esFin} onCerrar={() => setCpSeleccionado(null)} compacto t={t} />
             </ScrollView>
           </View>
         ) : (
           <View ref={historiaRef} collapsable={false}>
-            <HistoriaInline cp={cpSeleccionado} factor={factor} distanciaTotal={distanciaTotal} estaDesbloqueado={estaDesbloqueado} esInicio={esInicio} esFin={esFin} onCerrar={() => setCpSeleccionado(null)} compacto={!!mapa3D} />
+            <HistoriaInline cp={localizedCheckpoint(cpSeleccionado, configKey, language)} factor={factor} distanciaTotal={distanciaTotal} estaDesbloqueado={estaDesbloqueado} esInicio={esInicio} esFin={esFin} onCerrar={() => setCpSeleccionado(null)} compacto={!!mapa3D} t={t} />
           </View>
         )
       ) : !mapa3D ? (
         <View style={styles.historiaPlaceholder}>
-          <Text style={styles.historiaPlaceholderText}>Tocá un punto del mapa o un checkpoint para leer su historia</Text>
+          <Text style={styles.historiaPlaceholderText}>{t('map.readCheckpointStory')}</Text>
         </View>
       ) : null}
     </View>

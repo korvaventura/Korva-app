@@ -9,6 +9,7 @@ import { distanciaDeInscripcion } from '../utils/versionDesafio';
 import KorvaGlobe3D from '../components/KorvaGlobe3D';
 import { useTourTarget } from '../components/tour/Tour';
 import { conUbicacion, destinosPrueba } from '../services/korvaMundiCore';
+import { localeForLanguage, useI18n } from '../i18n/I18nContext';
 
 const BACKEND_URL = 'https://korva-app-production.up.railway.app';
 const COMPLETADOS = new Set(['completed', 'shipped', 'cargado']);
@@ -16,26 +17,27 @@ const clamp = (value, min, max) => Math.min(max, Math.max(min, value));
 
 const DEG = Math.PI / 180;
 const DESTINO_EDITORIAL = [
-  { match: 'san andr', lugar: 'San Andrés · Colombia', copy: 'Caribe, arrecifes y cultura raizal en una isla rodeada por el famoso mar de siete colores. Una conquista inspirada en uno de los destinos más emblemáticos del Caribe colombiano.' },
-  { match: 'dubrov', lugar: 'Dubrovnik · Croacia', copy: 'Murallas medievales, piedra caliza y el Adriático como horizonte. Una conquista inspirada en una de las ciudades fortificadas más extraordinarias del Mediterráneo.' },
-  { match: 'fuji', lugar: 'Monte Fuji · Japón', copy: 'Un recorrido inspirado en el símbolo natural de Japón: caminos, lagos y paisajes que rodean la silueta inconfundible del Fuji.' },
-  { match: 'fin del mundo', lugar: 'Tierra del Fuego · Argentina', copy: 'Bosques, montañas y el extremo austral del continente. Una conquista inspirada en los paisajes que llevan hasta el Fin del Mundo.' },
+  { id: 'sanAndres', match: 'san andr' },
+  { id: 'dubrovnik', match: 'dubrov' },
+  { id: 'fuji', match: 'fuji' },
+  { id: 'finDelMundo', match: 'fin del mundo' },
 ];
 const normalizar = (value = '') => value.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
 const editorialDe = (destino) => DESTINO_EDITORIAL.find((item) => normalizar(destino?.title).includes(item.match));
-const formatKm = (value) => {
+const formatKm = (value, language = 'es') => {
   const n = Number(value || 0);
-  return `${n.toFixed(Number.isInteger(n) ? 0 : 1)} km`;
+  return `${n.toLocaleString(localeForLanguage(language), { maximumFractionDigits: 1 })} km`;
 };
-const formatFecha = (value) => {
+const formatFecha = (value, language = 'es') => {
   if (!value) return null;
   const date = new Date(value);
   if (Number.isNaN(date.getTime())) return null;
-  return new Intl.DateTimeFormat('es', { day: 'numeric', month: 'short', year: 'numeric' }).format(date);
+  return new Intl.DateTimeFormat(localeForLanguage(language), { day: 'numeric', month: 'short', year: 'numeric' }).format(date);
 };
 
 
 export default function KorvaMundiScreen({ navigation, esAdmin = false }) {
+  const { t, language } = useI18n();
   const { estado: rutaLibre } = useRutaLibre();
   const [catalogo, setCatalogo] = useState([]);
   const refTourMundi = useTourTarget('mundi');
@@ -187,32 +189,45 @@ export default function KorvaMundiScreen({ navigation, esAdmin = false }) {
   };
 
   const estadoTexto = (d) => {
-    if (d.gratuita && d.pausado) return 'Ruta gratuita · pausada';
-    if (d.estado === 'conquistado') return 'Conquistado';
-    if (d.estado === 'en_curso') return `${Math.round(d.porcentaje)}% conquistado`;
-    if (d.estado === 'adquirido') return 'Listo para comenzar';
-    return 'Aventura por conquistar';
+    if (d.gratuita && d.pausado) return t('mundi.freePaused');
+    if (d.estado === 'conquistado') return t('mundi.conquered');
+    if (d.estado === 'en_curso') return t('mundi.percentConquered').replace('{percent}', String(Math.round(d.porcentaje)));
+    if (d.estado === 'adquirido') return t('mundi.readyToStart');
+    return t('mundi.toConquer');
+  };
+  const tituloDestino = (destino) => {
+    if (language !== 'en') return destino.title;
+    const key = ({
+      'ae54af78-dc6f-4cf5-af31-2c077ba58048': 'default',
+      '85a362a5-eee7-456d-9027-358d44446004': 'san_andres',
+      '64442b1d-12b8-4a58-a951-50ea10cb2131': 'dubrovnik',
+      '881936a8-2282-4b7d-a94d-24a7c796d789': 'monte_fuji',
+      'e6424df6-3949-4503-8af0-69408b4b34a2': 'camino_santiago',
+      '54865c93-6b1b-4d2b-8324-71d705133998': 'via_appia',
+      [ISLANDIA_MUNDI.id]: 'islandia',
+    })[destino.id];
+    return key ? t(`map.challengeTitle.${key}`) : destino.title;
   };
 
   return (
     <ScrollView style={styles.screen} contentContainerStyle={styles.container} scrollEnabled={!arrastrando}>
       <View style={styles.topbar}>
-        <TouchableOpacity style={styles.back} onPress={() => navigation.goBack()} accessibilityLabel="Volver">
+        <TouchableOpacity style={styles.back} onPress={() => navigation.goBack()} accessibilityLabel={t('mundi.back')}>
           <Ionicons name="chevron-back" size={22} color={colors.text} />
         </TouchableOpacity>
         <Text style={styles.brand}>KORVAMUNDI</Text>
         <View style={styles.back} />
       </View>
 
-      <Text style={styles.title}>Tu mundo por conquistar</Text>
-      <Text style={styles.subtitle}>{resumen.conquistados} conquistados · {resumen.enCurso} en curso · {resumen.porConquistar} por descubrir</Text>
+      <Text style={styles.title}>{t('mundi.title')}</Text>
+      <Text style={styles.subtitle}>{t('mundi.summary').replace('{conquered}', String(resumen.conquistados)).replace('{active}', String(resumen.enCurso)).replace('{discover}', String(resumen.porConquistar))}</Text>
 
       {cargando ? (
         <View style={styles.loading}><ActivityIndicator size="large" color={colors.brandOrange} /></View>
       ) : error ? (
         <View style={styles.errorCard}>
-          <Text style={styles.errorTitle}>No pudimos cargar tu mundo.</Text>
-          <TouchableOpacity onPress={cargar}><Text style={styles.retry}>Reintentar</Text></TouchableOpacity>
+          <Text style={styles.errorTitle}>{t('mundi.loadError')}</Text>
+          <TouchableOpacity onPress={cargar}><Text style={styles.retry}>{t('mundi.retry')}</Text></TouchableOpacity>
         </View>
       ) : (
         <>
@@ -233,67 +248,70 @@ export default function KorvaMundiScreen({ navigation, esAdmin = false }) {
           </View>
 
           <View style={styles.legend}>
-            <LegendDot color={colors.brandOrange} label="Conquistado" />
-            <LegendDot color="#58A6E7" label="En curso" />
-            <LegendDot color="#5E7F9C" label="Por descubrir" />
+            <LegendDot color={colors.brandOrange} label={t('mundi.conquered')} />
+            <LegendDot color="#58A6E7" label={t('mundi.inProgress')} />
+            <LegendDot color="#5E7F9C" label={t('mundi.discover')} />
           </View>
 
           {destinos.length === 0 && (
-            <Text style={styles.noDestinos}>Los destinos aparecerán cuando el catálogo tenga su ubicación geográfica.</Text>
+            <Text style={styles.noDestinos}>{t('mundi.noDestinations')}</Text>
           )}
 
-          {!seleccionado && <View style={styles.invite}><Text style={styles.inviteText}>Giralo y tocá un destino.</Text></View>}
+          {!seleccionado && <View style={styles.invite}><Text style={styles.inviteText}>{t('mundi.rotateHint')}</Text></View>}
 
           <Modal visible={!!seleccionado} transparent animationType="slide" onRequestClose={() => setSeleccionado(null)}>
             <View style={styles.sheetLayer} pointerEvents="box-none">
               <TouchableOpacity style={styles.sheetDismissArea} activeOpacity={1} onPress={() => setSeleccionado(null)} />
               {seleccionado && (() => {
                 const editorial = editorialDe(seleccionado);
-                const fecha = formatFecha(seleccionado.completed_at);
+                const fecha = formatFecha(seleccionado.completed_at, language);
                 const conquistado = seleccionado.estado === 'conquistado';
                 const enCurso = seleccionado.estado === 'en_curso';
+                const title = tituloDestino(seleccionado);
+                const lugar = editorial ? t(`mundi.place.${editorial.id}`) : seleccionado.lugar;
+                const copy = editorial ? t(`mundi.copy.${editorial.id}`) : seleccionado.historia || seleccionado.description;
                 return (
                 <View style={styles.destinationCard}>
                   <View style={styles.sheetHandle} />
                   <View style={styles.destinationTop}>
                     <View style={{ flex: 1 }}>
                       <Text style={styles.destinationState}>{estadoTexto(seleccionado).toUpperCase()}</Text>
-                      <Text style={styles.destinationTitle}>{seleccionado.title}</Text>
-                      {!!(editorial?.lugar || seleccionado.lugar) && <Text style={styles.destinationPlace}>{editorial?.lugar || seleccionado.lugar}</Text>}
+                      <Text style={styles.destinationTitle}>{title}</Text>
+                      {!!lugar && <Text style={styles.destinationPlace}>{lugar}</Text>}
                     </View>
                     <TouchableOpacity style={styles.closeSheet} onPress={() => setSeleccionado(null)} accessibilityLabel="Cerrar">
                       <Ionicons name="close" size={20} color={colors.textSoft} />
                     </TouchableOpacity>
                   </View>
                   <View style={styles.statsRow}>
-                    <View style={styles.stat}><Text style={styles.statValue}>{formatKm(seleccionado.objetivo)}</Text><Text style={styles.statLabel}>OBJETIVO</Text></View>
+                    <View style={styles.stat}><Text style={styles.statValue}>{formatKm(seleccionado.objetivo, language)}</Text><Text style={styles.statLabel}>{t('mundi.objective').toUpperCase()}</Text></View>
                     <View style={styles.statDivider} />
-                    <View style={styles.stat}><Text style={styles.statValue}>{Math.round(seleccionado.porcentaje || 0)}%</Text><Text style={styles.statLabel}>PROGRESO</Text></View>
+                    <View style={styles.stat}><Text style={styles.statValue}>{Math.round(seleccionado.porcentaje || 0)}%</Text><Text style={styles.statLabel}>{t('mundi.progress').toUpperCase()}</Text></View>
                     <View style={styles.statDivider} />
-                    <View style={styles.stat}><Text style={styles.statValue}>{formatKm(seleccionado.km)}</Text><Text style={styles.statLabel}>REGISTRADOS</Text></View>
+                    <View style={styles.stat}><Text style={styles.statValue}>{formatKm(seleccionado.km, language)}</Text><Text style={styles.statLabel}>{t('mundi.logged').toUpperCase()}</Text></View>
                   </View>
                   <View style={styles.progressTrack}><View style={[styles.progressFill, { width: `${seleccionado.porcentaje}%` }]} /></View>
                   <View style={styles.progressMeta}>
-                    <Text style={styles.progressText}>{conquistado ? 'Objetivo alcanzado' : `${formatKm(Math.min(seleccionado.km, seleccionado.objetivo))} de ${formatKm(seleccionado.objetivo)}`}</Text>
-                    <Text style={styles.progressText}>{conquistado ? (fecha ? `Conquistado · ${fecha}` : 'Desafío completado') : `${formatKm(Math.max(0, seleccionado.objetivo - seleccionado.km))} restantes`}</Text>
+                    <Text style={styles.progressText}>{conquistado ? t('mundi.objectiveReached') : `${formatKm(Math.min(seleccionado.km, seleccionado.objetivo), language)} ${t('shareCard.of')} ${formatKm(seleccionado.objetivo, language)}`}</Text>
+                    <Text style={styles.progressText}>{conquistado ? (fecha ? `${t('mundi.conquered')} · ${fecha}` : t('mundi.challengeComplete')) : t('mundi.remaining').replace('{distance}', formatKm(Math.max(0, seleccionado.objetivo - seleccionado.km), language))}</Text>
                   </View>
-                  <Text style={styles.destinationCopy} numberOfLines={4}>{editorial?.copy || seleccionado.historia || seleccionado.description}</Text>
+                  <Text style={styles.destinationCopy} numberOfLines={4}>{copy}</Text>
                   {seleccionado.pruebaInterna ? (
                     <TouchableOpacity style={styles.cta} onPress={() => { const pantalla = seleccionado.pantallaPrueba; setSeleccionado(null); navigation.navigate(pantalla); }}>
-                      <Text style={styles.ctaText}>Ver ficha y mapa · prueba interna</Text><Ionicons name="arrow-forward" size={16} color={colors.text} />
+                      <Text style={styles.ctaText}>{t('mundi.internalPreview')}</Text><Ionicons name="arrow-forward" size={16} color={colors.text} />
                     </TouchableOpacity>
                   ) : seleccionado.gratuita ? (
                     <TouchableOpacity style={styles.cta} onPress={() => { setSeleccionado(null); navigation.navigate('RutaLibre'); }}>
-                      <Text style={styles.ctaText}>{seleccionado.estado === 'por_conquistar' ? 'Explorar ruta gratuita' : 'Ver mi viaje'}</Text><Ionicons name="arrow-forward" size={16} color={colors.text} />
+                      <Text style={styles.ctaText}>{seleccionado.estado === 'por_conquistar' ? t('mundi.exploreFreeRoute') : t('map.viewMyJourney')}</Text><Ionicons name="arrow-forward" size={16} color={colors.text} />
                     </TouchableOpacity>
                   ) : seleccionado.estado === 'por_conquistar' ? (
                     <TouchableOpacity style={styles.cta} onPress={() => { setSeleccionado(null); navigation.navigate('HomeTabs', { screen: 'Catalogo' }); }}>
-                      <Text style={styles.ctaText}>Descubrir desafío</Text><Ionicons name="arrow-forward" size={16} color={colors.text} />
+                      <Text style={styles.ctaText}>{t('map.discoverChallenge')}</Text><Ionicons name="arrow-forward" size={16} color={colors.text} />
                     </TouchableOpacity>
                   ) : (
                     <View style={styles.conquestFooter}>
                       <Ionicons name={conquistado ? "flag" : "navigate"} size={16} color={conquistado ? colors.brandOrangeSoft : '#58A6E7'} />
-                      <Text style={styles.conquestFooterText}>{conquistado ? 'Esta conquista ya forma parte de tu mundo.' : enCurso ? 'Tu próxima conquista está en marcha.' : 'Este desafío ya es parte de tu aventura.'}</Text>
+                      <Text style={styles.conquestFooterText}>{conquistado ? t('mundi.conquestInWorld') : enCurso ? t('mundi.nextConquestInProgress') : t('mundi.challengeInAdventure')}</Text>
                     </View>
                   )}
                 </View>

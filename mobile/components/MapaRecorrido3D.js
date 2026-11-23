@@ -8,6 +8,8 @@ import { controlMonumento } from './mapa3d/camaraMonumento';
 import { mostrarMonumentos } from '../services/mapa3d/visibilidadMonumentosCore';
 import { configurarRutaContinua } from './mapa3d/rutaContinua';
 import { colors } from '../theme/korvaTheme';
+import { useI18n } from '../i18n/I18nContext';
+import { localizedCheckpoint } from '../i18n/checkpointCopy';
 import { kmDeProgreso } from '../services/mapa3d/terrenoCore';
 import { muestraGesto, avanzarGesto, seleccionarPin } from '../services/mapa3d/gestosCore';
 import { avanzarTope, avanzarBloqueoPan, bordeDeRuta, fueraDeBorde } from '../services/globoKorvaCore';
@@ -262,6 +264,8 @@ export default function MapaRecorrido3D({
   // Modo aventura del GPS: la cámara sigue al marcador desde atrás.
   seguirMarcador = false,
 }) {
+  const { t, language } = useI18n();
+  const checkpointsUI = useMemo(() => checkpoints.map((cp) => localizedCheckpoint(cp, escena.id, language)), [checkpoints, escena.id, language]);
   const [detalleActivo, setDetalleActivo] = useState(false);
   const [llegadaFinal, setLlegadaFinal] = useState(false);
   const [listo, setListo] = useState(cacheEscenas.has(escena.id));
@@ -509,11 +513,11 @@ export default function MapaRecorrido3D({
     r3fRef.current?.invalidate();
   }, [kmProgreso, reproduciendo]);
   const journey = useMemo(() => estadoJourney({
-    checkpoints,
+    checkpoints: checkpointsUI,
     kmProgreso,
     distanciaKm: escena.distanciaKm,
     completado: completadoEnJourney,
-  }), [checkpoints, kmProgreso, escena.distanciaKm, completadoEnJourney]);
+  }), [checkpointsUI, kmProgreso, escena.distanciaKm, completadoEnJourney]);
 
   // Cámara de un ancla (monumento futuro o hito) en su km, con la dirección de
   // marcha para el desplazamiento lateral. No depende de que haya modelo.
@@ -684,7 +688,7 @@ export default function MapaRecorrido3D({
     // Tiempo de lectura y cámara amortiguada en curvas cerradas.
     setLlegadaFinal(false);
     setDetalleActivo(false);
-    const planHitos = replayPorHitos ? crearReplayHitos(checkpoints, metaKm, duracionReplay(metaKm, escena.id)) : null;
+    const planHitos = replayPorHitos ? crearReplayHitos(checkpointsUI, metaKm, duracionReplay(metaKm, escena.id)) : null;
     const duracion = planHitos ? planHitos.duracionMs : duracionReplay(metaKm, escena.id);
     let anterior = Date.now(); let transcurrido = 0; let ultimaFicha = -Infinity;
     liberarGesto();
@@ -850,6 +854,9 @@ export default function MapaRecorrido3D({
 
   const totalTxt = Number(kmTotalUsuario) || escena.distanciaKm;
   const kmTxt = kmPlayback == null ? Math.min(Number(kmUsuario) || 0, totalTxt) : (kmPlayback / escena.distanciaKm) * totalTxt;
+  const formatoKmMapa = (n) => Number(n).toLocaleString(language === 'en' ? 'en-US' : 'es-AR', { maximumFractionDigits: 1 });
+  const eyebrowMapa = language === 'en' ? t(`map.sceneEyebrow.${escena.id}`) : escena.presentacion?.eyebrow;
+  const tituloMapa = language === 'en' ? t(`map.sceneTitle.${escena.id}`) : escena.presentacion?.titulo;
   const inspeccion = llegadaFinal || (detalleActivo && !!escena.territorio && focoMonumento && !focoMonumento.general && !reproduciendo);
 
   const actividadesJourney = useMemo(() => {
@@ -894,10 +901,10 @@ export default function MapaRecorrido3D({
       )}
 
 
-      {!mundo && <Text style={styles.cargando}>Modelando el relieve…</Text>}
+      {!mundo && <Text style={styles.cargando}>{t('map.loadingTerrain')}</Text>}
       {mundo?.modeloMeshy && estadoModelo !== 'listo' && (
         <Text pointerEvents="none" style={styles.estadoModelo}>
-          {estadoModelo === 'error' ? 'No se cargaron las texturas. Volvé a abrir el mapa.' : 'Cargando detalles…'}
+          {estadoModelo === 'error' ? t('map.textureLoadError') : t('map.loadingDetails')}
         </Text>
       )}
 
@@ -942,7 +949,7 @@ export default function MapaRecorrido3D({
                 {caja && !overlay.zonasHud.some((zona) => seSuperponen(caja, zona)) && (!reproduciendo || (caja.x >= 4 && caja.x + caja.w <= (tam?.w || 0) - 4)) && (
                   <TouchableOpacity activeOpacity={0.75} onPress={presionar} style={[styles.etiqueta, { left: caja.x, top: caja.y, width: caja.w, height: caja.h }, caja.lado === 'izquierda' && styles.etiquetaIzq, (caja.lado === 'arriba' || caja.lado === 'abajo') && styles.etiquetaCentro]}>
                     <Text allowFontScaling={false} numberOfLines={2} style={[styles.etiquetaNombre, !desbloqueado && styles.etiquetaBloqueada, sel && styles.etiquetaSel]}>{cp.nombre?.toUpperCase()}</Text>
-                    <Text allowFontScaling={false} numberOfLines={1} style={styles.etiquetaKm}>{desbloqueado ? `${textoKm(km)} km` : estadoJourney === 'proximo' ? `PRÓXIMO · ${textoKm(km)} km` : `🔒 ${textoKm(km)} km`}</Text>
+                    <Text allowFontScaling={false} numberOfLines={1} style={styles.etiquetaKm}>{desbloqueado ? `${formatoKmMapa(km)} km` : estadoJourney === 'proximo' ? `${t('map.nextShort').toUpperCase()} · ${formatoKmMapa(km)} km` : `🔒 ${formatoKmMapa(km)} km`}</Text>
                   </TouchableOpacity>
                 )}
               </View>
@@ -956,7 +963,7 @@ export default function MapaRecorrido3D({
 
       {reproduciendo && actividadesVisibles.length > 0 && (
         <View pointerEvents="none" style={[styles.actividadesJourney, !!escena.capitulos?.length && { top: 166 }]}>
-          <Text style={styles.actividadesEyebrow}>ACTIVIDADES</Text>
+          <Text style={styles.actividadesEyebrow}>{t('map.activities').toUpperCase()}</Text>
           {actividadesVisibles.map((act, i) => {
             const actual = i === actividadesVisibles.length - 1;
             return (
@@ -972,28 +979,28 @@ export default function MapaRecorrido3D({
       )}
 
       <View pointerEvents="none" style={styles.hud}>
-        <Text numberOfLines={1} style={[styles.hudEyebrow, { maxWidth: Math.max(100, (tam?.w || 320) - 150) }]}>{escena.presentacion?.eyebrow || 'KORVA JOURNEY'}</Text>
-        <Text numberOfLines={1} style={styles.hudTitulo}>{inspeccion ? tituloAncla(llegadaFinal ? anclaLlegada(escena.territorio) : buscarAncla(escena.territorio, focoMonumento), checkpoints) : (reproduciendo && replayPorHitos ? (rotulos.actual?.nombre || escena.presentacion?.titulo) : (escena.presentacion?.titulo || 'Tu recorrido'))}</Text>
-        {!!escena.capitulos?.length && <Text numberOfLines={1} style={styles.hudCapitulo}>{inspeccion ? 'Vista de detalle · General para volver al mapa' : (reproduciendo && replayPorHitos ? (rotulos.siguiente ? `Próximo: ${rotulos.siguiente.nombre} · ${textoKm(rotulos.siguiente.kmJourney)} km` : `Llegada · ${textoKm(escena.distanciaKm)} km`) : (escena.capitulos.find(c => kmProgreso <= c.hastaKm)?.nombre || 'Ruta completada'))}</Text>}
+        <Text numberOfLines={1} style={[styles.hudEyebrow, { maxWidth: Math.max(100, (tam?.w || 320) - 150) }]}>{eyebrowMapa || 'KORVA JOURNEY'}</Text>
+        <Text numberOfLines={1} style={styles.hudTitulo}>{inspeccion ? tituloAncla(llegadaFinal ? anclaLlegada(escena.territorio) : buscarAncla(escena.territorio, focoMonumento), checkpointsUI) : (reproduciendo && replayPorHitos ? (rotulos.actual?.nombre || tituloMapa) : (tituloMapa || t('map.yourJourney')))}</Text>
+        {!!escena.capitulos?.length && <Text numberOfLines={1} style={styles.hudCapitulo}>{inspeccion ? t('map.detailViewHint') : (reproduciendo && replayPorHitos ? (rotulos.siguiente ? `${t('map.nextShort')} ${rotulos.siguiente.nombre} · ${formatoKmMapa(rotulos.siguiente.kmJourney)} km` : `${t('map.arrival')} · ${formatoKmMapa(escena.distanciaKm)} km`) : (escena.capitulos.find(c => kmProgreso <= c.hastaKm)?.nombre || t('map.routeComplete')))}</Text>}
       </View>
       <View pointerEvents="none" style={[styles.chip, completado && styles.chipCompleto]}>
         <Text style={[styles.chipTxt, completado && styles.chipTxtCompleto]}>
-          {completadoEnJourney ? '✓ CONQUISTADO' : `${kmTxt.toFixed(kmTxt < 10 ? 1 : 0)} / ${textoKm(totalTxt)} km`}
+          {completadoEnJourney ? `✓ ${t('map.conquered').toUpperCase()}` : `${formatoKmMapa(kmTxt)} / ${formatoKmMapa(totalTxt)} km`}
         </Text>
       </View>
       {escena.mostrarRelacionRecorrido && mundo && (
         <View pointerEvents="none" style={styles.relacionRecorrido}>
-          <Text style={styles.relacionTitulo}>CIRCUITO VIRTUAL</Text>
-          <Text style={styles.relacionDetalle}>{String(escena.distanciaKm).replace('.', ',')} km de desafío</Text>
-          <Text style={styles.relacionDetalle}>{mundo.datos.largoKm.toFixed(1).replace('.', ',')} km de trazado</Text>
+          <Text style={styles.relacionTitulo}>{t('map.virtualRoute').toUpperCase()}</Text>
+          <Text style={styles.relacionDetalle}>{formatoKmMapa(escena.distanciaKm)} km {t('map.challengeDistance')}</Text>
+          <Text style={styles.relacionDetalle}>{formatoKmMapa(mundo.datos.largoKm)} km {t('map.routeTrace')}</Text>
         </View>
       )}
       {cierreVisible && (
         <Animated.View pointerEvents="none" style={[styles.cierreLogro, { opacity: cierreOpacity }]}>
-          <Text style={styles.cierreEyebrow}>{escena.territorio?.textoCierre || 'RECORRIDO COMPLETADO'}</Text>
-          <Text style={styles.cierreKm}>{textoKm(totalTxt)} KM</Text>
+          <Text style={styles.cierreEyebrow}>{language === 'en' ? t('map.routeCompleted') : (escena.territorio?.textoCierre || 'RECORRIDO COMPLETADO')}</Text>
+          <Text style={styles.cierreKm}>{formatoKmMapa(totalTxt)} KM</Text>
           <View style={styles.cierreLinea} />
-          <Text style={styles.cierreTitulo}>{escena.presentacion?.titulo || 'Tu conquista'}</Text>
+          <Text style={styles.cierreTitulo}>{tituloMapa || t('map.yourConquest')}</Text>
         </Animated.View>
       )}
       <TouchableOpacity
@@ -1002,30 +1009,30 @@ export default function MapaRecorrido3D({
         style={[styles.playJourney, !!escena.capitulos?.length && { top: 90 }, reproduciendo && styles.playJourneyActivo]}
       >
         <Text style={styles.playJourneyTxt}>
-          {reproduciendo ? 'Ⅱ DETENER' : completado ? '▶ REVIVIR CONQUISTA' : '▶ VER MI VIAJE'}
+          {reproduciendo ? `Ⅱ ${t('map.stop').toUpperCase()}` : completado ? `▶ ${t('map.reliveConquest').toUpperCase()}` : `▶ ${t('map.viewMyJourney').toUpperCase()}`}
         </Text>
       </TouchableOpacity>
       {!completado && overlay?.actual && (
         <TouchableOpacity activeOpacity={0.82} onPress={enfocarPosicion} style={[styles.estoyAca, !!escena.capitulos?.length && { top: 124 }]}>
-          <Text style={styles.estoyAcaTxt}>◎ ESTÁS ACÁ · {journey.kmActual.toFixed(journey.kmActual < 10 ? 1 : 0)} KM</Text>
+          <Text style={styles.estoyAcaTxt}>◎ {t('map.youAreHere').toUpperCase()} · {formatoKmMapa(journey.kmActual)} KM</Text>
         </TouchableOpacity>
       )}
-      <TouchableOpacity activeOpacity={0.82} onPress={recenter} accessibilityRole="button" accessibilityLabel="Recentrar mapa" style={styles.recentrar}>
+      <TouchableOpacity activeOpacity={0.82} onPress={recenter} accessibilityRole="button" accessibilityLabel={t('map.recenter')} style={styles.recentrar}>
         <Text style={styles.recentrarTxt}>⌖</Text>
       </TouchableOpacity>
       {!!onAlejarAlGlobo && (
-        <TouchableOpacity activeOpacity={0.82} onPress={() => { liberarGesto(); onAlejarAlGlobo(); }} accessibilityRole="button" accessibilityLabel="Ver globo Korva" style={[styles.recentrar, styles.globoBoton]}>
+        <TouchableOpacity activeOpacity={0.82} onPress={() => { liberarGesto(); onAlejarAlGlobo(); }} accessibilityRole="button" accessibilityLabel={t('map.viewKorvaGlobe')} style={[styles.recentrar, styles.globoBoton]}>
           <Text style={styles.recentrarTxt}>🌍</Text>
         </TouchableOpacity>
       )}
       {!completado && journey.siguiente && (
         <View pointerEvents="none" style={styles.proximoHud}>
-          <Text style={styles.proximoEyebrow}>PRÓXIMO DESTINO</Text>
+          <Text style={styles.proximoEyebrow}>{t('map.nextDestination').toUpperCase()}</Text>
           <Text numberOfLines={1} style={styles.proximoNombre}>{journey.siguiente.nombre}</Text>
-          <Text style={styles.proximoKm}>a {journey.kmHastaSiguiente.toFixed(journey.kmHastaSiguiente < 10 ? 1 : 0)} km</Text>
+          <Text style={styles.proximoKm}>{t('map.distanceLeft').replace('{distance}', formatoKmMapa(journey.kmHastaSiguiente))}</Text>
         </View>
       )}
-      <Text pointerEvents="none" style={styles.pista}>1 dedo gira e inclina · 2 dedos zoom y mover</Text>
+      <Text pointerEvents="none" style={styles.pista}>{t('map.gestureHint')}</Text>
       <View pointerEvents="none" style={styles.borde} />
     </View>
   );

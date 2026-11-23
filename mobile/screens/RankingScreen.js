@@ -404,7 +404,7 @@ export default function RankingScreen({ navigation, route }) {
                     style={{ marginRight: 6 }}
                   />
                   <Text style={[styles.selectorText, mod === m.version && styles.selectorTextActivo]}>
-                    {m.distancia_km}km · {m.label}
+                    {m.distancia_km}km · {t(m.version === 'extendida' ? 'community.extended' : 'community.standard')}
                   </Text>
                 </TouchableOpacity>
               ))}

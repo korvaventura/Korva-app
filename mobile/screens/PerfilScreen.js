@@ -26,6 +26,34 @@ import LanguageSelector from '../components/LanguageSelector';
 import { localeForLanguage } from '../i18n/I18nContext';
 
 const BACKEND_URL = 'https://korva-app-production.up.railway.app';
+
+const nivelesEn = {
+  'Leyenda Viviente': 'Living Legend',
+  'Elite Korva': 'Korva Elite',
+  Expedicionista: 'Expeditioner',
+  'Explorador sin límites': 'Limitless Explorer',
+  'Competidor nato': 'Natural Competitor',
+  'Forjado en fuego': 'Forged in Fire',
+  Atleta: 'Athlete',
+  Activado: 'Activated',
+  Rookie: 'Rookie',
+};
+const logrosEn = {
+  primeros_10km: 'First 10 km', km_10: 'First 10 km', km_25: '25 km', km_50: '50 km', km_100: '100 km', km_200: '200 km', km_500: '500 km', km_1000: '1,000 km', km_2500: '2,500 km', km_5000: '5,000 km', km_10000: '10,000 km',
+  racha_3: '3 days in a row', racha_7: 'One week', racha_14: 'Two weeks', racha_21: 'Three weeks', racha_30: 'One month', racha_60: 'Two months', racha_90: 'Three months', racha_180: 'Six months', racha_365: 'One full year',
+  act_1: 'First activity', act_5: '5 activities', act_10: '10 activities', act_25: '25 activities', act_50: '50 activities', act_100: '100 activities', act_250: '250 activities', act_500: '500 activities',
+  ch_1: 'First medal', ch_2: 'Double Champion', ch_3: 'Triple Crown', ch_5: 'Korva Legend',
+  sem_4: '4 active weeks', sem_8: '8 active weeks', sem_12: '3 active months', sem_26: '6 active months', sem_52: 'One active year', sem_104: 'Two active years',
+  multideporte: 'Multisport', corredor_pro: 'Pro Runner', ciclista_pro: 'Pro Cyclist', centenario: 'Centurion',
+};
+const logrosNombreEn = {
+  'Primeros 10km': 'First 10 km', '25 km': '25 km', '50 km': '50 km', '100 km': '100 km', '200 km': '200 km', '500 km': '500 km', '1.000 km': '1,000 km', '2.500 km': '2,500 km', '5.000 km': '5,000 km', '10.000 km': '10,000 km',
+  '3 días seguidos': '3 days in a row', 'Una semana': 'One week', 'Dos semanas': 'Two weeks', 'Tres semanas': 'Three weeks', 'Un mes': 'One month', 'Dos meses': 'Two months', 'Tres meses': 'Three months', 'Seis meses': 'Six months', 'Un año entero': 'One full year',
+  'Primera actividad': 'First activity', '5 actividades': '5 activities', '10 actividades': '10 activities', '25 actividades': '25 activities', '50 actividades': '50 activities', '100 actividades': '100 activities', '250 actividades': '250 activities', '500 actividades': '500 activities',
+  'Primera medalla': 'First medal', 'Doble campeón': 'Double Champion', 'Triple corona': 'Triple Crown', 'Leyenda Korva': 'Korva Legend',
+  '4 semanas activas': '4 active weeks', '8 semanas activas': '8 active weeks', '3 meses activo': '3 active months', '6 meses activo': '6 active months', 'Un año activo': 'One active year', 'Dos años activo': 'Two active years',
+  Multideporte: 'Multisport', 'Corredor Pro': 'Pro Runner', 'Ciclista Pro': 'Pro Cyclist', Centenario: 'Centurion',
+};
 const SCREEN_WIDTH = Dimensions.get('window').width;
 const CARD_WIDTH = SCREEN_WIDTH - 48;
 
@@ -1218,7 +1246,7 @@ export default function PerfilScreen() {
           <View style={styles.nivelCard}>
             <Text style={styles.nivelEmoji}>{nivel.emoji}</Text>
             <View style={styles.nivelInfo}>
-              <Text style={styles.nivelNombre}>{nivel.nombre}</Text>
+              <Text style={styles.nivelNombre}>{language === 'en' ? (nivelesEn[nivel.nombre] || nivel.nombre) : nivel.nombre}</Text>
               {nivel.siguiente 
                 ? <Text style={styles.nivelSiguiente}>{t(nivel.faltanParaSiguiente === 1 ? 'profile.levelNextOne' : 'profile.levelNextMany').replace('{count}', String(nivel.faltanParaSiguiente))}</Text>
                 : <Text style={styles.nivelSiguiente}>{t('profile.maxLevel')}</Text>
@@ -1239,7 +1267,7 @@ export default function PerfilScreen() {
               {insignias.map((ins, i) => (
                 <View key={i} style={[styles.logroCard, { marginRight: 8 }]}>
                   <Text style={styles.logroEmoji}>{ins.emoji}</Text>
-                  <Text style={styles.logroNombre}>{ins.nombre}</Text>
+                  <Text style={styles.logroNombre}>{language === 'en' ? (logrosEn[ins.id] || logrosNombreEn[ins.nombre] || ins.nombre) : ins.nombre}</Text>
                 </View>
               ))}
             </ScrollView>
@@ -1251,12 +1279,16 @@ export default function PerfilScreen() {
             const proximos = categorias.map(k => insigniasProgreso?.[k]).filter(Boolean);
             if (proximos.length === 0) return null;
             const proximo = proximos[0];
+            const categoria = categorias.find(k => insigniasProgreso?.[k] === proximo);
+            const unidadesEn = { km: 'km', 'días seguidos': 'days in a row', actividades: 'activities', challenges: 'challenges', semanas: 'weeks' };
+            const restante = language === 'en' ? Number(proximo.falta).toLocaleString('en-US', { maximumFractionDigits: 1 }) : proximo.falta;
+            const textoRestante = t('profile.achievementRemaining').replace('{count}', String(restante)).replace('{unit}', language === 'en' ? (unidadesEn[proximo.unidad] || proximo.unidad) : proximo.unidad);
             return (
               <View style={{ flexDirection: 'row', alignItems: 'center', backgroundColor: colors.background, borderRadius: 10, padding: 10 }}>
                 <Text style={{ fontSize: 18, marginRight: 8 }}>🎯</Text>
                 <View style={{ flex: 1 }}>
-                  <Text style={{ color: colors.textSoft, fontSize: 12, fontWeight: 'bold' }}>{proximo.nombre}</Text>
-                  <Text style={{ color: colors.textMuted, fontSize: 11 }}>Faltan {proximo.falta} {proximo.unidad}</Text>
+                  <Text style={{ color: colors.textSoft, fontSize: 12, fontWeight: 'bold' }}>{language === 'en' ? (logrosNombreEn[proximo.nombre] || logrosEn[`${categoria}_${proximo.id}`] || proximo.nombre) : proximo.nombre}</Text>
+                  <Text style={{ color: colors.textMuted, fontSize: 11 }}>{textoRestante}</Text>
                 </View>
                 <Text style={{ color: colors.brandOrange }}>🔒</Text>
               </View>
