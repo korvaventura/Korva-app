@@ -10,7 +10,6 @@ import { desafiosParaAventura, entradaRutaLibre, kmAventura } from '../services/
 import { consultarRutaLibre } from '../services/rutasLibresApi';
 import { ISLANDIA_MUNDI } from '../services/rutaLibreMundiCore';
 import { useI18n } from '../i18n/I18nContext';
-import { localizedCheckpoint } from '../i18n/checkpointCopy';
 
 // Segunda pantalla del GPS: el mapa 3D del desafío con el marcador avanzando
 // en vivo y la cámara detrás. Arriba, los datos de la actividad en chico.
@@ -58,7 +57,6 @@ export default function GpsAventura({ kmSesion = 0, distanciaTxt, tiempoTxt, rit
 
   const elegido = desafios.find((d) => d.challenge_id === elegidoId) || null;
   const mapa = useMemo(() => (elegido ? mapa3DDeDesafio(elegido.challenge_id, elegido.challenges?.title) : null), [elegido?.challenge_id]);
-  const checkpointsUI = useMemo(() => mapa?.checkpoints?.map((cp) => localizedCheckpoint(cp, mapa.escena.id, language)) || [], [mapa, language]);
   const total = elegido ? (elegido.libre ? Number(elegido.challenges?.total_distance_km) || 0
     : (distanciaDeInscripcion(elegido, elegido.challenges) || Number(elegido.challenges?.total_distance_km) || 0)) : 0;
   const avance = kmAventura({ kmPrevio: elegido?.km_completed, kmSesion, total });
@@ -105,7 +103,7 @@ export default function GpsAventura({ kmSesion = 0, distanciaTxt, tiempoTxt, rit
             key={`linea-${mapa.escena.id}`}
             escena={mapa.escena}
             horneado={mapa.horneado}
-            checkpoints={checkpointsUI}
+            checkpoints={mapa.checkpoints}
             km={avance.completado ? mapa.escena.distanciaKm : avance.progreso * mapa.escena.distanciaKm}
             kmInicio={kmAventura({ kmPrevio: elegido?.km_completed, kmSesion: 0, total }).progreso * mapa.escena.distanciaKm}
             kmHoy={kmSesion}
