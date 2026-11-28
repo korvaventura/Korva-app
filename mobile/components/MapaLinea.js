@@ -7,6 +7,7 @@ import {
   marcasKm, hitoCruzado,
 } from '../services/mapa3d/lineaCore';
 import { useI18n } from '../i18n/I18nContext';
+import { localizedCheckpoint } from '../i18n/checkpointCopy';
 
 // Mapa "Línea": oscuro, sólo líneas y luz. La ruta pendiente en gris, lo hecho
 // en naranja, el corredor siempre abajo al centro con la ruta yendo hacia
@@ -202,6 +203,12 @@ function CapaEtiquetas({ fuenteRef }) {
 
 export default function MapaLinea({ escena, horneado, checkpoints = [], km = 0, kmInicio = null, kmHoy = 0, factorKm = 1, onInteraccionMapa }) {
   const { t, language } = useI18n();
+  // Keep route/geometry calculations on the original checkpoint records.
+  // Localized copy is applied only to labels, so it cannot alter numeric data.
+  const nombresHitos = useMemo(() => new Map(checkpoints.map((cp) => [
+    cp.id,
+    localizedCheckpoint(cp, escena.id, language)?.nombre || cp.nombre,
+  ])), [checkpoints, escena.id, language]);
   const datos = useMemo(() => datosLinea(escena, horneado, checkpoints), [escena, horneado]);
   const [terreno, setTerreno] = useState(datos.terreno);
   const [zoom, setZoom] = useState(1);
@@ -231,7 +238,7 @@ export default function MapaLinea({ escena, horneado, checkpoints = [], km = 0, 
   const kmVista = clamp(km, 0, escena.distanciaKm);
   const kmPintado = Math.round(kmVista * 200) / 200;
   const hitos = useMemo(() => checkpoints.filter((c) => Number.isFinite(c.kmFisico))
-    .map((c) => ({ ...c, ...puntoEnRuta(datos.puntos, c.kmFisico) })), [checkpoints, datos]);
+    .map((c) => ({ ...c, nombre: nombresHitos.get(c.id) || c.nombre, ...puntoEnRuta(datos.puntos, c.kmFisico) })), [checkpoints, datos, nombresHitos]);
   const siguiente = proximoHito(checkpoints, kmVista);
   // Lo que ya traías (apagado) vs. lo de esta salida (brillante). Sin salida en curso, todo brillante.
   const kmBase = kmInicio == null || !(kmHoy > 0) ? 0 : clamp(Math.round(kmInicio * 200) / 200, 0, kmPintado);
@@ -247,19 +254,20 @@ export default function MapaLinea({ escena, horneado, checkpoints = [], km = 0, 
     const pos = puntoEnRuta(datos.puntos, hito.kmFisico);
     ondaRef.current = { x: pos.x, z: pos.z, t0: Date.now() };
     const orden = [...checkpoints].filter((c) => Number.isFinite(c.kmFisico)).sort((a, b) => a.kmFisico - b.kmFisico);
-    setCelebracion({ hito, n: orden.findIndex((c) => c.id === hito.id) + 1, total: orden.length });
+    setCelebracion({ hito: localizedCheckpoint(hito, escena.id, language), n: orden.findIndex((c) => c.id === hito.id) + 1, total: orden.length });
     Vibration.vibrate([0, 60, 80, 60]);
     const t = setTimeout(() => setCelebracion(null), 5000);
     return () => clearTimeout(t);
-  }, [kmVista]);
+  }, [kmVista, escena.id, language]);
 
   const mirarProximo = () => {
     if (!siguiente) return;
     const pos = puntoEnRuta(datos.puntos, siguiente.kmFisico);
     focoRef.current = { x: pos.x, z: pos.z, hasta: Date.now() + 3500 };
-    setFocoInfo(siguiente);
+    setFocoInfo(localizedCheckpoint(siguiente, escena.id, language));
     setTimeout(() => setFocoInfo(null), 3500);
   };
+  const siguienteNombre = siguiente ? (nombresHitos.get(siguiente.id) || siguiente.nombre) : '';
   const base = useMemo(() => {
     const p = puntoEnRuta(datos.puntos, kmPintado); const s = paso * 4;
     return { x: Math.round(p.x / s) * s, z: Math.round(p.z / s) * s };
@@ -313,7 +321,7 @@ export default function MapaLinea({ escena, horneado, checkpoints = [], km = 0, 
         ))}
         {siguiente && <Disco x={hitos.find((h) => h.id === siguiente.id)?.x ?? 0} z={hitos.find((h) => h.id === siguiente.id)?.z ?? 0} radio={d * 0.012} color={COLOR.proximo} orden={7} />}
         <Escena datos={datos} kmObjetivoRef={kmRef} zoomRef={zoomRef} giroRef={giroRef} distanciaBase={distanciaBase}
-          etiquetasRef={etiquetasRef} hitos={hitos} siguiente={siguiente} focoRef={focoRef} ondaRef={ondaRef} kmHoyRef={kmHoyRef} />
+          etiquetasRef={etiquetasRef} hitos={hitos} siguiente={siguiente ? { ...siguiente, nombre: siguienteNombre } : null} focoRef={focoRef} ondaRef={ondaRef} kmHoyRef={kmHoyRef} />
       </Canvas>
 
       <CapaEtiquetas fuenteRef={etiquetasRef} />
@@ -331,11 +339,11 @@ export default function MapaLinea({ escena, horneado, checkpoints = [], km = 0, 
         </View>
       )}
       <TouchableOpacity activeOpacity={0.85} onPress={mirarProximo} style={styles.cartel} accessibilityRole="button"
-        accessibilityLabel={siguiente ? t('map.nextMilestoneAccessibility').replace('{place}', siguiente.nombre) : t('map.completeAccessibility')}>
+        accessibilityLabel={siguiente ? t('map.nextMilestoneAccessibility').replace('{place}', siguienteNombre) : t('map.completeAccessibility')}>
         {siguiente ? (
           <>
             <Text style={styles.cartelEyebrow}>{t('map.nextMilestone')}</Text>
-            <Text numberOfLines={1} style={styles.cartelTxt}>{siguiente.nombre} · {faltaTxt} km</Text>
+            <Text numberOfLines={1} style={styles.cartelTxt}>{siguienteNombre} · {faltaTxt} km</Text>
           </>
         ) : (
           <>
