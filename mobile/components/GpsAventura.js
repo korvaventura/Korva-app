@@ -62,9 +62,9 @@ export default function GpsAventura({ kmSesion = 0, distanciaTxt, tiempoTxt, rit
   return (
     <View style={styles.wrap}>
       <View style={styles.datos}>
-        <Dato valor={distanciaTxt} etiqueta="KM" grande />
-        <Dato valor={tiempoTxt} etiqueta="TIEMPO" />
-        <Dato valor={ritmoTxt} etiqueta={ritmoLabel} />
+        <Dato value={distanciaTxt} etiqueta="KM" grande />
+        <Dato value={tiempoTxt} etiqueta="TIEMPO" />
+        <Dato value={ritmoTxt} etiqueta={ritmoLabel} />
       </View>
 
       {desafios.length > 1 && (
@@ -83,9 +83,12 @@ export default function GpsAventura({ kmSesion = 0, distanciaTxt, tiempoTxt, rit
 
       {estado === 'listo' && (
         <View style={styles.estilos}>
-          [['linea', t('gps.lineMap')], ['relieve', t('gps.terrainMap')]].map(([valor, nombre]) => (
-            <TouchableOpacity key={valor} onPress={() => setEstilo(valor)} style={[styles.estilo, estilo === valor && styles.estiloActivo]} accessibilityRole="button">
-              <Text style={[styles.estiloTxt, estilo === valor && styles.estiloTxtActivo]}>{nombre}</Text>
+          [
+            { key: 'linea', label: t('gps.lineMap') },
+            { key: 'relieve', label: t('gps.terrainMap') },
+          ].map((item) => (
+            <TouchableOpacity key={item.key} onPress={() => setEstilo(item.key)} style={[styles.estilo, estilo === item.key && styles.estiloActivo]} accessibilityRole="button">
+              <Text style={[styles.estiloTxt, estilo === item.key && styles.estiloTxtActivo]}>{item.label}</Text>
             </TouchableOpacity>
           ))}
         </View>
@@ -137,10 +140,10 @@ export function notaSuma(cantidad, language = 'es', t = (key) => key) {
   return 'Vista previa · al confirmar, esta salida suma a tu desafío activo';
 }
 
-function Dato({ valor, etiqueta, grande }) {
+function Dato({ value, etiqueta, grande }) {
   return (
     <View style={styles.dato}>
-      <Text style={[styles.datoValor, grande && styles.datoGrande]} numberOfLines={1}>{valor}</Text>
+      <Text style={[styles.datoValor, grande && styles.datoGrande]} numberOfLines={1}>{value}</Text>
       <Text style={styles.datoEtiqueta}>{etiqueta}</Text>
     </View>
   );
