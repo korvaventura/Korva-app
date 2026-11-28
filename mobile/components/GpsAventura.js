@@ -29,20 +29,18 @@ export default function GpsAventura({ kmSesion = 0, distanciaTxt, tiempoTxt, rit
       try {
         const { data: { session } } = await supabase.auth.getSession();
         if (!session?.user?.id) { if (activo) setEstado('sesion'); return; }
-        const { data, error } = await supabase
-          .from('user_challenges')
-          .select('challenge_id, status, pausado, km_completed, version, modalidad, challenges(id, title, total_distance_km, modalidades)')
-          .eq('user_id', session.user.id)
-          .eq('status', 'active');
+        const [challengeResult, libreResult] = await Promise.all([
+          supabase
+            .from('user_challenges')
+            .select('challenge_id, status, pausado, km_completed, version, modalidad, challenges(id, title, total_distance_km, modalidades)')
+            .eq('user_id', session.user.id)
+            .eq('status', 'active'),
+          consultarRutaLibre().catch(() => null),
+        ]);
+        const { data, error } = challengeResult;
         if (error) throw error;
-        // Islandia es una ruta gratuita aparte: se agrega si la estás haciendo.
         let islandia = null;
-        try {
-          const libre = await consultarRutaLibre();
-          if (libre?.userId === session.user.id) islandia = entradaRutaLibre(libre.participacion, ISLANDIA_MUNDI);
-        } catch {
-          islandia = null;
-        }
+        if (libreResult?.userId === session.user.id) islandia = entradaRutaLibre(libreResult.participacion, ISLANDIA_MUNDI);
         if (!activo) return;
         const lista = desafiosParaAventura([...(data || []), ...(islandia ? [islandia] : [])]);
         setDesafios(lista);

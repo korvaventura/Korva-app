@@ -784,8 +784,8 @@ export default function PerfilScreen() {
 
       {/* Perfil */}
       <View style={styles.heroBg}>
-        <View style={{ position: 'absolute', top: 8, right: 24, zIndex: 2 }}>
-          <LanguageSelector compact />
+        <View style={{ alignItems: 'flex-end', marginBottom: 8 }}>
+          <LanguageSelector />
         </View>
         <View style={styles.heroRow}>
         <TouchableOpacity style={styles.avatarWrapper} onPress={subirFoto} accessibilityRole="button" accessibilityLabel={t('profile.changePhoto')}>
