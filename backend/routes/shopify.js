@@ -198,7 +198,7 @@ router.post('/webhook/order', express.raw({ type: 'application/json' }), async (
               supabase, order, lineItem, userId: user.id, challengeId: challengeIdFromProduct,
             });
             console.log('Compra adicional pendiente de asignar:', pendienteAsignacion.orderId, pendienteAsignacion.itemKey);
-            try {
+            if (pendienteAsignacion.creado) try {
               await enviarEmailAdmin(
                 '🎁 Compra adicional pendiente de asignación',
                 `Comprador: ${nombreCompleto} (${email})\\nOrden Shopify: ${order.order_number || order.id}\\nDesafío: ${challengeIdFromProduct}\\nUnidades pendientes: ${pendienteAsignacion.cantidad}\\nLa inscripción existente NO se modificó. Verificar destinatario antes de activar.`
