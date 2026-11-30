@@ -308,7 +308,8 @@ test('D-V1 (caminos viejos): certificado con la distancia de la versión — car
 
   const reenvio = await correr({
     ini: tablas({ ucs: [uc({ version: 'extendida', modalidad: 'ride', status: 'shipped', km_completed: 312, completed_at: '2026-09-20T00:00:00' })] }),
-    pedidos: [(b) => b.pedir({ metodo: 'GET', ruta: `/test/certificado/${U}/${FIN}` }), (b) => b.pedir({ metodo: 'GET', ruta: '/test/reenviar-certificados' })],
+    entorno: { ADMIN_EMAILS: 'admin-prueba@korva.run' },
+    pedidos: [(b) => b.pedir({ metodo: 'GET', ruta: `/test/certificado/${U}/${FIN}`, headers: { Authorization: 'Bearer token-admin-prueba' } }), (b) => b.pedir({ metodo: 'GET', ruta: '/test/reenviar-certificados', headers: { Authorization: 'Bearer token-admin-prueba' } })],
   });
   assert.deepEqual(reenvio.efectos.certificados.map((c) => c.km), [309]); // el segundo ya tiene serial: no reemite
 });

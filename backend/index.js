@@ -118,7 +118,7 @@ app.use('/movimiento-diario/desafios', crearHealthConsentRoutes({ supabase, disp
 app.use('/grupos', crearGruposRoutes({ supabase }));
 app.use('/comunidad', crearComunidadRoutes({ supabase }));
 
-app.get('/test/bib/:userId', async (req, res) => {
+app.get('/test/bib/:userId', requireAdmin, async (req, res) => {
   const { userId } = req.params;
   try {
     const { data: user } = await supabase.from('users').select('id, name, email, bib_number').eq('id', userId).single();
@@ -136,7 +136,7 @@ app.get('/test/bib/:userId', async (req, res) => {
   }
 });
 
-app.get('/test/certificado/:userId/:challengeId', async (req, res) => {
+app.get('/test/certificado/:userId/:challengeId', requireAdmin, async (req, res) => {
   const { userId, challengeId } = req.params;
   try {
     const { generarCertificado } = require('./generador_bib');
@@ -180,7 +180,7 @@ app.get('/test/certificado/:userId/:challengeId', async (req, res) => {
   }
 });
 
-app.get('/test/reenviar-certificados', async (req, res) => {
+app.get('/test/reenviar-certificados', requireAdmin, async (req, res) => {
   const { generarCertificado } = require('./generador_bib');
   const { enviarEmailCompletado } = require('./routes/emails');
   const resultados = [];
