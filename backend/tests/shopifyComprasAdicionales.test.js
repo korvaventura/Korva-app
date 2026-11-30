@@ -48,3 +48,42 @@ test('validar datos incompletos y cantidades inválidas', async () => {
   await assert.rejects(registrarCompraAdicional({ ...args(db.supabase), order: {} }), /incompletos/);
   assert.equal(cantidadPositiva(0),1);
 });
+
+const crypto = require('node:crypto');
+const { levantarBackend } = require('./helpers/backendHijo');
+test('webhook real: segunda orden conserva la compra sin tocar el progreso existente', async () => {
+  const secreto = 'secreto-test-compras-extra';
+  const U = '11111111-1111-4111-8111-111111111111';
+  const C = 'ae54af78-dc6f-4cf5-af31-2c077ba58048';
+  const orden = JSON.stringify({
+    id: 432101, order_number: 432, email: 'comprador@ejemplo.com',
+    line_items: [{ id: 9876, product_id: 8780043288754, quantity: 1 }],
+  });
+  const firma = crypto.createHmac('sha256', secreto).update(orden).digest('base64');
+  const b = await levantarBackend({
+    flag: '',
+    entorno: { SHOPIFY_WEBHOOK_SECRET: secreto, SHOPIFY_COMPRAS_ADICIONALES: '1' },
+    tablas: {
+      users: [{ id: U, email: 'comprador@ejemplo.com', name: 'Comprador' }],
+      challenges: [{ id: C, title: 'Fin del Mundo', total_distance_km: 103,
+        modalidades: [{ tipo: 'run', version: 'estandar', distancia_km: 103 }] }],
+      user_challenges: [{ id: 'uc-existente', user_id: U, challenge_id: C, status: 'active',
+        km_completed: 57.5, version: 'estandar', modalidad: 'run', pausado: false, certificado_serial: null }],
+      activities: [], shopify_orders_procesadas: [], shopify_unidades_pendientes: [],
+      progreso_eventos: [],
+    },
+  });
+  const respuesta = await b.pedir({
+    metodo: 'POST', ruta: '/shopify/webhook/order', crudo: orden,
+    headers: { 'x-shopify-hmac-sha256': firma },
+  });
+  const salida = await b.cerrar();
+  assert.equal(respuesta.status, 200, JSON.stringify(respuesta.body));
+  assert.equal(salida.db.user_challenges.length, 1);
+  assert.equal(salida.db.user_challenges[0].km_completed, 57.5);
+  assert.equal(salida.db.user_challenges[0].status, 'active');
+  assert.equal(salida.db.progreso_eventos.length, 0);
+  assert.equal(salida.db.shopify_unidades_pendientes.length, 1);
+  assert.equal(salida.db.shopify_unidades_pendientes[0].order_id, '432101');
+  assert.equal(salida.db.shopify_unidades_pendientes[0].quantity, 1);
+});
