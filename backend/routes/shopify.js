@@ -6,6 +6,7 @@ const crypto = require('crypto');
 const { enviarEmailInscripcionConBib, enviarEmailInscripcion, enviarEmailInvitacion, enviarEmailAdmin } = require('../routes/emails');
 const { generarBibYPostal } = require('../generador_bib');
 const { asignarDorsal } = require('../lib/dorsalDesafio');
+const { registrarCompraAdicional } = require('../lib/shopifyComprasAdicionales');
 
 const SHOPIFY_WEBHOOK_SECRET = process.env.SHOPIFY_WEBHOOK_SECRET;
 
@@ -188,6 +189,36 @@ router.post('/webhook/order', express.raw({ type: 'application/json' }), async (
         .maybeSingle();
 
       if (yaExiste) {
+        // Una segunda compra distinta puede ser un regalo. Nunca crear otra inscripción
+        // para el comprador ni reiniciar su desafío. Guardar el derecho sin destinatario
+        // SOLO al habilitar la función después de aplicar su migración.
+        if (process.env.SHOPIFY_COMPRAS_ADICIONALES === '1') {
+          try {
+            const pendienteAsignacion = await registrarCompraAdicional({
+              supabase, order, lineItem, userId: user.id, challengeId: challengeIdFromProduct,
+            });
+            console.log('Compra adicional pendiente de asignar:', pendienteAsignacion.orderId, pendienteAsignacion.itemKey);
+            try {
+              await enviarEmailAdmin(
+                '🎁 Compra adicional pendiente de asignación',
+                `Comprador: ${nombreCompleto} (${email})\\nOrden Shopify: ${order.order_number || order.id}\\nDesafío: ${challengeIdFromProduct}\\nUnidades pendientes: ${pendienteAsignacion.cantidad}\\nLa inscripción existente NO se modificó. Verificar destinatario antes de activar.`
+              );
+            } catch (errorEmail) {
+              console.error('No se pudo enviar aviso de compra adicional:', errorEmail.message);
+            }
+          } catch (errorCompra) {
+            // Es preferible que Shopify reintente a perder silenciosamente una compra.
+            // Desbloquear esta orden: la siguiente entrega detectará inscripciones
+            // ya activas y no reenviará los bibs por ese mismo desafío.
+            console.error('No se pudo conservar la compra adicional:', errorCompra.message);
+            if (orderId) {
+              const { error: errorLiberar } = await supabase.from('shopify_orders_procesadas')
+                .delete().eq('order_id', orderId);
+              if (errorLiberar) console.error('No se pudo liberar orden Shopify para reintento:', errorLiberar.message);
+            }
+            return res.status(503).json({ error: 'No se pudo registrar una compra pendiente de asignación' });
+          }
+        }
         console.log(`Challenge ${challengeIdFromProduct} ya activo para ${email}`);
         continue;
       }
