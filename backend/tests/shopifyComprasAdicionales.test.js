@@ -95,3 +95,38 @@ test('webhook real: segunda orden conserva la compra sin tocar el progreso exist
   assert.equal(salida.db.shopify_unidades_pendientes[0].order_id, '432101');
   assert.equal(salida.db.shopify_unidades_pendientes[0].quantity, 1);
 });
+
+test('webhook real: dos inscripciones activas preexistentes no provocan una tercera', async () => {
+  const secreto = 'secreto-test-duplicados-historicos';
+  const U = '11111111-1111-4111-8111-111111111111';
+  const C = 'ae54af78-dc6f-4cf5-af31-2c077ba58048';
+  const orden = JSON.stringify({
+    id: 432102, order_number: 433, email: 'comprador@ejemplo.com',
+    line_items: [{ id: 9877, product_id: 8780043288754, quantity: 1 }],
+  });
+  const firma = crypto.createHmac('sha256', secreto).update(orden).digest('base64');
+  const b = await levantarBackend({
+    flag: '',
+    entorno: { SHOPIFY_WEBHOOK_SECRET: secreto, SHOPIFY_COMPRAS_ADICIONALES: '1' },
+    tablas: {
+      users: [{ id: U, email: 'comprador@ejemplo.com', name: 'Comprador' }],
+      challenges: [{ id: C, title: 'Fin del Mundo', total_distance_km: 103 }],
+      user_challenges: [
+        { id: 'uc1', user_id: U, challenge_id: C, status: 'active', km_completed: 12.5 },
+        { id: 'uc2', user_id: U, challenge_id: C, status: 'active', km_completed: 24.5 },
+      ],
+      activities: [], shopify_orders_procesadas: [],
+      shopify_unidades_pendientes: [], progreso_eventos: [],
+    },
+  });
+  const resp = await b.pedir({
+    metodo: 'POST', ruta: '/shopify/webhook/order', crudo: orden,
+    headers: { 'x-shopify-hmac-sha256': firma },
+  });
+  const salida = await b.cerrar();
+  assert.equal(resp.status, 200, JSON.stringify(resp.body));
+  assert.deepEqual(salida.db.user_challenges.map(u => u.km_completed), [12.5,24.5]);
+  assert.equal(salida.db.user_challenges.length, 2);
+  assert.equal(salida.db.shopify_unidades_pendientes.length, 1);
+  assert.equal(salida.db.progreso_eventos.length, 0);
+});
