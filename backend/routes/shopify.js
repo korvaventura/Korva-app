@@ -6,7 +6,7 @@ const crypto = require('crypto');
 const { enviarEmailInscripcionConBib, enviarEmailInscripcion, enviarEmailInvitacion, enviarEmailAdmin } = require('../routes/emails');
 const { generarBibYPostal } = require('../generador_bib');
 const { asignarDorsal } = require('../lib/dorsalDesafio');
-const { registrarCompraAdicional } = require('../lib/shopifyComprasAdicionales');
+const { registrarCompraAdicional, reservarInscripcionShopify } = require('../lib/shopifyComprasAdicionales');
 
 const SHOPIFY_WEBHOOK_SECRET = process.env.SHOPIFY_WEBHOOK_SECRET;
 
@@ -168,6 +168,26 @@ router.post('/webhook/order', express.raw({ type: 'application/json' }), async (
     const lineItems = order.line_items || [];
     let primerDesafioActivado = null;
     let totalInvitados = 0;
+    const comprasAdicionalesActivas = process.env.SHOPIFY_COMPRAS_ADICIONALES === '1';
+    // No modifica challenge existente; registra derechos comprados sin destinatario.
+    const guardarUnidadExtra = async (lineItem, challengeId, cantidad, causa) => {
+      const pendiente = await registrarCompraAdicional({
+        supabase, order,
+        lineItem: { ...lineItem, quantity: cantidad },
+        userId: user.id, challengeId,
+      });
+      if (pendiente.creado) {
+        try {
+          await enviarEmailAdmin(
+            '🎁 Compra adicional pendiente de asignación',
+            `Comprador: ${nombreCompleto} (${email})\nOrden Shopify: ${order.order_number || order.id}\nDesafío: ${challengeId}\nUnidades: ${cantidad}\nMotivo: ${causa}\nLa inscripción existente no fue modificada.`
+          );
+        } catch (err) {
+          console.error('Error avisando compra adicional (ya registrada):', err.message);
+        }
+      }
+      return pendiente;
+    };
 
     for (const lineItem of lineItems) {
       const productId = String(lineItem.product_id || '');
@@ -177,6 +197,26 @@ router.post('/webhook/order', express.raw({ type: 'application/json' }), async (
       if (!challengeIdFromProduct) {
         console.log(`Producto no mapeado: ${productId}`);
         continue;
+      }
+
+      // La base decide atómicamente qué pedido puede dar de alta el desafío.
+      // La reserva es por usuario + desafío, no por webhook/orden.
+      // Con la función desactivada el flujo anterior sigue igual.
+      let reserva = null;
+      if (comprasAdicionalesActivas) {
+        try {
+          reserva = await reservarInscripcionShopify({
+            supabase, userId: user.id, challengeId: challengeIdFromProduct, orderId,
+          });
+          if (!reserva.propia) {
+            await guardarUnidadExtra(lineItem, challengeIdFromProduct, cantidadItem, 'Segundo pedido del mismo desafío');
+            continue;
+          }
+        } catch (errorReserva) {
+          console.error('Error reservando inscripción Shopify:', errorReserva.message);
+          // No confirmar un pedido cuya unidad se podría perder.
+          return res.status(503).json({ error: 'No se pudo reservar el desafío para el pedido' });
+        }
       }
 
       // Verificar si ya tiene este challenge activo (evitar duplicados)
@@ -193,35 +233,19 @@ router.post('/webhook/order', express.raw({ type: 'application/json' }), async (
       const yaExiste = (inscripcionesExistentes || []).length > 0;
 
       if (yaExiste) {
-        // Una segunda compra distinta puede ser un regalo. Nunca crear otra inscripción
-        // para el comprador ni reiniciar su desafío. Guardar el derecho sin destinatario
-        // SOLO al habilitar la función después de aplicar su migración.
-        if (process.env.SHOPIFY_COMPRAS_ADICIONALES === '1') {
+        // Si es el mismo pedido reintentado después de activar, NO crear
+        // un nuevo derecho pendiente: ya le corresponde la inscripción activa.
+        if (comprasAdicionalesActivas && reserva?.nueva) {
+          // La reserva se creó recién y el desafío era previo: esta es una
+          // nueva compra legítima (p. ej., regalo).
           try {
-            const pendienteAsignacion = await registrarCompraAdicional({
-              supabase, order, lineItem, userId: user.id, challengeId: challengeIdFromProduct,
-            });
-            console.log('Compra adicional pendiente de asignar:', pendienteAsignacion.orderId, pendienteAsignacion.itemKey);
-            if (pendienteAsignacion.creado) try {
-              await enviarEmailAdmin(
-                '🎁 Compra adicional pendiente de asignación',
-                `Comprador: ${nombreCompleto} (${email})\\nOrden Shopify: ${order.order_number || order.id}\\nDesafío: ${challengeIdFromProduct}\\nUnidades pendientes: ${pendienteAsignacion.cantidad}\\nLa inscripción existente NO se modificó. Verificar destinatario antes de activar.`
-              );
-            } catch (errorEmail) {
-              console.error('No se pudo enviar aviso de compra adicional:', errorEmail.message);
-            }
+            await guardarUnidadExtra(lineItem, challengeIdFromProduct, cantidadItem, 'Ya tenía una inscripción activa');
           } catch (errorCompra) {
-            // Es preferible que Shopify reintente a perder silenciosamente una compra.
-            // Desbloquear esta orden: la siguiente entrega detectará inscripciones
-            // ya activas y no reenviará los bibs por ese mismo desafío.
-            console.error('No se pudo conservar la compra adicional:', errorCompra.message);
-            if (orderId) {
-              const { error: errorLiberar } = await supabase.from('shopify_orders_procesadas')
-                .delete().eq('order_id', orderId);
-              if (errorLiberar) console.error('No se pudo liberar orden Shopify para reintento:', errorLiberar.message);
-            }
-            return res.status(503).json({ error: 'No se pudo registrar una compra pendiente de asignación' });
+            console.error('No se pudo conservar compra adicional:', errorCompra.message);
+            return res.status(503).json({ error: 'No se pudo guardar la compra adicional' });
           }
+        } else if (comprasAdicionalesActivas && reserva?.propia && !reserva?.nueva) {
+          console.log('Webhook Shopify reintentado, alta ya existente:', orderId, challengeIdFromProduct);
         }
         console.log(`Challenge ${challengeIdFromProduct} ya activo para ${email}`);
         continue;
@@ -240,6 +264,14 @@ router.post('/webhook/order', express.raw({ type: 'application/json' }), async (
       // Dos pendientes son un conflicto: no activar ninguno a ciegas ni generar dorsales.
       if ((pendientesExistentes || []).length > 1) {
         console.error('Inscripciones pendientes duplicadas; se requiere revisión manual:', user.id, challengeIdFromProduct);
+        if (comprasAdicionalesActivas) {
+          try {
+            await guardarUnidadExtra(lineItem, challengeIdFromProduct, cantidadItem, 'Conflicto entre inscripciones pendientes');
+          } catch (err) {
+            console.error('No se pudo registrar compra sobre conflicto de pendientes:', err.message);
+            return res.status(503).json({ error: 'No se pudo registrar la compra pendiente de revisión' });
+          }
+        }
         continue;
       }
       const pendienteExistente = pendientesExistentes?.[0] || null;
