@@ -105,6 +105,14 @@ router.post('/webhook/order', express.raw({ type: 'application/json' }), async (
   // Esto evita crear dos inscripciones cuando Shopify reenvía el mismo webhook (algo que hace normalmente
   // si la primera respuesta tarda, sin que sea un error real).
   const orderId = String(order.id || order.order_number || '');
+  // El webhook original marca la orden antes del procesamiento. Si ocurre un
+  // error con la funcionalidad nueva habilitada, quitar la marca para que
+  // Shopify pueda reintentar; nunca devolver 200 en un fallo de registro.
+  const liberarOrdenParaReintento = async () => {
+    if (!orderId || process.env.SHOPIFY_COMPRAS_ADICIONALES !== '1') return;
+    const { error } = await supabase.from('shopify_orders_procesadas').delete().eq('order_id', orderId);
+    if (error) console.error('No se pudo liberar la orden fallida:', error.message);
+  };
   if (orderId) {
     const { error: errorOrden } = await supabase
       .from('shopify_orders_procesadas')
@@ -215,6 +223,7 @@ router.post('/webhook/order', express.raw({ type: 'application/json' }), async (
         } catch (errorReserva) {
           console.error('Error reservando inscripción Shopify:', errorReserva.message);
           // No confirmar un pedido cuya unidad se podría perder.
+          await liberarOrdenParaReintento();
           return res.status(503).json({ error: 'No se pudo reservar el desafío para el pedido' });
         }
       }
@@ -242,6 +251,7 @@ router.post('/webhook/order', express.raw({ type: 'application/json' }), async (
             await guardarUnidadExtra(lineItem, challengeIdFromProduct, cantidadItem, 'Ya tenía una inscripción activa');
           } catch (errorCompra) {
             console.error('No se pudo conservar compra adicional:', errorCompra.message);
+            await liberarOrdenParaReintento();
             return res.status(503).json({ error: 'No se pudo guardar la compra adicional' });
           }
         } else if (comprasAdicionalesActivas && reserva?.propia && !reserva?.nueva) {
@@ -269,6 +279,7 @@ router.post('/webhook/order', express.raw({ type: 'application/json' }), async (
             await guardarUnidadExtra(lineItem, challengeIdFromProduct, cantidadItem, 'Conflicto entre inscripciones pendientes');
           } catch (err) {
             console.error('No se pudo registrar compra sobre conflicto de pendientes:', err.message);
+            await liberarOrdenParaReintento();
             return res.status(503).json({ error: 'No se pudo registrar la compra pendiente de revisión' });
           }
         }
@@ -335,6 +346,11 @@ router.post('/webhook/order', express.raw({ type: 'application/json' }), async (
     res.status(200).json({ mensaje: 'Challenges activados exitosamente' });
 
   } catch (error) {
+    console.error('Error procesando webhook Shopify:', error.message);
+    if (process.env.SHOPIFY_COMPRAS_ADICIONALES === '1') {
+      await liberarOrdenParaReintento();
+      return res.status(503).json({ error: 'Error procesando webhook Shopify' });
+    }
     res.status(200).json({ error: 'Error procesando webhook', detalle: error.message });
   }
 });
