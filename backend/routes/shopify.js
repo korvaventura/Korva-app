@@ -180,13 +180,17 @@ router.post('/webhook/order', express.raw({ type: 'application/json' }), async (
       }
 
       // Verificar si ya tiene este challenge activo (evitar duplicados)
-      const { data: yaExiste } = await supabase
+      // Nunca usar maybeSingle aquí: si ya hay dos inscripciones por un problema
+      // histórico, PostgREST responde error y data=null, lo que crearía una tercera.
+      const { data: inscripcionesExistentes, error: errorInscripciones } = await supabase
         .from('user_challenges')
         .select('id, status')
         .eq('user_id', user.id)
         .eq('challenge_id', challengeIdFromProduct)
         .in('status', ['active', 'completed', 'shipped', 'cargado'])
-        .maybeSingle();
+        .limit(2);
+      if (errorInscripciones) throw errorInscripciones;
+      const yaExiste = (inscripcionesExistentes || []).length > 0;
 
       if (yaExiste) {
         // Una segunda compra distinta puede ser un regalo. Nunca crear otra inscripción
@@ -225,13 +229,20 @@ router.post('/webhook/order', express.raw({ type: 'application/json' }), async (
 
       // Buscar challenge pendiente para este producto específico
       let pendiente = null;
-      const { data: pendienteExistente } = await supabase
+      const { data: pendientesExistentes, error: errorPendientes } = await supabase
         .from('user_challenges')
         .select('id, version, modalidad, challenge_id, challenges(title)')
         .eq('user_id', user.id)
         .eq('challenge_id', challengeIdFromProduct)
         .eq('status', 'pending')
-        .maybeSingle();
+        .limit(2);
+      if (errorPendientes) throw errorPendientes;
+      // Dos pendientes son un conflicto: no activar ninguno a ciegas ni generar dorsales.
+      if ((pendientesExistentes || []).length > 1) {
+        console.error('Inscripciones pendientes duplicadas; se requiere revisión manual:', user.id, challengeIdFromProduct);
+        continue;
+      }
+      const pendienteExistente = pendientesExistentes?.[0] || null;
 
       if (pendienteExistente) {
         pendiente = pendienteExistente;
