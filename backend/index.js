@@ -12,6 +12,7 @@ const invitacionesRoutes = require('./routes/invitaciones');
 const movimientoRoutes = require('./routes/movimiento');
 const residualAdminRoutes = require('./routes/residualAdmin');
 const progresoSombraAdminRoutes = require('./routes/progresoSombraAdmin');
+const reconciliarProgresoAdminRoutes = require('./routes/reconciliarProgresoAdmin');
 const progresoHealthSombraAdminRoutes = require('./routes/progresoHealthSombraAdmin');
 const progresoDesgloseRoutes = require('./routes/progresoDesglose');
 const { crearActividadGpsRoutes } = require('./routes/actividadGps');
@@ -401,7 +402,8 @@ app.use('/invitaciones', invitacionesRoutes);
 app.use('/movimiento-diario', movimientoRoutes);
 movimientoRoutes.configurarMotor({ dispararEfectos: (ids) => procesadorEventos.disparar(ids) });
 app.use('/admin/residual', residualAdminRoutes); // Etapa 3: residual en modo sombra, solo admin, solo lectura
-app.use('/admin/progreso-sombra', progresoSombraAdminRoutes); // Etapa 4A: progreso unificado en modo sombra, solo admin, solo lectura
+app.use('/admin/progreso-sombra', progresoSombraAdminRoutes);
+app.use('/admin/reconciliar-progreso', reconciliarProgresoAdminRoutes); // Etapa 4A: progreso unificado en modo sombra, solo admin, solo lectura
 app.use('/admin/progreso-health-sombra', progresoHealthSombraAdminRoutes); // Etapa 4B-1: Health + 4A en sombra, solo admin, solo lectura
 
 const enviarPushNotification = async (pushToken, title, body) => {
