@@ -8,7 +8,7 @@ const registrarCompraAdicional = async ({ supabase, order, lineItem, userId, cha
   if (!orderId || !itemKey || !userId || !challengeId) throw new Error('Datos incompletos de compra adicional');
   const cantidad = cantidadPositiva(lineItem.quantity);
   // DO NOTHING: la misma línea jamás debe generar dos registros de compra.
-  const { error } = await supabase.from('shopify_unidades_pendientes').upsert({
+  const { data, error } = await supabase.from('shopify_unidades_pendientes').upsert({
     order_id: orderId,
     order_number: String(order.order_number || order.name || ''),
     line_item_key: itemKey,
@@ -16,8 +16,8 @@ const registrarCompraAdicional = async ({ supabase, order, lineItem, userId, cha
     challenge_id: challengeId,
     quantity: cantidad,
     estado: 'pendiente_asignacion',
-  }, { onConflict: 'order_id,line_item_key', ignoreDuplicates: true });
+  }, { onConflict: 'order_id,line_item_key', ignoreDuplicates: true }).select('id');
   if (error) throw error;
-  return { orderId, cantidad, itemKey };
+  return { orderId, cantidad, itemKey, creado: Array.isArray(data) && data.length > 0 };
 };
 module.exports = { registrarCompraAdicional, cantidadPositiva, claveItem };
