@@ -6,13 +6,19 @@ const createDb = () => {
   let writes = 0;
   const supabase = { from: (table) => {
     assert.equal(table, 'shopify_unidades_pendientes');
-    return { upsert: async (row, opts) => {
-      writes++;
-      assert.equal(opts.onConflict, 'order_id,line_item_key');
-      assert.equal(opts.ignoreDuplicates, true);
-      if (!rows.find(x => x.order_id === row.order_id && x.line_item_key === row.line_item_key)) rows.push(row);
-      return { error: null };
-    } };
+    return { upsert: (row, opts) => ({
+      select: async (columns) => {
+        writes++;
+        assert.equal(columns, 'id');
+        assert.equal(opts.onConflict, 'order_id,line_item_key');
+        assert.equal(opts.ignoreDuplicates, true);
+        if (rows.find(x => x.order_id === row.order_id && x.line_item_key === row.line_item_key)) {
+          return { data: [], error: null };
+        }
+        rows.push(row);
+        return { data: [{ id: 'test-id' }], error: null };
+      },
+    }) };
   } };
   return { supabase, rows, getWrites: () => writes };
 };
@@ -30,8 +36,10 @@ test('dos órdenes distintas del mismo desafío conservan dos derechos sin crear
 });
 test('el reintento de la misma orden y línea no duplica derechos', async () => {
   const db = createDb();
-  await registrarCompraAdicional(args(db.supabase));
-  await registrarCompraAdicional(args(db.supabase));
+  const first = await registrarCompraAdicional(args(db.supabase));
+  const retry = await registrarCompraAdicional(args(db.supabase));
+  assert.equal(first.creado, true);
+  assert.equal(retry.creado, false);
   assert.equal(db.rows.length, 1);
 });
 test('dos unidades de orden adicional se conservan para asignar', async () => {
@@ -40,7 +48,7 @@ test('dos unidades de orden adicional se conservan para asignar', async () => {
   assert.equal(db.rows[0].quantity, 2);
 });
 test('errores de base son visibles y no se silencian', async () => {
-  const db = { from: () => ({ upsert: async () => ({error: new Error('base no disponible')}) }) };
+  const db = { from: () => ({ upsert: () => ({select: async () => ({data:null,error: new Error('base no disponible')}) }) }) };
   await assert.rejects(registrarCompraAdicional(args(db)), /base no disponible/);
 });
 test('validar datos incompletos y cantidades inválidas', async () => {
