@@ -21,7 +21,7 @@ const act = (id, km, fecha = '2026-09-02T07:00:00') => ({ id, user_id: U, distan
 const tablas = ({ ucs = [uc()], actividades = [act('a1', 12)] } = {}) => ({ users: [USUARIO], user_challenges: ucs, challenges: [CH], activities: actividades, progreso_eventos: [] });
 
 const correr = async ({ tablasIniciales, carrera = false, pedido, flag = 'reanudar,eliminar_actividad,efectos,modalidad', pdfFalso = true }) => {
-  const entorno = { PRUEBA_PDF_FALSO: pdfFalso ? '1' : '0' };
+  const entorno = { PRUEBA_PDF_FALSO: pdfFalso ? '1' : '0', ADMIN_EMAILS: 'admin-prueba@korva.run' };
   if (carrera) entorno.PRUEBA_MOTOR_GANA_ANTES_DE = UC;
   const b = await levantarBackend({ flag, tablas: tablasIniciales, entorno });
   const r = await pedido(b);
@@ -101,7 +101,7 @@ test('Carga manual con TODAS las flags apagadas: mismo comportamiento viejo (com
 test('/test/certificado con serial existente: lo REUTILIZA (no escribe) y reenvÃ­a ese certificado', async () => {
   const x = await correr({
     tablasIniciales: tablas({ ucs: [uc({ status: 'completed', certificado_serial: 'KORVA-2026-0042', completed_at: '2026-09-10T00:00:00' })] }),
-    pedido: (b) => b.pedir({ metodo: 'GET', ruta: `/test/certificado/${U}/c1` }),
+    pedido: (b) => b.pedir({ metodo: 'GET', ruta: `/test/certificado/${U}/c1`, headers: { Authorization: 'Bearer token-admin-prueba' } }),
   });
   assert.equal(x.r.body.ok, true);
   assert.match(x.r.body.mensaje, /KORVA-2026-0042/);
@@ -112,7 +112,7 @@ test('/test/certificado con serial existente: lo REUTILIZA (no escribe) y reenvÃ
 test('/test/certificado sin serial: lo reserva con CAS; si el PDF falla, libera la reserva (se puede reintentar)', async () => {
   const ok = await correr({
     tablasIniciales: tablas({ ucs: [uc({ status: 'completed', completed_at: '2026-09-10T00:00:00' })] }),
-    pedido: (b) => b.pedir({ metodo: 'GET', ruta: `/test/certificado/${U}/c1` }),
+    pedido: (b) => b.pedir({ metodo: 'GET', ruta: `/test/certificado/${U}/c1`, headers: { Authorization: 'Bearer token-admin-prueba' } }),
   });
   assert.equal(ok.r.body.ok, true);
   assert.ok(ok.fila.certificado_serial);
@@ -121,7 +121,7 @@ test('/test/certificado sin serial: lo reserva con CAS; si el PDF falla, libera 
 
   const falla = await correr({
     tablasIniciales: tablas({ ucs: [uc({ status: 'completed', completed_at: '2026-09-10T00:00:00' })] }),
-    pedido: (b) => b.pedir({ metodo: 'GET', ruta: `/test/certificado/${U}/c1` }),
+    pedido: (b) => b.pedir({ metodo: 'GET', ruta: `/test/certificado/${U}/c1`, headers: { Authorization: 'Bearer token-admin-prueba' } }),
     pdfFalso: false,
   });
   assert.equal(falla.r.body.error, 'No se pudo generar el certificado');
@@ -133,7 +133,7 @@ test('/test/reenviar-certificados: reserva con CAS y solo toca los que no tienen
   const otro = uc({ id: 'a0000000-0000-4000-8000-000000000002', status: 'shipped', certificado_serial: 'KORVA-2026-0007' });
   const x = await correr({
     tablasIniciales: tablas({ ucs: [uc({ status: 'cargado', completed_at: '2026-09-10T00:00:00' }), otro] }),
-    pedido: (b) => b.pedir({ metodo: 'GET', ruta: '/test/reenviar-certificados' }),
+    pedido: (b) => b.pedir({ metodo: 'GET', ruta: '/test/reenviar-certificados', headers: { Authorization: 'Bearer token-admin-prueba' } }),
   });
   assert.equal(x.r.body.total, 1);
   assert.ok(x.fila.certificado_serial);
