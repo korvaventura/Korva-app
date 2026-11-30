@@ -66,6 +66,12 @@ global.fetch = async (url, init) => {
 const original = Module._load;
 Module._load = function cargar(pedido, padre, esPrincipal) {
   if (pedido === '@supabase/supabase-js') {
+    // Solo en el proceso de pruebas: simula un JWT administrativo explícito.
+    memoria.cliente.auth = {
+      getUser: async (token) => token === 'token-admin-prueba'
+        ? { data: { user: { email: 'admin-prueba@korva.run' } }, error: null }
+        : { data: { user: null }, error: { message: 'Token inválido' } },
+    };
     return { createClient: () => memoria.cliente };
   }
   // PRUEBA_PDF_FALSO=1: el certificado se "genera" sin Python ni Storage (PDF de prueba).
