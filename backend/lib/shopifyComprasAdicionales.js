@@ -20,4 +20,26 @@ const registrarCompraAdicional = async ({ supabase, order, lineItem, userId, cha
   if (error) throw error;
   return { orderId, cantidad, itemKey, creado: Array.isArray(data) && data.length > 0 };
 };
-module.exports = { registrarCompraAdicional, cantidadPositiva, claveItem };
+
+/**
+ * Primera orden que toma (usuario, desafío) queda como dueña del alta.
+ * Otra orden, aunque llegue antes de finalizar la primera, no puede activar una
+ * segunda inscripción: debe conservarse como compra adicional pendiente.
+ * El mismo order_id puede reintentar el alta si el proceso se interrumpió.
+ */
+const reservarInscripcionShopify = async ({ supabase, userId, challengeId, orderId }) => {
+  if (!userId || !challengeId || !orderId) throw new Error('Reserva Shopify: datos incompletos');
+  const { data, error } = await supabase.from('shopify_inscripcion_reservas')
+    .upsert({
+      purchaser_user_id: userId, challenge_id: challengeId, order_id: String(orderId),
+    }, { onConflict: 'purchaser_user_id,challenge_id', ignoreDuplicates: true })
+    .select('order_id');
+  if (error) throw error;
+  if (Array.isArray(data) && data.length > 0) return { propia: true, nueva: true };
+  const { data: existente, error: errorLeer } = await supabase.from('shopify_inscripcion_reservas')
+    .select('order_id').eq('purchaser_user_id', userId).eq('challenge_id', challengeId).maybeSingle();
+  if (errorLeer || !existente) throw errorLeer || new Error('No se pudo leer reserva Shopify');
+  return { propia: String(existente.order_id) === String(orderId), nueva: false };
+};
+
+module.exports = { registrarCompraAdicional, reservarInscripcionShopify, cantidadPositiva, claveItem };
