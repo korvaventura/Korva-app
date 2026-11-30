@@ -92,8 +92,9 @@ const crearSupabaseMemoria = (tablas = {}, opciones = {}) => {
       if (opciones.fallar && opciones.fallar(op)) return { data: null, error: { message: 'falla simulada', code: 'XX000' } };
       if (op.tipo === 'upsert') {
         // upsert(fila, { onConflict }): actualiza la fila con el mismo valor en esa columna o inserta.
-        const col = (op.opciones && op.opciones.onConflict) || 'id';
-        const existente = db[tabla].find((f) => f[col] !== undefined && f[col] === op.valores[col]);
+        const columnas = String((op.opciones && op.opciones.onConflict) || 'id').split(',').map((c) => c.trim());
+        const existente = db[tabla].find((f) => columnas.every((col) =>
+          f[col] !== undefined && op.valores[col] !== undefined && f[col] === op.valores[col]));
         if (existente && op.opciones.ignoreDuplicates) return { data: op.devolver ? [] : null, error: null }; // ON CONFLICT DO NOTHING
         if (existente) {
           Object.assign(existente, JSON.parse(JSON.stringify(op.valores)));
