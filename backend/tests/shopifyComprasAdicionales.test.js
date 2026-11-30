@@ -130,3 +130,40 @@ test('webhook real: dos inscripciones activas preexistentes no provocan una terc
   assert.equal(salida.db.shopify_unidades_pendientes.length, 1);
   assert.equal(salida.db.progreso_eventos.length, 0);
 });
+
+test('webhooks simultáneos de dos órdenes: una inscripción y otra unidad pendiente', async () => {
+  const secreto = 'shopify-concurrencia-test';
+  const U = '11111111-1111-4111-8111-111111111111';
+  const C = 'ae54af78-dc6f-4cf5-af31-2c077ba58048';
+  const b = await levantarBackend({
+    flag: '',
+    entorno: {
+      SHOPIFY_WEBHOOK_SECRET: secreto,
+      SHOPIFY_COMPRAS_ADICIONALES: '1',
+      PRUEBA_PDF_FALSO: '1',
+    },
+    tablas: {
+      users: [{ id: U, email: 'simultaneo@ejemplo.com', name: 'Cliente Simultáneo', bib_number: '0099' }],
+      challenges: [{ id: C, title: 'Fin del Mundo', total_distance_km: 103,
+        modalidades: [{ tipo: 'run', version: 'estandar', distancia_km: 103 }] }],
+      user_challenges: [], activities: [], progreso_eventos: [],
+      shopify_orders_procesadas: [], shopify_inscripcion_reservas: [], shopify_unidades_pendientes: [],
+    },
+  });
+  const pedido = (id, itemId) => {
+    const crudo = JSON.stringify({ id, order_number: id, email: 'simultaneo@ejemplo.com',
+      line_items: [{ id: itemId, product_id: 8780043288754, quantity: 1 }] });
+    return b.pedir({ metodo: 'POST', ruta: '/shopify/webhook/order', crudo,
+      headers: { 'x-shopify-hmac-sha256': crypto.createHmac('sha256', secreto).update(crudo).digest('base64') } });
+  };
+  const [uno, dos] = await Promise.all([pedido(8001,71), pedido(8002,72)]);
+  const salida = await b.cerrar();
+  assert.equal(uno.status, 200, JSON.stringify(uno.body));
+  assert.equal(dos.status, 200, JSON.stringify(dos.body));
+  assert.equal(salida.db.user_challenges.length, 1, 'no se permiten dos altas simultáneas');
+  assert.equal(salida.db.user_challenges[0].status, 'active');
+  assert.equal(salida.db.shopify_inscripcion_reservas.length, 1);
+  assert.equal(salida.db.shopify_unidades_pendientes.length, 1);
+  assert.equal(salida.db.progreso_eventos.length, 0);
+  assert.equal(salida.efectos.emails.filter(e => e.para === 'simultaneo@ejemplo.com' && /Desafío/.test(e.asunto)).length <= 1, true);
+});
