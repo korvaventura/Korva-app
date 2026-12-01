@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'react';
+﻿import { useEffect, useMemo, useState } from 'react';
 import { ActivityIndicator, ScrollView, StyleSheet, Text, TouchableOpacity, View } from 'react-native';
 import MapaRecorrido3D from './MapaRecorrido3D';
 import MapaLinea from './MapaLinea';
@@ -83,7 +83,7 @@ export default function GpsAventura({ kmSesion = 0, distanciaTxt, tiempoTxt, rit
 
       {estado === 'listo' && (
         <View style={styles.estilos}>
-          [
+          {[
             { key: 'linea', label: t('gps.lineMap') },
             { key: 'relieve', label: t('gps.terrainMap') },
           ].map((item) => (

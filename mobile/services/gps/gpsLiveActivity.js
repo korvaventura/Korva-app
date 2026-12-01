@@ -5,7 +5,7 @@ const activity = Platform.OS === 'ios' ? requireOptionalNativeModule('KorvaLiveG
 let pending = Promise.resolve();
 let nextUpdateAt = 0;
 
-export function sincronizarActividadGps(sesion, { transition = false } = {}) {
+export function sincronizarActividadGps(sesion, { transition = false, language = 'es' } = {}) {
   if (!activity || !sesion?.sessionId) return;
   const now = Date.now();
   if (!transition && now < nextUpdateAt) return;
@@ -26,7 +26,7 @@ export function sincronizarActividadGps(sesion, { transition = false } = {}) {
     let average = '—';
     if (elapsed > 0 && km > 0) {
       if (isRide) {
-        average = `${(km * 3600 / elapsed).toFixed(1).replace('.', ',')} km/h`;
+        average = `${(km * 3600 / elapsed).toFixed(1).replace('.', language === 'en' ? '.' : ',')} km/h`;
       } else {
         const pace = Math.round(elapsed / km);
         average = `${Math.floor(pace / 60)}:${String(pace % 60).padStart(2, '0')} /km`;
@@ -34,11 +34,11 @@ export function sincronizarActividadGps(sesion, { transition = false } = {}) {
     }
     await activity.sync(
       sesion.sessionId,
-      isRide ? 'Bici' : 'Correr / Caminar',
+      isRide ? (language === 'en' ? 'Cycling' : 'Bici') : (language === 'en' ? 'Running / Walking' : 'Correr / Caminar'),
       elapsed,
       recording ? Math.min(segmentStart, now) - accumulated : null,
       average,
-      `${km.toFixed(2).replace('.', ',')} km`,
+      `${km.toFixed(2).replace('.', language === 'en' ? '.' : ',')} km`,
       transition
     );
   }).catch((error) => console.warn('Korva GPS: actividad en vivo', error));

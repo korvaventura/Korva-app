@@ -184,7 +184,7 @@ export default function GpsTrackerScreen({ navigation }) {
       intentoGuardado = true;
       await escucharUbicacion();
       publicar(nueva, { persistir: false });
-      sincronizarActividadGps(nueva, { transition: true });
+      sincronizarActividadGps(nueva, { transition: true, language });
       setAhoraMs(Date.now());
       setPrecision(null);
     } catch (e) {
@@ -207,7 +207,7 @@ export default function GpsTrackerScreen({ navigation }) {
     const pausada = pausarSesionGps(ultima, Date.now());
     await guardarSesionGpsLocal(pausada);
     publicar(pausada, { persistir: false });
-    sincronizarActividadGps(pausada, { transition: true });
+    sincronizarActividadGps(pausada, { transition: true, language });
     setEstadoGps('pausado');
   };
 
@@ -224,7 +224,7 @@ export default function GpsTrackerScreen({ navigation }) {
       intentoGuardado = true;
       await escucharUbicacion();
       publicar(reanudada, { persistir: false });
-      sincronizarActividadGps(reanudada, { transition: true });
+      sincronizarActividadGps(reanudada, { transition: true, language });
       setAhoraMs(Date.now());
     } catch (e) {
       if (intentoGuardado) {
@@ -246,7 +246,7 @@ export default function GpsTrackerScreen({ navigation }) {
     const fin = finalizarSesionGps(ultima, Date.now());
     await guardarSesionGpsLocal(fin);
     publicar(fin, { persistir: false });
-    sincronizarActividadGps(fin, { transition: true });
+    sincronizarActividadGps(fin, { transition: true, language });
     setEstadoGps('finalizado');
   };
 

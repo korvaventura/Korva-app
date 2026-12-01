@@ -11,7 +11,7 @@ struct KorvaGpsWidget: Widget {
     ActivityConfiguration(for: KorvaGpsAttributes.self) { context in
       VStack(spacing: 10) {
         ZStack(alignment: .trailing) {
-          Text(context.state.timerStart == nil ? "En pausa" : context.attributes.sport)
+          Text(context.state.timerStart == nil ? (isEnglish(context.attributes.sport) ? "Paused" : "En pausa") : context.attributes.sport)
             .font(.subheadline.weight(.semibold))
             .frame(maxWidth: .infinity)
           mark
@@ -26,7 +26,7 @@ struct KorvaGpsWidget: Widget {
       DynamicIsland {
         DynamicIslandExpandedRegion(.leading) { mark }
         DynamicIslandExpandedRegion(.center) {
-          Text(context.state.timerStart == nil ? "En pausa" : context.attributes.sport)
+          Text(context.state.timerStart == nil ? (isEnglish(context.attributes.sport) ? "Paused" : "En pausa") : context.attributes.sport)
             .foregroundStyle(.white)
         }
         DynamicIslandExpandedRegion(.bottom) { metrics(context).foregroundStyle(.white) }
@@ -40,13 +40,21 @@ struct KorvaGpsWidget: Widget {
     }
   }
 
+  private func isEnglish(_ sport: String) -> Bool {
+    return sport == "Cycling" || sport == "Running / Walking"
+  }
+
+  private func isCycling(_ sport: String) -> Bool {
+    return sport == "Bici" || sport == "Cycling"
+  }
+
   private var mark: some View {
     Text("K").font(.subheadline.weight(.black)).foregroundStyle(orange)
   }
 
   private func metrics(_ context: ActivityViewContext<KorvaGpsAttributes>) -> some View {
     HStack(spacing: 6) {
-      metric("Tiempo") {
+      metric(isEnglish(context.attributes.sport) ? "Time" : "Tiempo") {
         if let start = context.state.timerStart {
           Text(timerInterval: start...Date.distantFuture, countsDown: false)
             .multilineTextAlignment(.center)
@@ -55,10 +63,10 @@ struct KorvaGpsWidget: Widget {
           Text(String(format: "%02d:%02d", seconds / 60, seconds % 60))
         }
       }
-      metric(context.attributes.sport == "Bici" ? "Velocidad media" : "Ritmo medio") {
+      metric(isCycling(context.attributes.sport) ? (isEnglish(context.attributes.sport) ? "Avg. Speed" : "Velocidad media") : (isEnglish(context.attributes.sport) ? "Avg. Pace" : "Ritmo medio")) {
         Text(context.state.average)
       }
-      metric("Distancia") { Text(context.state.distance) }
+      metric(isEnglish(context.attributes.sport) ? "Distance" : "Distancia") { Text(context.state.distance) }
     }
   }
 
