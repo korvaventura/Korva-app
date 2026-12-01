@@ -292,10 +292,22 @@ export default function GpsTrackerScreen({ navigation }) {
         navigation.goBack();
       }
     } catch (e) {
-      Alert.alert(
-        t('gps.pendingTitle'),
-        t('gps.pendingCopy')
-      );
+      if (
+        e?.status === 400 &&
+        e?.message === 'Recorrido GPS inv?lido o insuficiente.'
+      ) {
+        Alert.alert(
+          language === 'en' ? 'Insufficient GPS distance' : 'Recorrido GPS insuficiente',
+          language === 'en'
+            ? 'At least 10 meters of valid GPS movement are required to save this activity.'
+            : 'Se necesitan al menos 10 metros de recorrido GPS v?lido para registrar la actividad.'
+        );
+      } else {
+        Alert.alert(
+          t('gps.pendingTitle'),
+          t('gps.pendingCopy')
+        );
+      }
     } finally {
       setConfirmando(false);
     }
