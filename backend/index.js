@@ -1250,7 +1250,7 @@ const getChallengesByIds = async (challengeIds) => {
   return map;
 };
 
-app.post('/admin/marcar-cargado', async (req, res) => {
+app.post('/admin/marcar-cargado', requireAdmin, async (req, res) => {
   const { user_challenge_id } = req.body;
   try {
     const { data: uc } = await supabase
@@ -1286,7 +1286,7 @@ app.post('/admin/marcar-cargado', async (req, res) => {
   }
 });
 
-app.post('/admin/medalla-enviada', async (req, res) => {
+app.post('/admin/medalla-enviada', requireAdmin, async (req, res) => {
   const { user_challenge_id, tracking_number, notificar = true, reenviar = false } = req.body;
   try {
     let uc;
@@ -1337,7 +1337,7 @@ app.post('/admin/medalla-enviada', async (req, res) => {
   }
 });
 
-app.post('/admin/grupo-enviado', async (req, res) => {
+app.post('/admin/grupo-enviado', requireAdmin, async (req, res) => {
   const { user_challenge_ids, tracking_number } = req.body;
   if (!Array.isArray(user_challenge_ids) || user_challenge_ids.length === 0) {
     return res.json({ error: 'Faltan user_challenge_ids' });
@@ -1486,7 +1486,7 @@ async function obtenerPedidosGrupales() {
   return resultado;
 }
 
-app.get('/admin/export-envios', async (req, res) => {
+app.get('/admin/export-envios', requireAdmin, async (req, res) => {
   try {
     const pedidos = await obtenerPedidosGrupales();
 
@@ -1525,7 +1525,7 @@ app.get('/admin/export-envios', async (req, res) => {
   }
 });
 
-app.get('/admin/todos-inscriptos', async (req, res) => {
+app.get('/admin/todos-inscriptos', requireAdmin, async (req, res) => {
   try {
     const { data, error } = await supabase.rpc('get_todos_inscriptos');
     if (error) throw error;
@@ -1553,7 +1553,7 @@ app.get('/admin/evidencias', requireAdmin, async (req, res) => {
   }
 });
 
-app.get('/admin/challenges-activos', async (req, res) => {
+app.get('/admin/challenges-activos', requireAdmin, async (req, res) => {
   try {
     const { data, error } = await supabase
       .from('user_challenges')
@@ -1599,7 +1599,7 @@ app.get('/admin/challenges-activos', async (req, res) => {
   }
 });
 
-app.get('/admin/registro-grupos', async (req, res) => {
+app.get('/admin/registro-grupos', requireAdmin, async (req, res) => {
   try {
     const { data, error } = await supabase
       .from('user_challenges')
@@ -1652,7 +1652,7 @@ app.get('/admin/registro-grupos', async (req, res) => {
   }
 });
 
-app.get('/admin/pedidos-grupales', async (req, res) => {
+app.get('/admin/pedidos-grupales', requireAdmin, async (req, res) => {
   try {
     const resultado = await obtenerPedidosGrupales();
     res.json(resultado);
@@ -2123,7 +2123,7 @@ app.post('/usuarios/push-token', async (req, res) => {
   }
 });
 
-app.post('/admin/challenges', async (req, res) => {
+app.post('/admin/challenges', requireAdmin, async (req, res) => {
   const { title, description, historia, sport_type, price_usd, medal_image_url, link_mercadopago, link_shopify } = req.body;
   // Versiones Estándar/Extendida: se guarda `version` + label nuevo y se mantiene `tipo` (run/ride)
   // solo por compatibilidad con apps publicadas. La versión no es deporte.
@@ -2205,7 +2205,7 @@ app.get('/actividades/:userId', async (req, res) => {
   }
 });
 
-app.put('/admin/challenges/:id', async (req, res) => {
+app.put('/admin/challenges/:id', requireAdmin, async (req, res) => {
   const { id } = req.params;
   const { title, description, historia, price_usd, price_ars, medal_image_url, imagen_portada, galeria, link_mercadopago, link_shopify, oferta_texto, checkpoints } = req.body;
   try {
@@ -2324,7 +2324,7 @@ app.delete('/actividades/:actividadId', async (req, res) => {
   }
 });
 
-app.get('/admin/metricas', async (req, res) => {
+app.get('/admin/metricas', requireAdmin, async (req, res) => {
   try {
     const { count: totalUsuarios } = await supabase
       .from('users')
