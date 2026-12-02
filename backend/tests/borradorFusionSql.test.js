@@ -41,3 +41,8 @@ test('el borrador no es una migracion activa', () => {
  assert.match(sql,/STAGING ONLY/i);
  assert.match(sql,/NO EJECUTAR EN PRODUCCION/i);
 });
+
+test('si el comprador anterior no existe, no inventa un exito de vinculacion', () => {
+ assert.match(sql,/COMPRADOR_NO_EXISTE_NO_SE_PUEDE_PROBAR_VINCULACION_PREVIA/);
+ assert.doesNotMatch(sql,/if v_comprador\.id is null then[\s\S]*?return jsonb_build_object\('estado', 'YA_VINCULADO'/i);
+});
