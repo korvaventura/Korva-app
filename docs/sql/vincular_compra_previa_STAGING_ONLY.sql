@@ -56,21 +56,17 @@ begin
   select * into v_destino from public.users
   where id = p_auth_user_id for update;
 
-  -- Repeticion segura: la cuenta ya existe y el perfil antiguo fue retirado.
-  if not found and p_comprador_id = p_auth_user_id then
-    raise exception 'PERFIL_NO_ENCONTRADO';
-  end if;
+  -- Una llamada sobre el mismo ID no realiza transferencias.
   if p_comprador_id = p_auth_user_id then
     if v_destino.id is null or lower(btrim(v_destino.email)) <> v_auth_email then
       raise exception 'PERFIL_Y_AUTH_NO_COINCIDEN';
     end if;
     return jsonb_build_object('estado', 'YA_VINCULADO', 'inscripciones', 0, 'actividades', 0);
   end if;
+  -- No declarar una fusion previa exitosa sin comprobante durable que
+  -- vincule el ID del comprador antiguo con esta cuenta. Por ahora bloquear.
   if v_comprador.id is null then
-    if v_destino.id is not null and lower(btrim(v_destino.email)) = v_auth_email then
-      return jsonb_build_object('estado', 'YA_VINCULADO', 'inscripciones', 0, 'actividades', 0);
-    end if;
-    raise exception 'COMPRADOR_NO_EXISTE';
+    raise exception 'COMPRADOR_NO_EXISTE_NO_SE_PUEDE_PROBAR_VINCULACION_PREVIA';
   end if;
   if v_destino.id is not null then
     raise exception 'CUENTA_DESTINO_EXISTE_REQUIERE_REVISION';
