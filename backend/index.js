@@ -266,7 +266,7 @@ app.get('/test/reenviar-todos-bibs-nuevos', async (req, res) => {
   }
 });
 
-app.get('/test/bib/:userId/:challengeId', async (req, res) => {
+app.get('/test/bib/:userId/:challengeId', requireAdmin, async (req, res) => {
   const { userId, challengeId } = req.params;
   try {
     const { data: user } = await supabase.from('users').select('id, name, email').eq('id', userId).single();
@@ -734,13 +734,14 @@ app.get('/', (req, res) => {
   res.json({ mensaje: 'Bienvenido al backend de Korva 🏅', estado: 'funcionando' });
 });
 
-app.get('/test-db', async (req, res) => {
+app.get('/test-db', requireAdmin, async (req, res) => {
   try {
-    const { data, error } = await supabase.from('users').select('*').limit(1);
+    const { error } = await supabase.from('users').select('id').limit(1);
     if (error) throw error;
-    res.json({ mensaje: 'Conexion a Supabase exitosa 🎉', data });
+    res.json({ mensaje: 'Conexion a Supabase exitosa 🎉' });
   } catch (error) {
-    res.json({ mensaje: 'Supabase conectado', detalle: error.message });
+    console.error('Diagnostico de conexion DB fallido:', error.message);
+    res.status(503).json({ error: 'No se pudo verificar la conexion a la base.' });
   }
 });
 
