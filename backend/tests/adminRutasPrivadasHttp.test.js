@@ -21,7 +21,7 @@ test('every /admin route is guarded with requireAdmin before handler', () => {
   for (const [method, route] of protectedRoutes) {
     const declaration = actual.find((m) => m[1] === method && m[2] === route);
     assert.ok(declaration, `missing ${method.toUpperCase()} ${route}`);
-    assert.match(declaration[3], /^ requireAdmin, async \(req, res\) => \{$/, `unguarded ${route}`);
+    assert.match(declaration[3].trimEnd(), /^ requireAdmin, async \(req, res\) => \{$/, `unguarded ${route}`);
   }
 });
 
