@@ -302,7 +302,8 @@ test('D-V1 (caminos viejos): certificado con la distancia de la versión — car
 
   const cargado = await correr({
     ini: tablas({ ucs: [uc({ version: 'extendida', modalidad: 'ride', status: 'completed', km_completed: 310, completed_at: '2026-09-20T00:00:00' })] }),
-    pedidos: [(b) => b.pedir({ metodo: 'POST', ruta: '/admin/marcar-cargado', body: { user_challenge_id: 'uc1' } })],
+    entorno: { ADMIN_EMAILS: 'admin-prueba@korva.run' },
+    pedidos: [(b) => b.pedir({ metodo: 'POST', ruta: '/admin/marcar-cargado', body: { user_challenge_id: 'uc1' }, headers: { Authorization: 'Bearer token-admin-prueba' } })],
   });
   assert.deepEqual(cargado.efectos.certificados.map((c) => c.km), [309]);
 
