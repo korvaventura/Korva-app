@@ -44,6 +44,7 @@ const { enviarEmailInscripcion, enviarEmailMedallaEnCamino, enviarEmailCompletad
 const { enviarNotificacionProgreso } = require('./routes/notificaciones');
 const { generarCertificado } = require('./generador_bib');
 const requireAdmin = require('./middleware/requireAdmin');
+const { loginHandler: htmlAdminLogin } = require('./middleware/htmlAdminAccess');
 const emailsModulo = require('./routes/emails');
 
 const app = express();
@@ -111,6 +112,9 @@ app.use('/progreso-desglose', progresoDesgloseRoutes);
 app.use('/garmin', require('./routes/garminConsent').crearGarminConsentRoutes({ supabase }));
 app.use('/garmin', crearGarminPushRoutes({ supabase }));
 app.use(express.json({ limit: '10mb' }));
+
+// Login del Admin HTML de Netlify (contraseña validada en Railway).
+app.post('/admin/html-login', htmlAdminLogin);
 
 app.use('/actividades/gps', crearActividadGpsRoutes({ supabase, procesadorEventos }));
 app.use('/movimiento-personal', crearMovimientoPersonalRoutes({ supabase }));
