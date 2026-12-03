@@ -11,6 +11,7 @@
 // Este archivo todavía NO está importado/montado en index.js: por sí solo
 // no cambia ningún comportamiento de producción.
 const { createClient } = require('@supabase/supabase-js');
+const { verifyToken } = require('./htmlAdminAccess');
 
 const supabase = createClient(process.env.SUPABASE_URL, process.env.SUPABASE_SECRET);
 
@@ -23,6 +24,12 @@ const requireAdmin = async (req, res, next) => {
   try {
     const authHeader = req.headers.authorization || '';
     const [scheme, token] = authHeader.split(' ');
+
+    // El HTML original usa sesión firmada; la app móvil conserva JWT de Supabase.
+    if (scheme === 'KorvaAdmin' && verifyToken(token)) {
+      req.adminEmail = 'html-admin';
+      return next();
+    }
 
     if (scheme !== 'Bearer' || !token) {
       return res.status(401).json({ error: 'Falta token de autenticación.' });
