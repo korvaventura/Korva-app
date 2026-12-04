@@ -41,7 +41,7 @@ function crearInventarioRoutes({ supabase }) {
       for(const d of depositos) {
         const st=(byItem.get(i.id)||[]).find(x=>x.deposito_id===d.id);
         verificado[d.id]=Boolean(st?.verificado);
-        saldo[d.id]=st?.verificado ? st.stock : null; // NUNCA mostrar 0 inventado.
+        saldo[d.id]=st ? st.stock : null; // Valor registrado, puede ser estimado: verificar siempre verificado[deposito].
       }
       const a=avail.get(i.id)||{};
       return {
