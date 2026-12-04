@@ -1,8 +1,8 @@
 'use strict';
 const express = require('express');
 
-// Las únicas escrituras son movimientos del inventario.
-// NUNCA modifica users, user_challenges, actividades, Shopify o correos.
+// Las escrituras son movimientos de stock o reservas administrativas.
+// NUNCA modifica users, user_challenges, actividades, Shopify ni correos.
 // requireAdmin se aplica ANTES de montar este router.
 function crearInventarioRoutes({ supabase }) {
   const router = express.Router();
@@ -74,6 +74,33 @@ function crearInventarioRoutes({ supabase }) {
       .order('fecha_reserva',{ascending:false}).limit(Math.min(requested,500)));
     res.set('Cache-Control','no-store');
     res.json({items:rows,nota:'Reservas por compra desde activación. No incluye pedidos históricos.'});
+  }));
+
+  // Uso previsto: Claude da el alta normal y pasa el ID exacto de la
+  // inscripción creada. Esta operación reserva 1 medalla, sin tocar progreso.
+  router.post('/reserva-manual',safe(async(req,res)=>{
+    const b=req.body||{};
+    if(!itemValido(b.inscripcion_id)) return error(res,400,'Necesitamos el ID exacto de la inscripción.');
+    if(!['stripe','cortesia','otro_pago','ajuste'].includes(b.canal)) return error(res,400,'Canal manual inválido.');
+    if(!esTexto(b.referencia,120)||!/^[a-zA-Z0-9._:/#-]+$/.test(b.referencia)) return error(res,400,'Referencia estable obligatoria.');
+    if(b.deposito_id!=null && b.deposito_id!=='' && !esTexto(b.deposito_id,30)) return error(res,400,'Depósito inválido.');
+    if(!esTexto(b.creado_por,100)) return error(res,400,'Operador obligatorio.');
+    if(b.nota!=null && typeof b.nota!=='string') return error(res,400,'Nota inválida.');
+    if(b.nota?.length>500) return error(res,400,'Nota demasiado larga.');
+    if(b.canal==='cortesia'&&!esTexto(b.nota||'',500)) return error(res,400,'La cortesía necesita motivo.');
+    const {data, error:err}=await supabase.rpc('inventario_reservar_alta_manual',{
+      p_inscripcion:b.inscripcion_id,
+      p_canal:b.canal,p_referencia:b.referencia,
+      p_deposito:b.deposito_id||null,p_operador:b.creado_por,
+      p_nota:b.nota||null
+    });
+    if(err) {
+      console.warn('[inventario] reserva manual rechazada:',err.message);
+      return error(res,409,err.message);
+    }
+    res.set('Cache-Control','no-store');
+    res.json({ok:true,reserva_id:data,inscripcion_id:b.inscripcion_id,
+      mensaje:'Reserva registrada o previamente existente; no se creó otra inscripción.'});
   }));
 
   router.get('/movimientos',safe(async (req,res)=>{
