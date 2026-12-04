@@ -44,6 +44,7 @@ const { enviarEmailInscripcion, enviarEmailMedallaEnCamino, enviarEmailCompletad
 const { enviarNotificacionProgreso } = require('./routes/notificaciones');
 const { generarCertificado } = require('./generador_bib');
 const requireAdmin = require('./middleware/requireAdmin');
+const { crearInventarioRoutes } = require('./routes/inventario');
 const { loginHandler: htmlAdminLogin } = require('./middleware/htmlAdminAccess');
 const emailsModulo = require('./routes/emails');
 
@@ -115,6 +116,9 @@ app.use(express.json({ limit: '10mb' }));
 
 // Login del Admin HTML de Netlify (contraseña validada en Railway).
 app.post('/admin/html-login', htmlAdminLogin);
+
+// Inventario separado del flujo de envíos. NO descuenta stock automáticamente.
+app.use('/admin/inventario', requireAdmin, crearInventarioRoutes({ supabase }));
 
 app.use('/actividades/gps', crearActividadGpsRoutes({ supabase, procesadorEventos }));
 app.use('/movimiento-personal', crearMovimientoPersonalRoutes({ supabase }));
