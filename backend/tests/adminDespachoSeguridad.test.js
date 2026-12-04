@@ -101,7 +101,7 @@ test('grupo enviado: permite completed y cargado, nunca shipped, y requiere trac
   const res=response();
   await handler({body:{user_challenge_ids:['id1','id2'],tracking_number:' TRACK123 '}},res);
   assert.equal(res.statusCode,200);
-  assert.deepEqual([...estados],['completed','cargado']);
+  assert.equal(JSON.stringify(estados),JSON.stringify(['completed','cargado']));
   assert.equal(trackingGuardado,'TRACK123');
   assert.equal(envios,2);
   const invalid=response();
