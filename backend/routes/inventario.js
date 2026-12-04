@@ -24,12 +24,18 @@ function crearInventarioRoutes({ supabase }) {
   const itemValido = v => typeof v==='string' && UUID.test(v);
 
   router.get('/', safe(async (_req,res) => {
-    const [items, depositos, stocks, available] = await Promise.all([
+    const [items, depositos, stocks, available, reservadas] = await Promise.all([
       revisar('items',supabase.from('inventario_items').select('id,challenge_id,medal_code,nombre,sku_simplifica,stock_minimo').eq('activo',true).order('nombre')),
       revisar('depositos',supabase.from('inventario_depositos').select('id,nombre,activo').order('id')),
       revisar('stock',supabase.from('inventario_stock').select('item_id,deposito_id,stock,verificado')),
       revisar('disponible',supabase.from('inventario_disponible_venta').select('item_id,stock_total,comprometidos,disponible_venta,stock_verificado')),
+      revisar('reservas',supabase.from('inventario_reservas_nuevas').select('item_id,deposito_id,unidades_reservadas')),
     ]);
+    const reservasMap=new Map();
+    for(const x of reservadas) {
+      if (!reservasMap.has(x.item_id)) reservasMap.set(x.item_id,{});
+      reservasMap.get(x.item_id)[x.deposito_id||'sin_asignar']=(reservasMap.get(x.item_id)[x.deposito_id||'sin_asignar']||0)+x.unidades_reservadas;
+    }
     const avail=new Map(available.map(x=>[x.item_id,x]));
     const byItem=new Map();
     for(const line of stocks) {
@@ -48,6 +54,8 @@ function crearInventarioRoutes({ supabase }) {
         item_id:i.id,challenge_id:i.challenge_id,medal_code:i.medal_code,
         nombre:i.nombre,sku_simplifica:i.sku_simplifica,stock_minimo:i.stock_minimo,
         stock:saldo,verificado,
+        reservas_nuevas:reservasMap.get(i.id)||{},
+        // Disponible neto se deja sin validar hasta conciliar el histórico de pedidos.
         stock_total:a.stock_total??null,comprometidos:a.comprometidos??0,
         disponible_venta:a.disponible_venta??null,stock_verificado:Boolean(a.stock_verificado)
       };
