@@ -1305,28 +1305,38 @@ app.post('/admin/marcar-cargado', requireAdmin, async (req, res) => {
 });
 
 app.post('/admin/medalla-enviada', requireAdmin, async (req, res) => {
-  const { user_challenge_id, tracking_number, notificar = true, reenviar = false } = req.body;
+  const { user_challenge_id, tracking_number, notificar = true, reenviar = false } = req.body || {};
+  if (typeof user_challenge_id !== 'string' || !user_challenge_id.trim()) {
+    return res.status(400).json({ error: 'Falta user_challenge_id.' });
+  }
+  if (!reenviar && (typeof tracking_number !== 'string' || !tracking_number.trim())) {
+    return res.status(400).json({ error: 'Falta el número de seguimiento.' });
+  }
   try {
     let uc;
 
     if (reenviar) {
-      // Solo leer el user_challenge sin modificar nada
+      // Reenvío explícito: nunca actualiza estado ni tracking.
       const { data: ucExistente, error } = await supabase
         .from('user_challenges')
         .select('id, user_id, challenge_id, tracking_number')
         .eq('id', user_challenge_id)
-        .single();
+        .eq('status', 'shipped')
+        .maybeSingle();
       if (error) throw error;
+      if (!ucExistente) return res.status(409).json({ error: 'La medalla no figura como enviada.' });
       uc = ucExistente;
     } else {
-      // Comportamiento normal: actualizar status y tracking
+      // Transición idempotente: no actualizar ni avisar dos veces por doble clic.
       const { data: ucActualizado, error } = await supabase
         .from('user_challenges')
-        .update({ status: 'shipped', tracking_number })
+        .update({ status: 'shipped', tracking_number: tracking_number.trim() })
         .eq('id', user_challenge_id)
+        .in('status', ['completed', 'cargado'])
         .select('id, user_id, challenge_id, tracking_number')
-        .single();
+        .maybeSingle();
       if (error) throw error;
+      if (!ucActualizado) return res.status(409).json({ error: 'La medalla ya fue enviada o cambió de estado. Actualizá la lista.' });
       uc = ucActualizado;
     }
 
