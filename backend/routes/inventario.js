@@ -56,6 +56,18 @@ function crearInventarioRoutes({ supabase }) {
     res.json({items:result,depositos});
   }));
 
+  // Reservas NUEVAS por compra pagada. No confundir con el histórico previo
+  // ni restarlas otra vez de la vista legacy hasta conciliar fecha de corte.
+  router.get('/reservas',safe(async(req,res)=>{
+    const requested=Number(req.query.limit||200);
+    if(!Number.isInteger(requested)||requested<1) return error(res,400,'Límite inválido.');
+    const rows=await revisar('reservas',supabase.from('inventario_reservas_compra')
+      .select('id,pedido_id,linea_id,challenge_id,item_id,deposito_id,cantidad,estado,pais_envio,fecha_pago,fecha_reserva')
+      .order('fecha_reserva',{ascending:false}).limit(Math.min(requested,500)));
+    res.set('Cache-Control','no-store');
+    res.json({items:rows,nota:'Reservas por compra desde activación. No incluye pedidos históricos.'});
+  }));
+
   router.get('/movimientos',safe(async (req,res)=>{
     const requested=Number(req.query.limit||200);
     if(!Number.isInteger(requested) || requested<1) return error(res,400,'Límite inválido.');
