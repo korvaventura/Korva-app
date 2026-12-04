@@ -1,9 +1,8 @@
 'use strict';
 async function liberarCancelacion(supabase,order) {
  if(!order?.id) throw new Error('Cancelación sin ID Shopify');
- const {data,error}=await supabase.rpc('inventario_liberar_reservas_shopify',{
-   p_pedido:String(order.id),p_evento:'cancelacion:'+String(order.id),
-   p_lineas:[],p_cancelar:true
+ const {data,error}=await supabase.rpc('inventario_cancelar_orden_shopify',{
+   p_pedido:String(order.id)
  });
  if(error) throw new Error(error.message);
  return data||0;
