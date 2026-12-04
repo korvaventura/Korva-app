@@ -44,6 +44,7 @@ const { enviarEmailInscripcion, enviarEmailMedallaEnCamino, enviarEmailCompletad
 const { enviarNotificacionProgreso } = require('./routes/notificaciones');
 const { generarCertificado } = require('./generador_bib');
 const requireAdmin = require('./middleware/requireAdmin');
+const { loginHandler: htmlAdminLogin } = require('./middleware/htmlAdminAccess');
 const emailsModulo = require('./routes/emails');
 
 const app = express();
@@ -111,6 +112,9 @@ app.use('/progreso-desglose', progresoDesgloseRoutes);
 app.use('/garmin', require('./routes/garminConsent').crearGarminConsentRoutes({ supabase }));
 app.use('/garmin', crearGarminPushRoutes({ supabase }));
 app.use(express.json({ limit: '10mb' }));
+
+// Login del Admin HTML de Netlify (contraseña validada en Railway).
+app.post('/admin/html-login', htmlAdminLogin);
 
 app.use('/actividades/gps', crearActividadGpsRoutes({ supabase, procesadorEventos }));
 app.use('/movimiento-personal', crearMovimientoPersonalRoutes({ supabase }));
@@ -1251,23 +1255,37 @@ const getChallengesByIds = async (challengeIds) => {
 };
 
 app.post('/admin/marcar-cargado', requireAdmin, async (req, res) => {
-  const { user_challenge_id } = req.body;
+  const { user_challenge_id } = req.body || {};
+  if (typeof user_challenge_id !== 'string' || !user_challenge_id.trim()) {
+    return res.status(400).json({ error: 'Falta user_challenge_id.' });
+  }
   try {
-    const { data: uc } = await supabase
+    const { data: uc, error: lecturaError } = await supabase
       .from('user_challenges')
       .select('id, user_id, challenge_id, certificado_serial, status, version, modalidad, challenges(*), km_completed')
       .eq('id', user_challenge_id)
-      .single();
+      .maybeSingle();
 
-    if (!uc) return res.json({ error: 'No encontrado' });
+    if (lecturaError) throw lecturaError;
+    if (!uc) return res.status(404).json({ error: 'Inscripción no encontrada.' });
+    if (uc.status === 'cargado') return res.json({ mensaje: 'Ya estaba cargado', ya_cargado: true });
+    if (!['completed', 'active'].includes(uc.status)) {
+      return res.status(409).json({ error: 'La inscripción ya no está pendiente de cargar.' });
+    }
 
-    const { error } = await supabase
+    // Confirmar actualización real: si otro operador cambió el estado,
+    // nunca informar éxito ni enviar certificado por una actualización de 0 filas.
+    const { data: cambiados, error } = await supabase
       .from('user_challenges')
       .update({ status: 'cargado' })
       .eq('id', user_challenge_id)
-      .in('status', ['completed', 'active']);
+      .in('status', ['completed', 'active'])
+      .select('id');
 
     if (error) throw error;
+    if (!Array.isArray(cambiados) || cambiados.length !== 1) {
+      return res.status(409).json({ error: 'El estado cambió durante la operación. Actualizá la lista.' });
+    }
 
     // Si no tiene certificado, mandarlo ahora
     if (!uc.certificado_serial) {
@@ -1287,28 +1305,38 @@ app.post('/admin/marcar-cargado', requireAdmin, async (req, res) => {
 });
 
 app.post('/admin/medalla-enviada', requireAdmin, async (req, res) => {
-  const { user_challenge_id, tracking_number, notificar = true, reenviar = false } = req.body;
+  const { user_challenge_id, tracking_number, notificar = true, reenviar = false } = req.body || {};
+  if (typeof user_challenge_id !== 'string' || !user_challenge_id.trim()) {
+    return res.status(400).json({ error: 'Falta user_challenge_id.' });
+  }
+  if (!reenviar && (typeof tracking_number !== 'string' || !tracking_number.trim())) {
+    return res.status(400).json({ error: 'Falta el número de seguimiento.' });
+  }
   try {
     let uc;
 
     if (reenviar) {
-      // Solo leer el user_challenge sin modificar nada
+      // Reenvío explícito: nunca actualiza estado ni tracking.
       const { data: ucExistente, error } = await supabase
         .from('user_challenges')
         .select('id, user_id, challenge_id, tracking_number')
         .eq('id', user_challenge_id)
-        .single();
+        .eq('status', 'shipped')
+        .maybeSingle();
       if (error) throw error;
+      if (!ucExistente) return res.status(409).json({ error: 'La medalla no figura como enviada.' });
       uc = ucExistente;
     } else {
-      // Comportamiento normal: actualizar status y tracking
+      // Transición idempotente: no actualizar ni avisar dos veces por doble clic.
       const { data: ucActualizado, error } = await supabase
         .from('user_challenges')
-        .update({ status: 'shipped', tracking_number })
+        .update({ status: 'shipped', tracking_number: tracking_number.trim() })
         .eq('id', user_challenge_id)
+        .in('status', ['completed', 'cargado'])
         .select('id, user_id, challenge_id, tracking_number')
-        .single();
+        .maybeSingle();
       if (error) throw error;
+      if (!ucActualizado) return res.status(409).json({ error: 'La medalla ya fue enviada o cambió de estado. Actualizá la lista.' });
       uc = ucActualizado;
     }
 
@@ -1338,19 +1366,26 @@ app.post('/admin/medalla-enviada', requireAdmin, async (req, res) => {
 });
 
 app.post('/admin/grupo-enviado', requireAdmin, async (req, res) => {
-  const { user_challenge_ids, tracking_number } = req.body;
-  if (!Array.isArray(user_challenge_ids) || user_challenge_ids.length === 0) {
-    return res.json({ error: 'Faltan user_challenge_ids' });
+  const { user_challenge_ids, tracking_number } = req.body || {};
+  if (!Array.isArray(user_challenge_ids) || user_challenge_ids.length === 0 ||
+      user_challenge_ids.some(id => typeof id !== 'string' || !id.trim())) {
+    return res.status(400).json({ error: 'Faltan user_challenge_ids válidos.' });
+  }
+  if (typeof tracking_number !== 'string' || !tracking_number.trim()) {
+    return res.status(400).json({ error: 'Falta el número de seguimiento.' });
   }
   try {
+    // Los paquetes pueden haberse marcado como "cargado" previamente.
+    // No volver a enviar notificaciones para medallas ya despachadas.
     const { data: ucs, error } = await supabase
       .from('user_challenges')
-      .update({ status: 'shipped', tracking_number })
-      .in('id', user_challenge_ids)
-      .eq('status', 'completed')
+      .update({ status: 'shipped', tracking_number: tracking_number.trim() })
+      .in('id', [...new Set(user_challenge_ids)])
+      .in('status', ['completed', 'cargado'])
       .select('id, user_id, challenge_id');
 
     if (error) throw error;
+    if (!ucs?.length) return res.status(409).json({ error: 'No había medallas pendientes de envío en el grupo.' });
 
     const usuarios = await getUsersByIds(ucs.map(u => u.user_id));
     const challenges = await getChallengesByIds(ucs.map(u => u.challenge_id));
