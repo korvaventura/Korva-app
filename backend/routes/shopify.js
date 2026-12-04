@@ -423,6 +423,7 @@ router.post('/webhook/cancelled', express.raw({ type: 'application/json' }), asy
     res.status(200).json({ mensaje: 'Cancelación procesada' });
   } catch (error) {
     console.error('Error procesando cancelación:', error.message);
+    if (process.env.INVENTARIO_RESERVAS_SHOPIFY === '1') return res.status(503).json({ error: 'Cancelación pendiente de reintento' });
     res.status(200).json({ error: 'Error procesando cancelación', detalle: error.message });
   }
 });
@@ -462,6 +463,7 @@ router.post('/webhook/refund', express.raw({ type: 'application/json' }), async 
     res.status(200).json({ mensaje: 'Reembolso procesado' });
   } catch (error) {
     console.error('Error procesando reembolso:', error.message);
+    if (process.env.INVENTARIO_RESERVAS_SHOPIFY === '1') return res.status(503).json({ error: 'Reembolso pendiente de reintento' });
     res.status(200).json({ error: 'Error procesando reembolso', detalle: error.message });
   }
 });
