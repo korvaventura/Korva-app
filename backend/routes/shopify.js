@@ -8,6 +8,7 @@ const { generarBibYPostal } = require('../generador_bib');
 const { asignarDorsal } = require('../lib/dorsalDesafio');
 const { registrarCompraAdicional, reservarInscripcionShopify } = require('../lib/shopifyComprasAdicionales');
 const { reservarOrdenPagada } = require('../lib/inventarioReservasShopify');
+const { liberarCancelacion, liberarReembolso } = require('../lib/inventarioLiberacionesShopify');
 
 const SHOPIFY_WEBHOOK_SECRET = process.env.SHOPIFY_WEBHOOK_SECRET;
 
@@ -414,6 +415,10 @@ router.post('/webhook/cancelled', express.raw({ type: 'application/json' }), asy
   const supabase = getSupabase();
 
   try {
+    // Liberación atómica por ID de orden, independiente del email.
+    if (process.env.INVENTARIO_RESERVAS_SHOPIFY === '1') {
+      await liberarCancelacion(supabase,order);
+    }
     await cancelarInscripcionPorOrden(supabase, order);
     res.status(200).json({ mensaje: 'Cancelación procesada' });
   } catch (error) {
@@ -441,6 +446,11 @@ router.post('/webhook/refund', express.raw({ type: 'application/json' }), async 
   const supabase = getSupabase();
 
   try {
+    // A diferencia del flujo legado, las reservas se liberan por ID exacto de
+    // orden+línea de producto; un reintegro parcial no suelta otras medallas.
+    if (process.env.INVENTARIO_RESERVAS_SHOPIFY === '1') {
+      await liberarReembolso(supabase,refund);
+    }
     // El evento refunds/create no trae el email directamente — viene en el order asociado.
     // Shopify incluye el "order" anidado en algunos payloads; si no está, buscamos por order_id.
     const email = refund?.order?.email || null;
