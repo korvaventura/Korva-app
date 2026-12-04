@@ -1414,18 +1414,18 @@ app.post('/admin/grupo-enviado', requireAdmin, async (req, res) => {
     if(lecturaError) throw lecturaError;
     const candidatos=(originales||[]).filter(x=>['active','completed','cargado'].includes(x.status)&&x.envio_estado!=='despachado');
     if(candidatos.length!==ids.length) return res.status(409).json({error:'Algún envío ya estaba registrado o cambió de estado'});
-    const ucs=[];
-    for(const original of candidatos){
-      await registrarCargaLogistica({inscripcion_id:original.id,etapa:'despachado',
-        tracking:tracking_number.trim(),operador:'admin-grupo'});
-      if(original.status!=='active'){
-        const {error}=await supabase.from('user_challenges').update({status:'shipped'})
-          .eq('id',original.id).in('status',['completed','cargado']);
-        if(error) throw error;
-      }
-      ucs.push(original);
+    // RPC transaccional: si falla una inscripción, ningún stock del grupo cambia.
+    const {error:grupoError}=await supabase.rpc('inventario_registrar_grupo_logistica',{
+      p_inscripciones:ids,p_tracking:tracking_number.trim(),p_operador:'admin-grupo'
+    });
+    if(grupoError) throw grupoError;
+    const terminados=candidatos.filter(x=>x.status!=='active').map(x=>x.id);
+    if(terminados.length){
+      const {error:legacyError}=await supabase.from('user_challenges')
+        .update({status:'shipped'}).in('id',terminados).in('status',['completed','cargado']);
+      if(legacyError) throw legacyError;
     }
-    if(!ucs.length) return res.status(409).json({error:'No había medallas pendientes'});
+    const ucs=candidatos;
 
     const usuarios = await getUsersByIds(ucs.map(u => u.user_id));
     const challenges = await getChallengesByIds(ucs.map(u => u.challenge_id));
