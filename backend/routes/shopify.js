@@ -7,6 +7,7 @@ const { enviarEmailInscripcionConBib, enviarEmailInscripcion, enviarEmailInvitac
 const { generarBibYPostal } = require('../generador_bib');
 const { asignarDorsal } = require('../lib/dorsalDesafio');
 const { registrarCompraAdicional, reservarInscripcionShopify } = require('../lib/shopifyComprasAdicionales');
+const { reservarOrdenPagada } = require('../lib/inventarioReservasShopify');
 
 const SHOPIFY_WEBHOOK_SECRET = process.env.SHOPIFY_WEBHOOK_SECRET;
 
@@ -100,6 +101,18 @@ router.post('/webhook/order', express.raw({ type: 'application/json' }), async (
 
   console.log('Webhook Shopify verificado!', order?.email);
   const supabase = getSupabase();
+
+  // Reserva de inventario por pedido pagado ANTES del control de orden procesada.
+  // Así un webhook 'paid' posterior o un reintento no pierde unidades.
+  // Flag apagado hasta confirmar órdenes pagadas, reembolsos y corte del histórico.
+  if (process.env.INVENTARIO_RESERVAS_SHOPIFY === '1') {
+    try {
+      await reservarOrdenPagada(supabase, order);
+    } catch (err) {
+      console.error('[inventario] Falló reserva Shopify:', err.message);
+      return res.status(503).json({ error: 'No se pudo reservar inventario; Shopify debe reintentar' });
+    }
+  }
 
   // Protección contra reintentos duplicados de Shopify: si esta orden ya fue procesada, no hacer nada más.
   // Esto evita crear dos inscripciones cuando Shopify reenvía el mismo webhook (algo que hace normalmente
@@ -352,6 +365,31 @@ router.post('/webhook/order', express.raw({ type: 'application/json' }), async (
       return res.status(503).json({ error: 'Error procesando webhook Shopify' });
     }
     res.status(200).json({ error: 'Error procesando webhook', detalle: error.message });
+  }
+});
+
+// Punto de entrada adicional para el evento oficial orders/paid de Shopify.
+// No activa retos ni envía emails; solo garantiza reservas incluso para órdenes
+// originalmente creadas con pago pendiente.
+router.post('/webhook/paid', express.raw({type:'application/json'}), async(req,res)=>{
+  if (!verificarFirmaShopify(req.body,req.headers['x-shopify-hmac-sha256'])) {
+    return res.status(401).json({error:'Firma inválida'});
+  }
+  let order;
+  try {order=JSON.parse(req.body.toString());}
+  catch(_err){return res.status(400).json({error:'Body inválido'});}
+  if(process.env.INVENTARIO_RESERVAS_SHOPIFY!=='1') {
+    return res.status(503).json({error:'Reservas aún no habilitadas'});
+  }
+  try {
+    const result=await reservarOrdenPagada(getSupabase(),order);
+    if(String(order.financial_status||'').toLowerCase()!=='paid') {
+      return res.status(409).json({error:'La orden aún no figura pagada'});
+    }
+    return res.status(200).json({ok:true,...result});
+  } catch(err) {
+    console.error('[inventario] Webhook orders/paid:',err.message);
+    return res.status(503).json({error:'No se pudo registrar la reserva'});
   }
 });
 
