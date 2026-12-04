@@ -1258,8 +1258,32 @@ const getChallengesByIds = async (challengeIds) => {
   return map;
 };
 
+// Registro logístico independiente del deporte; el RPC evita descuentos duplicados.
+async function registrarCargaLogistica({inscripcion_id,etapa,tracking=null,operador='admin',nota=null,reserva_id=null}) {
+  const {data,error}=await supabase.rpc('inventario_registrar_carga_logistica',{
+    p_inscripcion:inscripcion_id,p_etapa:etapa,p_tracking:tracking,
+    p_operador:operador,p_nota:nota,p_reserva:reserva_id,
+  });
+  if(error) throw error;
+  return data;
+}
+
+app.post('/admin/envio-anticipado',requireAdmin,async(req,res)=>{
+  const {user_challenge_id,tracking_number=null,operador='admin',nota=null,reserva_id=null}=req.body||{};
+  if(typeof user_challenge_id!=='string'||!user_challenge_id.trim()) return res.status(400).json({error:'Falta inscripción'});
+  try {
+    const {data:uc,error}=await supabase.from('user_challenges').select('id,status')
+      .eq('id',user_challenge_id).maybeSingle();
+    if(error) throw error;
+    if(!uc||!['active','completed','cargado'].includes(uc.status)) return res.status(409).json({error:'Inscripción no disponible'});
+    const inventario=await registrarCargaLogistica({inscripcion_id:user_challenge_id,
+      etapa:'generado',tracking:tracking_number,operador,nota,reserva_id});
+    res.json({ok:true,status_deportivo:uc.status,inventario});
+  }catch(e){res.status(409).json({error:'No se pudo registrar envío anticipado',detalle:e.message});}
+});
+
 app.post('/admin/marcar-cargado', requireAdmin, async (req, res) => {
-  const { user_challenge_id } = req.body || {};
+  const { user_challenge_id, reserva_id = null } = req.body || {};
   if (typeof user_challenge_id !== 'string' || !user_challenge_id.trim()) {
     return res.status(400).json({ error: 'Falta user_challenge_id.' });
   }
@@ -1277,19 +1301,15 @@ app.post('/admin/marcar-cargado', requireAdmin, async (req, res) => {
       return res.status(409).json({ error: 'La inscripción ya no está pendiente de cargar.' });
     }
 
-    // Confirmar actualización real: si otro operador cambió el estado,
-    // nunca informar éxito ni enviar certificado por una actualización de 0 filas.
-    const { data: cambiados, error } = await supabase
-      .from('user_challenges')
-      .update({ status: 'cargado' })
-      .eq('id', user_challenge_id)
-      .in('status', ['completed', 'active'])
-      .select('id');
-
-    if (error) throw error;
-    if (!Array.isArray(cambiados) || cambiados.length !== 1) {
-      return res.status(409).json({ error: 'El estado cambió durante la operación. Actualizá la lista.' });
-    }
+    // La carga logística NUNCA cambia el estado del corredor activo.
+    const inventario = await registrarCargaLogistica({inscripcion_id:user_challenge_id,
+      etapa:'generado',operador:'admin',reserva_id});
+    if (uc.status === 'active') return res.json({mensaje:'Envío registrado, atleta sigue activo',inventario});
+    const {data:cambiados,error}=await supabase.from('user_challenges')
+      .update({status:'cargado'}).eq('id',user_challenge_id)
+      .eq('status','completed').select('id');
+    if(error) throw error;
+    if(!cambiados?.length) return res.status(409).json({error:'El estado cambió durante la operación',inventario});
 
     // Si no tiene certificado, mandarlo ahora
     if (!uc.certificado_serial) {
@@ -1331,17 +1351,24 @@ app.post('/admin/medalla-enviada', requireAdmin, async (req, res) => {
       if (!ucExistente) return res.status(409).json({ error: 'La medalla no figura como enviada.' });
       uc = ucExistente;
     } else {
-      // Transición idempotente: no actualizar ni avisar dos veces por doble clic.
-      const { data: ucActualizado, error } = await supabase
-        .from('user_challenges')
-        .update({ status: 'shipped', tracking_number: tracking_number.trim() })
-        .eq('id', user_challenge_id)
-        .in('status', ['completed', 'cargado'])
-        .select('id, user_id, challenge_id, tracking_number')
-        .maybeSingle();
-      if (error) throw error;
-      if (!ucActualizado) return res.status(409).json({ error: 'La medalla ya fue enviada o cambió de estado. Actualizá la lista.' });
-      uc = ucActualizado;
+      const {data:anterior,error:lecturaError}=await supabase.from('user_challenges')
+        .select('id,user_id,challenge_id,status,envio_estado')
+        .eq('id',user_challenge_id).maybeSingle();
+      if(lecturaError) throw lecturaError;
+      if(!anterior||!['active','completed','cargado'].includes(anterior.status)||anterior.envio_estado==='despachado')
+        return res.status(409).json({error:'La medalla ya fue enviada o cambió de estado'});
+      const inventario=await registrarCargaLogistica({inscripcion_id:user_challenge_id,
+        etapa:'despachado',tracking:tracking_number.trim(),operador:'admin',
+        reserva_id:req.body?.reserva_id||null});
+      if(anterior.status==='active') uc=anterior;
+      else {
+        const {data:actualizada,error}=await supabase.from('user_challenges')
+          .update({status:'shipped'}).eq('id',user_challenge_id)
+          .in('status',['completed','cargado']).select('id,user_id,challenge_id').maybeSingle();
+        if(error) throw error;
+        uc=actualizada||anterior;
+      }
+      uc.inventario=inventario;
     }
 
     const trackingParaUsar = reenviar ? uc.tracking_number : tracking_number;
@@ -1381,15 +1408,24 @@ app.post('/admin/grupo-enviado', requireAdmin, async (req, res) => {
   try {
     // Los paquetes pueden haberse marcado como "cargado" previamente.
     // No volver a enviar notificaciones para medallas ya despachadas.
-    const { data: ucs, error } = await supabase
-      .from('user_challenges')
-      .update({ status: 'shipped', tracking_number: tracking_number.trim() })
-      .in('id', [...new Set(user_challenge_ids)])
-      .in('status', ['completed', 'cargado'])
-      .select('id, user_id, challenge_id');
-
-    if (error) throw error;
-    if (!ucs?.length) return res.status(409).json({ error: 'No había medallas pendientes de envío en el grupo.' });
+    const ids=[...new Set(user_challenge_ids)];
+    const {data:originales,error:lecturaError}=await supabase.from('user_challenges')
+      .select('id,user_id,challenge_id,status,envio_estado').in('id',ids);
+    if(lecturaError) throw lecturaError;
+    const candidatos=(originales||[]).filter(x=>['active','completed','cargado'].includes(x.status)&&x.envio_estado!=='despachado');
+    if(candidatos.length!==ids.length) return res.status(409).json({error:'Algún envío ya estaba registrado o cambió de estado'});
+    // RPC transaccional: si falla una inscripción, ningún stock del grupo cambia.
+    const {error:grupoError}=await supabase.rpc('inventario_registrar_grupo_logistica',{
+      p_inscripciones:ids,p_tracking:tracking_number.trim(),p_operador:'admin-grupo'
+    });
+    if(grupoError) throw grupoError;
+    const terminados=candidatos.filter(x=>x.status!=='active').map(x=>x.id);
+    if(terminados.length){
+      const {error:legacyError}=await supabase.from('user_challenges')
+        .update({status:'shipped'}).in('id',terminados).in('status',['completed','cargado']);
+      if(legacyError) throw legacyError;
+    }
+    const ucs=candidatos;
 
     const usuarios = await getUsersByIds(ucs.map(u => u.user_id));
     const challenges = await getChallengesByIds(ucs.map(u => u.challenge_id));
