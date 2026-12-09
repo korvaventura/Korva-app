@@ -2361,7 +2361,7 @@ app.put('/usuarios/modalidad', async (req, res) => {
   }
 });
 
-app.delete('/actividades/:actividadId', async (req, res) => {
+const eliminarActividadHandler = async (req, res) => {
   const { actividadId } = req.params;
   const { user_id } = req.body;
   try {
@@ -2415,6 +2415,12 @@ app.delete('/actividades/:actividadId', async (req, res) => {
   } catch (error) {
     res.json({ error: 'Error eliminando actividad', detalle: error.message });
   }
+};
+app.delete('/actividades/:actividadId', eliminarActividadHandler);
+// V2: enforce JWT ownership, never trust a client-supplied user_id.
+app.delete('/v2/actividades/:actividadId', requireUser, (req, res) => {
+  req.body = { ...(req.body || {}), user_id: req.userId };
+  return eliminarActividadHandler(req, res);
 });
 
 app.get('/admin/metricas', requireAdmin, async (req, res) => {
@@ -2535,7 +2541,7 @@ setInterval(recordarDireccion, 24 * 60 * 60 * 1000);
 setTimeout(recordarDireccion, 60 * 1000);
 
 // ── ELIMINAR CUENTA ────────────────────────────────────────────
-app.delete('/usuarios/:userId', async (req, res) => {
+const eliminarCuentaHandler = async (req, res) => {
   const { userId } = req.params;
   try {
     // 1. Anonimizar datos personales en users (no borrar para conservar historial)
@@ -2582,7 +2588,10 @@ app.delete('/usuarios/:userId', async (req, res) => {
     console.error('Error eliminando cuenta:', error.message);
     res.status(500).json({ error: 'Error eliminando cuenta', detalle: error.message });
   }
-});
+};
+app.delete('/usuarios/:userId', eliminarCuentaHandler);
+// V2: account deletion is available only to its authenticated owner.
+app.delete('/v2/usuarios/:userId', requireUser, requireSameUser(req => req.params.userId), eliminarCuentaHandler);
 
 // Red de contención: si algo falla fuera de un try/catch, lo logueamos
 // pero NO apagamos el servidor entero (por default Node mata el proceso).
