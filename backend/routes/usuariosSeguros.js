@@ -68,7 +68,7 @@ function crearUsuariosSegurosRoutes({ supabase, requireUser }) {
       }
       const fields = { shipping_address: shippingAddress };
       const fullName = req.body?.nombre_completo;
-      if (typeof fullName === 'string' && fullName.trim().split(/\\s+/).length >= 2 && fullName.length <= 200) {
+      if (typeof fullName === 'string' && fullName.trim().split(/\s+/).length >= 2 && fullName.length <= 200) {
         fields.name = fullName.trim();
       }
       if (typeof shippingAddress.pais === 'string' && shippingAddress.pais.length <= 100) {
