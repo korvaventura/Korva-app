@@ -48,5 +48,6 @@ jobs:
         run: |
           node --check mobile/services/usuarioSeguroApi.cjs
           node --check mobile/services/usuarioSeguroWrites.cjs
+          node --check mobile/services/accionesDesafioSeguras.cjs
       - name: Ejecutar pruebas de seguridad móvil
-        run: node --test mobile/tests/usuarioSeguroApi.test.cjs mobile/tests/usuarioSeguroWrites.test.cjs
+        run: node --test mobile/tests/usuarioSeguroApi.test.cjs mobile/tests/usuarioSeguroWrites.test.cjs mobile/tests/accionesDesafioSeguras.test.cjs
