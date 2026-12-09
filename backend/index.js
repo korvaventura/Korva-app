@@ -17,6 +17,7 @@ const progresoHealthSombraAdminRoutes = require('./routes/progresoHealthSombraAd
 const progresoDesgloseRoutes = require('./routes/progresoDesglose');
 const { crearActividadGpsRoutes } = require('./routes/actividadGps');
 const { crearGruposRoutes } = require('./routes/grupos');
+const { crearUsuariosSegurosRoutes } = require('./routes/usuariosSeguros');
 const { crearComunidadRoutes } = require('./routes/comunidad');
 const { crearMovimientoPersonalRoutes } = require('./routes/movimientoPersonal');
 const { crearRutasLibresRoutes } = require('./routes/rutasLibres');
@@ -125,6 +126,8 @@ app.use('/movimiento-personal', crearMovimientoPersonalRoutes({ supabase }));
 app.use('/rutas-libres', crearRutasLibresRoutes({ supabase }));
 app.use('/movimiento-diario/desafios', crearHealthConsentRoutes({ supabase, dispararEfectos: (ids) => procesadorEventos.disparar(ids) }));
 app.use('/grupos', crearGruposRoutes({ supabase }));
+// New authenticated endpoints; legacy routes remain unchanged for published clients.
+app.use('/v2/usuarios', crearUsuariosSegurosRoutes({ supabase, requireUser: require('./middleware/requireUser') }));
 app.use('/comunidad', crearComunidadRoutes({ supabase }));
 
 app.get('/test/bib/:userId', requireAdmin, async (req, res) => {
