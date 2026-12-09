@@ -1,0 +1,48 @@
+name: Korva - pruebas de seguridad sin despliegue
+
+on:
+  push:
+    branches:
+      - security/legacy-test-routes-20261209
+      - security/ux-real-v2-20261209
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  backend:
+    if: github.ref_name == 'security/legacy-test-routes-20261209'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: npm
+          cache-dependency-path: backend/package-lock.json
+      - name: Instalar dependencias backend
+        run: npm ci --prefix backend --ignore-scripts
+      - name: Validar sintaxis servidor
+        run: node --check backend/index.js
+      - name: Ejecutar pruebas backend
+        run: npm test --prefix backend
+      - name: Ejecutar pruebas nuevas de seguridad
+        run: node --test backend/tests/seguridadRutasPrueba.test.js backend/tests/usuariosSegurosHttp.test.js backend/tests/usuariosSegurosActividades.test.js
+
+  mobile:
+    if: github.ref_name == 'security/ux-real-v2-20261209'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Validar helpers
+        run: |
+          node --check mobile/services/usuarioSeguroApi.cjs
+          node --check mobile/services/usuarioSeguroWrites.cjs
+      - name: Ejecutar pruebas de seguridad móvil
+        run: node --test mobile/tests/usuarioSeguroApi.test.cjs mobile/tests/usuarioSeguroWrites.test.cjs
