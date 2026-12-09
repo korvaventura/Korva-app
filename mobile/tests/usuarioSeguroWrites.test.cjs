@@ -59,3 +59,35 @@ test('V2 no reintenta ruta legacy ante fallo de red o HTTP', async () => {
   assert.equal(r.status, 401);
   assert.equal(count, 1);
 });
+
+test('dirección legacy conserva exactamente el endpoint y los datos', async () => {
+  const m = mock();
+  const shippingAddress = { ciudad: 'Rio Grande', pais: 'Argentina' };
+  await operacionUsuario({ fetchImpl: m.fetchImpl, backendUrl: url, userId: 'usuario-a',
+    accion: 'guardar-direccion', shippingAddress, nombreCompleto: 'Persona Prueba' });
+  assert.equal(m.llamadas[0][0], url+'/usuarios/direccion');
+  assert.deepEqual(JSON.parse(m.llamadas[0][1].body), {
+    user_id: 'usuario-a', shipping_address: shippingAddress, nombre_completo: 'Persona Prueba'
+  });
+});
+
+test('dirección segura V2 lleva JWT pero jamás user_id del body', async () => {
+  const m = mock();
+  const shippingAddress = { ciudad: 'Rio Grande', pais: 'Argentina' };
+  await operacionUsuario({ supabase: m.sesion, fetchImpl: m.fetchImpl, backendUrl: url, userId: 'usuario-a',
+    accion: 'guardar-direccion', shippingAddress, nombreCompleto: 'Persona Prueba', usarRutasSeguras: true });
+  assert.equal(m.llamadas[0][0], url+'/v2/usuarios/direccion');
+  assert.equal(m.llamadas[0][1].method, 'POST');
+  assert.equal(m.llamadas[0][1].headers.Authorization, 'Bearer token-valido');
+  assert.deepEqual(JSON.parse(m.llamadas[0][1].body), {
+    shipping_address: shippingAddress, nombre_completo: 'Persona Prueba'
+  });
+});
+
+test('dirección segura rechaza sesión ajena sin escribir', async () => {
+  const m = mock();
+  await assert.rejects(operacionUsuario({ supabase: m.sesion, fetchImpl: m.fetchImpl, backendUrl: url,
+    userId: 'usuario-b', accion: 'guardar-direccion', shippingAddress: { pais: 'AR' },
+    usarRutasSeguras: true }), /SESSION_REQUIRED_OR_MISMATCH/);
+  assert.equal(m.llamadas.length, 0);
+});
