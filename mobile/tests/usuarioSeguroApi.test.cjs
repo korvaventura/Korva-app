@@ -64,3 +64,10 @@ test('rechaza recursos no reconocidos antes de llamar al backend', async () => {
     userId: 'a', recurso: 'usuarios/direccion' }), /RECURSO_NO_PERMITIDO/);
   assert.equal(c.requests.length, 0);
 });
+
+test('Perfil muestra Strava conectado por estado sin requerir exponer credencial', () => {
+  const fs = require('node:fs');
+  const path = require('node:path');
+  const screen = fs.readFileSync(path.resolve(__dirname, '../screens/PerfilScreen.js'), 'utf8');
+  assert.match(screen, /const stravaConectado = .*strava_habilitado \|\| stravaHabilitado;/);
+});
