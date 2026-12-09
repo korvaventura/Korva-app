@@ -58,6 +58,34 @@ function crearUsuariosSegurosRoutes({ supabase, requireUser }) {
     }
   });
 
+  // Authenticated shipping address: only the token's user can be updated.
+  router.post('/direccion', requireUser, async (req, res) => {
+    try {
+      const shippingAddress = req.body?.shipping_address;
+      if (!shippingAddress || typeof shippingAddress !== 'object' || Array.isArray(shippingAddress)
+        || JSON.stringify(shippingAddress).length > 8192) {
+        return res.status(400).json({ error: 'Direccion invalida.' });
+      }
+      const fields = { shipping_address: shippingAddress };
+      const fullName = req.body?.nombre_completo;
+      if (typeof fullName === 'string' && fullName.trim().split(/\\s+/).length >= 2 && fullName.length <= 200) {
+        fields.name = fullName.trim();
+      }
+      if (typeof shippingAddress.pais === 'string' && shippingAddress.pais.length <= 100) {
+        fields.pais = shippingAddress.pais;
+      }
+      const { data, error } = await supabase.from('users')
+        .update(fields).eq('id', req.userId)
+        .select('id,name,shipping_address,pais').maybeSingle();
+      if (error) throw error;
+      if (!data) return res.status(404).json({ error: 'Usuario no encontrado.' });
+      return res.json({ mensaje: 'Direccion guardada exitosamente', usuario: data });
+    } catch (error) {
+      console.error('Error al guardar direccion V2:', error.message);
+      return res.status(500).json({ error: 'Error guardando direccion.' });
+    }
+  });
+
   router.post('/push-token', requireUser, async (req, res) => {
     try {
       const resultado = await guardarPushTokenAutenticado({
