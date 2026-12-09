@@ -4,6 +4,7 @@ import { useState, useEffect, useCallback, useRef } from 'react';
 import { useFocusEffect, useNavigation } from '@react-navigation/native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { supabase } from '../supabase';
+const { enviarAccionDesafio } = require('../services/accionesDesafioSeguras.cjs');
 import DetalleScreen from './DetalleScreen';
 import { Ionicons } from '@expo/vector-icons';
 import { ESTANDAR, distanciaDeVersion, modalidadLegacy } from '../utils/versionDesafio';
@@ -77,10 +78,7 @@ export default function CatalogoScreen() {
       if (!link || !/^https:\/\//i.test(link)) throw new Error(t('catalog.storeNotReady'));
       const { data: { session } } = await supabase.auth.getSession();
       if (session?.user?.id) {
-        const res = await fetch(`${BACKEND_URL}/challenges/inscribir`, {
-          method: 'POST', signal: controller.signal, headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ user_id: session.user.id, challenge_id: challengeSeleccionado.id, version, modalidad: modalidadLegacy(version) }),
-        });
+        const res = await enviarAccionDesafio({ supabase, backendUrl: BACKEND_URL, userId: session.user.id, accion: 'inscribir', payload: { challenge_id: challengeSeleccionado.id, version, modalidad: modalidadLegacy(version) }, signal: controller.signal, usarRutasSeguras: process.env.EXPO_PUBLIC_KORVA_SECURE_WRITES === '1' });
         const data = await res.json();
         if (!res.ok || data.error) throw new Error(t('catalog.preparePurchaseError'));
       }
