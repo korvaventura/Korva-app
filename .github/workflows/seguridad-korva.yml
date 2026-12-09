@@ -34,12 +34,18 @@ jobs:
   mobile:
     if: github.ref_name == 'security/ux-real-v2-20261209'
     runs-on: ubuntu-latest
-    timeout-minutes: 5
+    timeout-minutes: 15
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
         with:
           node-version: '22'
+          cache: npm
+          cache-dependency-path: mobile/package-lock.json
+      - name: Instalar dependencias app
+        run: npm ci --prefix mobile --ignore-scripts
+      - name: Ejecutar suite móvil existente
+        run: npm test --prefix mobile
       - name: Validar helpers
         run: |
           node --check mobile/services/usuarioSeguroApi.cjs
