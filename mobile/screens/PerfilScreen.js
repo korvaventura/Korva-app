@@ -419,11 +419,7 @@ export default function PerfilScreen() {
     setGuardando(true);
     try {
       // FIX: referencia guardada como campo separado, no concatenada en dirección
-      const res = await fetch(`${BACKEND_URL}/usuarios/direccion`, {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ user_id: userId, shipping_address: { ...formDireccion }, nombre_completo: formDireccion.nombre }),
-      });
+      const res = await operacionUsuario({ supabase, backendUrl: BACKEND_URL, userId, accion: 'guardar-direccion', shippingAddress: { ...formDireccion }, nombreCompleto: formDireccion.nombre, usarRutasSeguras: process.env.EXPO_PUBLIC_KORVA_SECURE_WRITES === '1' });
       const data = await res.json();
       if (data.error) throw new Error(data.detalle);
       setUsuario(prev => ({ ...prev, shipping_address: { ...formDireccion }, name: formDireccion.nombre }));
