@@ -629,7 +629,7 @@ export default function PerfilScreen() {
   };
 
   const actividadesVisibles = mostrarTodasActividades ? actividades : actividades.slice(0, 1);
-  const stravaConectado = !!usuario?.strava_token;
+  const stravaConectado = !!usuario?.strava_token || !!usuario?.strava_habilitado || stravaHabilitado;
   const direccion = usuario?.shipping_address;
   const inicial = usuario?.name?.charAt(0)?.toUpperCase() || 'K';
 
