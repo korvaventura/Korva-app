@@ -29,6 +29,35 @@ function crearUsuariosSegurosRoutes({ supabase, requireUser }) {
     }
   });
 
+  // Read-only replacement for legacy /actividades/:userId.
+  // Retains the legacy activity cutoff, ordering, and 100-item limit.
+  router.get('/actividades/:userId', requireUser, propio, async (req, res) => {
+    try {
+      const { data: inscripciones, error: errorInscripciones } = await supabase
+        .from('user_challenges')
+        .select('started_at')
+        .eq('user_id', req.userId)
+        .in('status', ['active', 'completed', 'shipped'])
+        .order('started_at', { ascending: true })
+        .limit(1);
+      if (errorInscripciones) throw errorInscripciones;
+      const fechaCorte = inscripciones?.[0]?.started_at || null;
+
+      let query = supabase.from('activities').select('*')
+        .eq('user_id', req.userId)
+        .eq('excluida', false)
+        .order('recorded_at', { ascending: false })
+        .limit(100);
+      if (fechaCorte) query = query.gte('recorded_at', fechaCorte);
+      const { data, error } = await query;
+      if (error) throw error;
+      return res.json(data || []);
+    } catch (error) {
+      console.error('Error al leer actividades V2:', error.message);
+      return res.status(500).json({ error: 'No se pudieron cargar las actividades.' });
+    }
+  });
+
   router.post('/push-token', requireUser, async (req, res) => {
     try {
       const resultado = await guardarPushTokenAutenticado({
