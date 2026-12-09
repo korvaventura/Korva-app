@@ -1,8 +1,6 @@
 name: Korva - baseline UX sin modificaciones
 on:
-  push:
-    branches:
-      - verification/ux-baseline-20261209
+  workflow_dispatch:
 permissions:
   contents: read
 jobs:
