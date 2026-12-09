@@ -62,7 +62,6 @@ for (const [ruta, handler] of [
   ['/v2/challenges/reanudar', 'reanudarChallengeHandler'],
 ]) {
   test(`V2 ${ruta}: valida JWT y usa ID autenticado, no body.user_id`, () => {
-    const escaped = ruta.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
     const head = source.indexOf(`app.post('${ruta}', requireUser, (req, res) => {`);
     assert.ok(head >= 0, 'ruta protegida');
     const body = source.slice(head, head + 230);
