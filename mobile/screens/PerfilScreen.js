@@ -17,6 +17,7 @@ import * as ImagePicker from 'expo-image-picker';
 import * as WebBrowser from 'expo-web-browser';
 import { supabase } from '../supabase';
 const { consultarLecturaUsuario } = require('../services/usuarioSeguroApi.cjs');
+const { operacionUsuario } = require('../services/usuarioSeguroWrites.cjs');
 import { versionDeInscripcion, versionesDelDesafio, distanciaDeVersion, distanciaDeInscripcion, etiquetaVersion, modalidadLegacy } from '../utils/versionDesafio';
 import { Ionicons } from '@expo/vector-icons';
 import { SafeAreaView } from 'react-native-safe-area-context';
@@ -214,11 +215,9 @@ export default function PerfilScreen() {
         text: t('profile.deleteActivityAction'), style: 'destructive',
         onPress: async () => {
           try {
-            await fetch(`${BACKEND_URL}/actividades/${actividadId}`, {
-              method: 'DELETE',
-              headers: { 'Content-Type': 'application/json' },
-              body: JSON.stringify({ user_id: userId })
-            });
+            const resultado = await operacionUsuario({ supabase, backendUrl: BACKEND_URL, userId, accion: 'eliminar-actividad', actividadId, usarRutasSeguras: process.env.EXPO_PUBLIC_KORVA_SECURE_WRITES === '1' });
+            const detalle = await resultado.json();
+            if (!resultado.ok || detalle?.error) throw new Error(detalle?.error || 'No se pudo eliminar la actividad');
             setActividades(prev => prev.filter(a => a.id !== actividadId));
             await new Promise(resolve => setTimeout(resolve, 800));
             await cargarPerfil();
@@ -603,7 +602,7 @@ export default function PerfilScreen() {
       const { data: { session } } = await supabase.auth.getSession();
       if (!session) { Alert.alert(t('profile.error'), t('profile.noSession')); return; }
 
-      const res = await fetch(`${BACKEND_URL}/usuarios/${session.user.id}`, { method: 'DELETE' });
+      const res = await operacionUsuario({ supabase, backendUrl: BACKEND_URL, userId: session.user.id, accion: 'eliminar-cuenta', usarRutasSeguras: process.env.EXPO_PUBLIC_KORVA_SECURE_WRITES === '1' });
       const data = await res.json();
 
       if (data.error) {
