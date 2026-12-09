@@ -155,3 +155,39 @@ test('HTTP: token invalido no permite leer otro perfil', async () => {
     assert.equal(consultas.length, 0);
   });
 });
+
+test('HTTP: dirección V2 exige sesión y no escribe nada sin token', async () => {
+  await conServidor(async ({ pedir, escrituras }) => {
+    const r = await pedir('/v2/usuarios/direccion', {
+      metodo: 'POST', body: { user_id: ID_B, shipping_address: { pais: 'AR' } }
+    });
+    assert.equal(r.status, 401);
+    assert.equal(escrituras.length, 0);
+  });
+});
+test('HTTP: dirección V2 ignora user_id ajeno y modifica solo al autenticado', async () => {
+  await conServidor(async ({ pedir, escrituras, cuentas }) => {
+    const antes = structuredClone(cuentas.get(ID_B));
+    const r = await pedir('/v2/usuarios/direccion', {
+      metodo: 'POST', token: 'token-a', body: {
+        user_id: ID_B, nombre_completo: 'Persona Prueba',
+        shipping_address: { pais: 'AR', ciudad: 'Ciudad Prueba' }
+      }
+    });
+    assert.equal(r.status, 200);
+    assert.deepEqual(escrituras.map(x => x.id), [ID_A]);
+    assert.equal(cuentas.get(ID_A).name, 'Persona Prueba');
+    assert.deepEqual(cuentas.get(ID_B), antes);
+    assert.equal('strava_token' in r.body.usuario, false);
+    assert.equal('push_token' in r.body.usuario, false);
+  });
+});
+test('HTTP: dirección V2 rechaza cuerpo inválido sin cambiar datos', async () => {
+  await conServidor(async ({ pedir, escrituras }) => {
+    const r = await pedir('/v2/usuarios/direccion', {
+      metodo: 'POST', token: 'token-a', body: { shipping_address: 'no es objeto' }
+    });
+    assert.equal(r.status, 400);
+    assert.equal(escrituras.length, 0);
+  });
+});
