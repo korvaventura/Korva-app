@@ -784,7 +784,7 @@ app.get('/challenges/todos', async (req, res) => {
   }
 });
 
-app.post('/challenges/inscribir', async (req, res) => {
+const inscribirChallengeHandler = async (req, res) => {
   const { user_id, challenge_id } = req.body;
   // Versión elegida: app nueva manda `version` (estandar/extendida); app vieja manda `modalidad`
   // (run/ride). Sin ninguna → Estándar. La versión NO es deporte.
@@ -826,6 +826,11 @@ app.post('/challenges/inscribir', async (req, res) => {
   } catch (error) {
     res.json({ error: 'Error al inscribirse', detalle: error.message });
   }
+};
+app.post('/challenges/inscribir', inscribirChallengeHandler);
+app.post('/v2/challenges/inscribir', requireUser, (req, res) => {
+  req.body = { ...(req.body || {}), user_id: req.userId };
+  return inscribirChallengeHandler(req, res);
 });
 
 const perfilConEstadisticasHandler = async (req, res) => {
@@ -1069,7 +1074,7 @@ app.get('/v2/perfil/:userId', requireUser, requireSameUser(req => req.params.use
   return perfilConEstadisticasHandler(req, res);
 });
 
-app.post('/actividades/manual', async (req, res) => {
+const registrarManualHandler = async (req, res) => {
   const { user_id, challenge_id, sport_type, distance_km, recorded_at, evidencia_url, duration_seconds } = req.body;
   const distanciaFloat = parseFloat(distance_km);
 
@@ -1256,6 +1261,11 @@ app.post('/actividades/manual', async (req, res) => {
   } catch (error) {
     res.status(500).json({ error: 'Error registrando actividad', detalle: error.message });
   }
+};
+app.post('/actividades/manual', registrarManualHandler);
+app.post('/v2/actividades/manual', requireUser, (req, res) => {
+  req.body = { ...(req.body || {}), user_id: req.userId };
+  return registrarManualHandler(req, res);
 });
 
 const getUsersByIds = async (userIds) => {
@@ -1986,7 +1996,7 @@ app.get('/direcciones/detalle/:placeId', async (req, res) => {
 });
 
 // Pausar desafío: confirmar la escritura y proteger solicitudes simultáneas.
-app.post('/challenges/pausar', async (req, res) => {
+const pausarChallengeHandler = async (req, res) => {
   const { user_id, challenge_id } = req.body || {};
   try {
     const resultado = await pausarDesafio({ supabase, userId: user_id, challengeId: challenge_id });
@@ -1995,10 +2005,15 @@ app.post('/challenges/pausar', async (req, res) => {
     console.error('Error pausando desafío:', error);
     return res.status(500).json({ error: 'No se pudo pausar el desafío' });
   }
+};
+app.post('/challenges/pausar', pausarChallengeHandler);
+app.post('/v2/challenges/pausar', requireUser, (req, res) => {
+  req.body = { ...(req.body || {}), user_id: req.userId };
+  return pausarChallengeHandler(req, res);
 });
 
 // Reanudar desafío
-app.post('/challenges/reanudar', async (req, res) => {
+const reanudarChallengeHandler = async (req, res) => {
   const { user_id, challenge_id } = req.body;
   try {
     // Etapa 4A-3c: canario del motor unificado, solo si MOTOR_PROGRESO_WRITERS incluye "reanudar".
@@ -2039,6 +2054,11 @@ app.post('/challenges/reanudar', async (req, res) => {
   } catch (error) {
     res.status(500).json({ error: error.message });
   }
+};
+app.post('/challenges/reanudar', reanudarChallengeHandler);
+app.post('/v2/challenges/reanudar', requireUser, (req, res) => {
+  req.body = { ...(req.body || {}), user_id: req.userId };
+  return reanudarChallengeHandler(req, res);
 });
 
 // Función auxiliar: recalcular km ignorando períodos pausados
