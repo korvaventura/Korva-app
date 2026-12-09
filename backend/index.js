@@ -234,7 +234,7 @@ app.get('/test/reenviar-certificados', requireAdmin, async (req, res) => {
   }
 });
 
-app.get('/test/reenviar-todos-bibs-nuevos', async (req, res) => {
+app.get('/test/reenviar-todos-bibs-nuevos', requireAdmin, async (req, res) => {
   const challengeIds = [
     '64442b1d-12b8-4a58-a951-50ea10cb2131', // Dubrovnik
     '85a362a5-eee7-456d-9027-358d44446004',  // San Andrés
@@ -274,7 +274,7 @@ app.get('/test/reenviar-todos-bibs-nuevos', async (req, res) => {
   }
 });
 
-app.get('/test/bib/:userId/:challengeId', async (req, res) => {
+app.get('/test/bib/:userId/:challengeId', requireAdmin, async (req, res) => {
   const { userId, challengeId } = req.params;
   try {
     const { data: user } = await supabase.from('users').select('id, name, email').eq('id', userId).single();
@@ -742,11 +742,11 @@ app.get('/', (req, res) => {
   res.json({ mensaje: 'Bienvenido al backend de Korva 🏅', estado: 'funcionando' });
 });
 
-app.get('/test-db', async (req, res) => {
+app.get('/test-db', requireAdmin, async (req, res) => {
   try {
-    const { data, error } = await supabase.from('users').select('*').limit(1);
+    const { data, error } = await supabase.from('users').select('id').limit(1);
     if (error) throw error;
-    res.json({ mensaje: 'Conexion a Supabase exitosa 🎉', data });
+    res.json({ mensaje: 'Conexion a Supabase exitosa 🎉', usuarios_muestra: data?.length || 0 });
   } catch (error) {
     res.json({ mensaje: 'Supabase conectado', detalle: error.message });
   }
