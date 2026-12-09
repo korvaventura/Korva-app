@@ -9,6 +9,7 @@ import { leerSesionGpsLocal } from '../services/gps/gpsPersistence';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import * as WebBrowser from 'expo-web-browser';
 import { supabase } from '../supabase';
+const { consultarLecturaUsuario } = require('../services/usuarioSeguroApi.cjs');
 import CompletadoScreen from './CompletadoScreen';
 import TutorialScreen from './TutorialScreen';
 import KorvaProgressShare from '../components/KorvaProgressShare';
@@ -277,7 +278,7 @@ export default function HomeScreen({ navigation }) {
       const tieneCompletado = lista.some(c => parseFloat(c.porcentaje || 0) >= 100 && !c.pending);
       if (tieneCompletado && userId) {
         try {
-          const resUser = await fetch(`${BACKEND_URL}/perfil/${userId}`);
+          const resUser = await consultarLecturaUsuario({ supabase, backendUrl: BACKEND_URL, userId, recurso: 'perfil', usarRutasSeguras: process.env.EXPO_PUBLIC_KORVA_SECURE_READS === '1' });
           if (resUser.ok) {
             const dataUser = await resUser.json();
             if (!dataUser?.usuario?.shipping_address) {
