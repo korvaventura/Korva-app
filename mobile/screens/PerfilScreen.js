@@ -16,6 +16,7 @@ import AsyncStorage from '@react-native-async-storage/async-storage';
 import * as ImagePicker from 'expo-image-picker';
 import * as WebBrowser from 'expo-web-browser';
 import { supabase } from '../supabase';
+const { consultarLecturaUsuario } = require('../services/usuarioSeguroApi.cjs');
 import { versionDeInscripcion, versionesDelDesafio, distanciaDeVersion, distanciaDeInscripcion, etiquetaVersion, modalidadLegacy } from '../utils/versionDesafio';
 import { Ionicons } from '@expo/vector-icons';
 import { SafeAreaView } from 'react-native-safe-area-context';
@@ -171,7 +172,7 @@ export default function PerfilScreen() {
 
   const cargarPerfil = async () => {
     try {
-      const res = await fetch(`${BACKEND_URL}/perfil/${userId}?t=${Date.now()}`);
+      const res = await consultarLecturaUsuario({ supabase, backendUrl: BACKEND_URL, userId, recurso: 'perfil', cacheBust: true, usarRutasSeguras: process.env.EXPO_PUBLIC_KORVA_SECURE_READS === '1' });
       const data = await res.json();
       if (data.error) {
         console.error('Error cargando perfil:', data.error, data.detalle);
@@ -198,7 +199,7 @@ export default function PerfilScreen() {
 
   const cargarActividades = async () => {
     try {
-      const res = await fetch(`${BACKEND_URL}/actividades/${userId}`);
+      const res = await consultarLecturaUsuario({ supabase, backendUrl: BACKEND_URL, userId, recurso: 'actividades', usarRutasSeguras: process.env.EXPO_PUBLIC_KORVA_SECURE_READS === '1' });
       const data = await res.json();
       setActividades(Array.isArray(data) ? data : []);
     } catch (error) {
