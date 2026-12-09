@@ -42,3 +42,15 @@ test('perfil V2 usa lista blanca de columnas y no expone credenciales', () => {
     assert.ok(!block[1].includes("'"+field+"'"), field);
   }
 });
+
+test('borrado V2 de cuenta exige JWT y propietario y reutiliza handler existente', () => {
+  assert.ok(source.includes("app.delete('/v2/usuarios/:userId', requireUser, requireSameUser(req => req.params.userId), eliminarCuentaHandler);"));
+  assert.ok(source.includes("app.delete('/usuarios/:userId', eliminarCuentaHandler);"));
+});
+test('borrado V2 de actividades exige JWT y asigna usuario verificado', () => {
+  const match = source.match(/app\.delete\('\/v2\/actividades\/:actividadId', requireUser, \(req, res\) => \{([\s\S]*?)\n\}\);/);
+  assert.ok(match);
+  assert.ok(match[1].includes("user_id: req.userId"));
+  assert.ok(match[1].includes('eliminarActividadHandler(req, res)'));
+  assert.ok(source.includes("app.delete('/actividades/:actividadId', eliminarActividadHandler);"));
+});
