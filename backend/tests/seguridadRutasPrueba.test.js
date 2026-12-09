@@ -25,3 +25,20 @@ test('test-db no responde con perfiles completos ni credenciales', () => {
   assert.ok(body[1].includes(".select('id')"), 'solo consulta un identificador no sensible');
   assert.ok(!body[1].includes('data });'), 'no devuelve datos de perfil');
 });
+
+test('perfil V2 protege acceso con JWT y mismo usuario', () => {
+  assert.match(source, /app\.get\('\/v2\/perfil\/:userId', requireUser, requireSameUser\(req => req\.params\.userId\)/);
+  assert.match(source, /req\.perfilSeguro = true/);
+  assert.match(source, /usuario: usuarioRespuesta/);
+});
+test('perfil legacy conserva su ruta y respuesta sin cambio de URL', () => {
+  assert.ok(source.includes("app.get('/perfil/:userId', perfilConEstadisticasHandler);"));
+  assert.match(source, /: usuario;\s*res\.json\(\{\s*usuario: usuarioRespuesta/);
+});
+test('perfil V2 usa lista blanca de columnas y no expone credenciales', () => {
+  const block = source.match(/const usuarioRespuesta = req\.perfilSeguro([\s\S]*?): usuario;/);
+  assert.ok(block);
+  for (const field of ['strava_token', 'garmin_token', 'strava_refresh_token', 'push_token']) {
+    assert.ok(!block[1].includes("'"+field+"'"), field);
+  }
+});
