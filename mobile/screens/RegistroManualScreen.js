@@ -4,6 +4,7 @@ import { useState, useCallback, useRef } from 'react';
 import { useFocusEffect } from '@react-navigation/native';
 import * as ImagePicker from 'expo-image-picker';
 import { supabase } from '../supabase';
+const { enviarAccionDesafio } = require('../services/accionesDesafioSeguras.cjs');
 import { colors } from '../theme/korvaTheme';
 import useRutaLibre from '../services/useRutaLibre';
 import { consultarRutaLibre } from '../services/rutasLibresApi';
@@ -156,12 +157,7 @@ export default function RegistroManualScreen({ navigation }) {
       const { data: { session } } = await supabase.auth.getSession();
       if (turno !== generacion.current) return;
       if (session?.user?.id !== userId) throw new Error(t('register.sessionExpired'));
-      const res = await fetch(`${BACKEND_URL}/challenges/${reto.pausado ? 'reanudar' : 'pausar'}`, {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${session.access_token}` },
-        body: JSON.stringify({ user_id: userId, challenge_id: reto.challenge_id }),
-        signal: controller.signal,
-      });
+      const res = await enviarAccionDesafio({ supabase, backendUrl: BACKEND_URL, userId, accion: reto.pausado ? 'reanudar' : 'pausar', payload: { challenge_id: reto.challenge_id }, signal: controller.signal, legacyToken: session.access_token, usarRutasSeguras: process.env.EXPO_PUBLIC_KORVA_SECURE_WRITES === '1' });
       const data = await res.json();
       if (turno !== generacion.current) return;
       if (!res.ok || data.error) throw new Error(data.error || 'No se pudo cambiar el estado del desafío.');
@@ -289,19 +285,7 @@ export default function RegistroManualScreen({ navigation }) {
       const s = parseInt(segundos) || 0;
       const duracionSegundos = (h * 3600 + m * 60 + s) || null;
 
-      const res = await fetch(`${BACKEND_URL}/actividades/manual`, {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          user_id: userId,
-          challenge_id: challengeId,
-          sport_type: descripcionActividad.trim() || 'manual',
-          distance_km: parseFloat(distancia),
-          recorded_at: fechaActividad.toISOString(),
-          evidencia_url: urlEvidencia || null,
-          duration_seconds: duracionSegundos,
-        })
-      });
+      const res = await enviarAccionDesafio({ supabase, backendUrl: BACKEND_URL, userId, accion: 'manual', payload: { challenge_id: challengeId, sport_type: descripcionActividad.trim() || 'manual', distance_km: parseFloat(distancia), recorded_at: fechaActividad.toISOString(), evidencia_url: urlEvidencia || null, duration_seconds: duracionSegundos }, usarRutasSeguras: process.env.EXPO_PUBLIC_KORVA_SECURE_WRITES === '1' });
       const data = await res.json();
       if (data.error) {
         setMensaje(data.error);
