@@ -18,6 +18,7 @@ import * as WebBrowser from 'expo-web-browser';
 import { supabase } from '../supabase';
 const { consultarLecturaUsuario } = require('../services/usuarioSeguroApi.cjs');
 const { operacionUsuario } = require('../services/usuarioSeguroWrites.cjs');
+const { enviarAccionDesafio } = require('../services/accionesDesafioSeguras.cjs');
 import { versionDeInscripcion, versionesDelDesafio, distanciaDeVersion, distanciaDeInscripcion, etiquetaVersion, modalidadLegacy } from '../utils/versionDesafio';
 import { Ionicons } from '@expo/vector-icons';
 import { SafeAreaView } from 'react-native-safe-area-context';
@@ -458,11 +459,9 @@ export default function PerfilScreen() {
   const togglePausar = async (challengeId, pausado) => {
     try {
       const endpoint = pausado ? 'reanudar' : 'pausar';
-      await fetch(`${BACKEND_URL}/challenges/${endpoint}`, {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ user_id: userId, challenge_id: challengeId }),
-      });
+      const res = await enviarAccionDesafio({ supabase, backendUrl: BACKEND_URL, userId, accion: endpoint, payload: { challenge_id: challengeId }, usarRutasSeguras: process.env.EXPO_PUBLIC_KORVA_SECURE_WRITES === '1' });
+      const data = await res.json();
+      if (!res.ok || data?.error) throw new Error(data?.error || 'No se pudo cambiar el estado');
       cargarInscripcionesActivas();
     } catch (e) {
       Alert.alert(t('profile.error'), t('profile.challengeStatusError'));
