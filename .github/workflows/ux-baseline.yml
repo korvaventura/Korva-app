@@ -1,0 +1,22 @@
+name: Korva - baseline UX sin modificaciones
+on:
+  push:
+    branches:
+      - verification/ux-baseline-20261209
+permissions:
+  contents: read
+jobs:
+  mobile-baseline:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: npm
+          cache-dependency-path: mobile/package-lock.json
+      - name: Instalar dependencias app
+        run: npm ci --prefix mobile --ignore-scripts
+      - name: Ejecutar suite móvil original
+        run: npm test --prefix mobile
