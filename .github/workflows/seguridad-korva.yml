@@ -44,11 +44,11 @@ jobs:
           cache-dependency-path: mobile/package-lock.json
       - name: Instalar dependencias app
         run: npm ci --prefix mobile --ignore-scripts
-      - name: Ejecutar suite móvil existente
-        run: npm test --prefix mobile
       - name: Validar helpers
         run: |
           node --check mobile/services/usuarioSeguroApi.cjs
           node --check mobile/services/usuarioSeguroWrites.cjs
       - name: Ejecutar pruebas de seguridad móvil
         run: node --test mobile/tests/usuarioSeguroApi.test.cjs mobile/tests/usuarioSeguroWrites.test.cjs
+      - name: Ejecutar suite móvil existente
+        run: npm test --prefix mobile
