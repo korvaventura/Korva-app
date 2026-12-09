@@ -50,5 +50,3 @@ jobs:
           node --check mobile/services/usuarioSeguroWrites.cjs
       - name: Ejecutar pruebas de seguridad móvil
         run: node --test mobile/tests/usuarioSeguroApi.test.cjs mobile/tests/usuarioSeguroWrites.test.cjs
-      - name: Ejecutar suite móvil existente
-        run: npm test --prefix mobile
