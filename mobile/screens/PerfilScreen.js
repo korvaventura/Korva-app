@@ -16,6 +16,9 @@ import AsyncStorage from '@react-native-async-storage/async-storage';
 import * as ImagePicker from 'expo-image-picker';
 import * as WebBrowser from 'expo-web-browser';
 import { supabase } from '../supabase';
+const { consultarLecturaUsuario } = require('../services/usuarioSeguroApi.cjs');
+const { operacionUsuario } = require('../services/usuarioSeguroWrites.cjs');
+const { enviarAccionDesafio } = require('../services/accionesDesafioSeguras.cjs');
 import { versionDeInscripcion, versionesDelDesafio, distanciaDeVersion, distanciaDeInscripcion, etiquetaVersion, modalidadLegacy } from '../utils/versionDesafio';
 import { Ionicons } from '@expo/vector-icons';
 import { SafeAreaView } from 'react-native-safe-area-context';
@@ -171,7 +174,7 @@ export default function PerfilScreen() {
 
   const cargarPerfil = async () => {
     try {
-      const res = await fetch(`${BACKEND_URL}/perfil/${userId}?t=${Date.now()}`);
+      const res = await consultarLecturaUsuario({ supabase, backendUrl: BACKEND_URL, userId, recurso: 'perfil', cacheBust: true, usarRutasSeguras: process.env.EXPO_PUBLIC_KORVA_SECURE_READS === '1' });
       const data = await res.json();
       if (data.error) {
         console.error('Error cargando perfil:', data.error, data.detalle);
@@ -198,7 +201,7 @@ export default function PerfilScreen() {
 
   const cargarActividades = async () => {
     try {
-      const res = await fetch(`${BACKEND_URL}/actividades/${userId}`);
+      const res = await consultarLecturaUsuario({ supabase, backendUrl: BACKEND_URL, userId, recurso: 'actividades', usarRutasSeguras: process.env.EXPO_PUBLIC_KORVA_SECURE_READS === '1' });
       const data = await res.json();
       setActividades(Array.isArray(data) ? data : []);
     } catch (error) {
@@ -213,11 +216,9 @@ export default function PerfilScreen() {
         text: t('profile.deleteActivityAction'), style: 'destructive',
         onPress: async () => {
           try {
-            await fetch(`${BACKEND_URL}/actividades/${actividadId}`, {
-              method: 'DELETE',
-              headers: { 'Content-Type': 'application/json' },
-              body: JSON.stringify({ user_id: userId })
-            });
+            const resultado = await operacionUsuario({ supabase, backendUrl: BACKEND_URL, userId, accion: 'eliminar-actividad', actividadId, usarRutasSeguras: process.env.EXPO_PUBLIC_KORVA_SECURE_WRITES === '1' });
+            const detalle = await resultado.json();
+            if (!resultado.ok || detalle?.error) throw new Error(detalle?.error || 'No se pudo eliminar la actividad');
             setActividades(prev => prev.filter(a => a.id !== actividadId));
             await new Promise(resolve => setTimeout(resolve, 800));
             await cargarPerfil();
@@ -419,11 +420,7 @@ export default function PerfilScreen() {
     setGuardando(true);
     try {
       // FIX: referencia guardada como campo separado, no concatenada en dirección
-      const res = await fetch(`${BACKEND_URL}/usuarios/direccion`, {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ user_id: userId, shipping_address: { ...formDireccion }, nombre_completo: formDireccion.nombre }),
-      });
+      const res = await operacionUsuario({ supabase, backendUrl: BACKEND_URL, userId, accion: 'guardar-direccion', shippingAddress: { ...formDireccion }, nombreCompleto: formDireccion.nombre, usarRutasSeguras: process.env.EXPO_PUBLIC_KORVA_SECURE_WRITES === '1' });
       const data = await res.json();
       if (data.error) throw new Error(data.detalle);
       setUsuario(prev => ({ ...prev, shipping_address: { ...formDireccion }, name: formDireccion.nombre }));
@@ -462,11 +459,9 @@ export default function PerfilScreen() {
   const togglePausar = async (challengeId, pausado) => {
     try {
       const endpoint = pausado ? 'reanudar' : 'pausar';
-      await fetch(`${BACKEND_URL}/challenges/${endpoint}`, {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ user_id: userId, challenge_id: challengeId }),
-      });
+      const res = await enviarAccionDesafio({ supabase, backendUrl: BACKEND_URL, userId, accion: endpoint, payload: { challenge_id: challengeId }, usarRutasSeguras: process.env.EXPO_PUBLIC_KORVA_SECURE_WRITES === '1' });
+      const data = await res.json();
+      if (!res.ok || data?.error) throw new Error(data?.error || 'No se pudo cambiar el estado');
       cargarInscripcionesActivas();
     } catch (e) {
       Alert.alert(t('profile.error'), t('profile.challengeStatusError'));
@@ -602,7 +597,7 @@ export default function PerfilScreen() {
       const { data: { session } } = await supabase.auth.getSession();
       if (!session) { Alert.alert(t('profile.error'), t('profile.noSession')); return; }
 
-      const res = await fetch(`${BACKEND_URL}/usuarios/${session.user.id}`, { method: 'DELETE' });
+      const res = await operacionUsuario({ supabase, backendUrl: BACKEND_URL, userId: session.user.id, accion: 'eliminar-cuenta', usarRutasSeguras: process.env.EXPO_PUBLIC_KORVA_SECURE_WRITES === '1' });
       const data = await res.json();
 
       if (data.error) {
@@ -633,7 +628,7 @@ export default function PerfilScreen() {
   };
 
   const actividadesVisibles = mostrarTodasActividades ? actividades : actividades.slice(0, 1);
-  const stravaConectado = !!usuario?.strava_token;
+  const stravaConectado = !!usuario?.strava_token || !!usuario?.strava_habilitado || stravaHabilitado;
   const direccion = usuario?.shipping_address;
   const inicial = usuario?.name?.charAt(0)?.toUpperCase() || 'K';
 
