@@ -17,6 +17,7 @@ const progresoHealthSombraAdminRoutes = require('./routes/progresoHealthSombraAd
 const progresoDesgloseRoutes = require('./routes/progresoDesglose');
 const { crearActividadGpsRoutes } = require('./routes/actividadGps');
 const { crearGruposRoutes } = require('./routes/grupos');
+const { crearUsuariosSegurosRoutes } = require('./routes/usuariosSeguros');
 const { crearComunidadRoutes } = require('./routes/comunidad');
 const { crearMovimientoPersonalRoutes } = require('./routes/movimientoPersonal');
 const { crearRutasLibresRoutes } = require('./routes/rutasLibres');
@@ -44,6 +45,8 @@ const { enviarEmailInscripcion, enviarEmailMedallaEnCamino, enviarEmailCompletad
 const { enviarNotificacionProgreso } = require('./routes/notificaciones');
 const { generarCertificado } = require('./generador_bib');
 const requireAdmin = require('./middleware/requireAdmin');
+const requireUser = require('./middleware/requireUser');
+const { requireSameUser } = require('./middleware/requireSameUser');
 const { crearInventarioRoutes } = require('./routes/inventario');
 const { loginHandler: htmlAdminLogin } = require('./middleware/htmlAdminAccess');
 const emailsModulo = require('./routes/emails');
@@ -125,6 +128,8 @@ app.use('/movimiento-personal', crearMovimientoPersonalRoutes({ supabase }));
 app.use('/rutas-libres', crearRutasLibresRoutes({ supabase }));
 app.use('/movimiento-diario/desafios', crearHealthConsentRoutes({ supabase, dispararEfectos: (ids) => procesadorEventos.disparar(ids) }));
 app.use('/grupos', crearGruposRoutes({ supabase }));
+// New authenticated endpoints; legacy routes remain unchanged for published clients.
+app.use('/v2/usuarios', crearUsuariosSegurosRoutes({ supabase, requireUser: require('./middleware/requireUser') }));
 app.use('/comunidad', crearComunidadRoutes({ supabase }));
 
 app.get('/test/bib/:userId', requireAdmin, async (req, res) => {
@@ -234,7 +239,7 @@ app.get('/test/reenviar-certificados', requireAdmin, async (req, res) => {
   }
 });
 
-app.get('/test/reenviar-todos-bibs-nuevos', async (req, res) => {
+app.get('/test/reenviar-todos-bibs-nuevos', requireAdmin, async (req, res) => {
   const challengeIds = [
     '64442b1d-12b8-4a58-a951-50ea10cb2131', // Dubrovnik
     '85a362a5-eee7-456d-9027-358d44446004',  // San Andrés
@@ -274,7 +279,7 @@ app.get('/test/reenviar-todos-bibs-nuevos', async (req, res) => {
   }
 });
 
-app.get('/test/bib/:userId/:challengeId', async (req, res) => {
+app.get('/test/bib/:userId/:challengeId', requireAdmin, async (req, res) => {
   const { userId, challengeId } = req.params;
   try {
     const { data: user } = await supabase.from('users').select('id, name, email').eq('id', userId).single();
@@ -742,11 +747,11 @@ app.get('/', (req, res) => {
   res.json({ mensaje: 'Bienvenido al backend de Korva 🏅', estado: 'funcionando' });
 });
 
-app.get('/test-db', async (req, res) => {
+app.get('/test-db', requireAdmin, async (req, res) => {
   try {
-    const { data, error } = await supabase.from('users').select('*').limit(1);
+    const { data, error } = await supabase.from('users').select('id').limit(1);
     if (error) throw error;
-    res.json({ mensaje: 'Conexion a Supabase exitosa 🎉', data });
+    res.json({ mensaje: 'Conexion a Supabase exitosa 🎉', usuarios_muestra: data?.length || 0 });
   } catch (error) {
     res.json({ mensaje: 'Supabase conectado', detalle: error.message });
   }
@@ -779,7 +784,7 @@ app.get('/challenges/todos', async (req, res) => {
   }
 });
 
-app.post('/challenges/inscribir', async (req, res) => {
+const inscribirChallengeHandler = async (req, res) => {
   const { user_id, challenge_id } = req.body;
   // Versión elegida: app nueva manda `version` (estandar/extendida); app vieja manda `modalidad`
   // (run/ride). Sin ninguna → Estándar. La versión NO es deporte.
@@ -821,9 +826,14 @@ app.post('/challenges/inscribir', async (req, res) => {
   } catch (error) {
     res.json({ error: 'Error al inscribirse', detalle: error.message });
   }
+};
+app.post('/challenges/inscribir', inscribirChallengeHandler);
+app.post('/v2/challenges/inscribir', requireUser, (req, res) => {
+  req.body = { ...(req.body || {}), user_id: req.userId };
+  return inscribirChallengeHandler(req, res);
 });
 
-app.get('/perfil/:userId', async (req, res) => {
+const perfilConEstadisticasHandler = async (req, res) => {
   const { userId } = req.params;
   try {
     const { data: usuario, error } = await supabase.from('users').select('*').eq('id', userId).maybeSingle();
@@ -1028,8 +1038,14 @@ app.get('/perfil/:userId', async (req, res) => {
     const totalSemanas = Object.keys(kmPorSemanaFull).length || 1;
     const promedioSemanal = (totalKm / totalSemanas).toFixed(1);
 
+    // The authenticated V2 endpoint returns the same stats without private connection tokens.
+    const usuarioRespuesta = req.perfilSeguro
+      ? Object.fromEntries(['id','email','name','avatar_url','shipping_address','pais','bib_number','strava_habilitado','dorsal_url','postal_url','created_at']
+          .filter(key => Object.prototype.hasOwnProperty.call(usuario, key))
+          .map(key => [key, usuario[key]]))
+      : usuario;
     res.json({
-      usuario,
+      usuario: usuarioRespuesta,
       stats: {
         total_actividades: actividades?.length || 0,
         total_km: totalKm.toFixed(1),
@@ -1049,9 +1065,16 @@ app.get('/perfil/:userId', async (req, res) => {
   } catch (error) {
     res.json({ error: 'Error cargando perfil', detalle: error.message });
   }
+};
+// Published clients keep their original response and URL.
+app.get('/perfil/:userId', perfilConEstadisticasHandler);
+// V2 uses exactly the existing stats calculations with JWT ownership checks.
+app.get('/v2/perfil/:userId', requireUser, requireSameUser(req => req.params.userId), (req, res) => {
+  req.perfilSeguro = true;
+  return perfilConEstadisticasHandler(req, res);
 });
 
-app.post('/actividades/manual', async (req, res) => {
+const registrarManualHandler = async (req, res) => {
   const { user_id, challenge_id, sport_type, distance_km, recorded_at, evidencia_url, duration_seconds } = req.body;
   const distanciaFloat = parseFloat(distance_km);
 
@@ -1238,6 +1261,11 @@ app.post('/actividades/manual', async (req, res) => {
   } catch (error) {
     res.status(500).json({ error: 'Error registrando actividad', detalle: error.message });
   }
+};
+app.post('/actividades/manual', registrarManualHandler);
+app.post('/v2/actividades/manual', requireUser, (req, res) => {
+  req.body = { ...(req.body || {}), user_id: req.userId };
+  return registrarManualHandler(req, res);
 });
 
 const getUsersByIds = async (userIds) => {
@@ -1968,7 +1996,7 @@ app.get('/direcciones/detalle/:placeId', async (req, res) => {
 });
 
 // Pausar desafío: confirmar la escritura y proteger solicitudes simultáneas.
-app.post('/challenges/pausar', async (req, res) => {
+const pausarChallengeHandler = async (req, res) => {
   const { user_id, challenge_id } = req.body || {};
   try {
     const resultado = await pausarDesafio({ supabase, userId: user_id, challengeId: challenge_id });
@@ -1977,10 +2005,15 @@ app.post('/challenges/pausar', async (req, res) => {
     console.error('Error pausando desafío:', error);
     return res.status(500).json({ error: 'No se pudo pausar el desafío' });
   }
+};
+app.post('/challenges/pausar', pausarChallengeHandler);
+app.post('/v2/challenges/pausar', requireUser, (req, res) => {
+  req.body = { ...(req.body || {}), user_id: req.userId };
+  return pausarChallengeHandler(req, res);
 });
 
 // Reanudar desafío
-app.post('/challenges/reanudar', async (req, res) => {
+const reanudarChallengeHandler = async (req, res) => {
   const { user_id, challenge_id } = req.body;
   try {
     // Etapa 4A-3c: canario del motor unificado, solo si MOTOR_PROGRESO_WRITERS incluye "reanudar".
@@ -2021,6 +2054,11 @@ app.post('/challenges/reanudar', async (req, res) => {
   } catch (error) {
     res.status(500).json({ error: error.message });
   }
+};
+app.post('/challenges/reanudar', reanudarChallengeHandler);
+app.post('/v2/challenges/reanudar', requireUser, (req, res) => {
+  req.body = { ...(req.body || {}), user_id: req.userId };
+  return reanudarChallengeHandler(req, res);
 });
 
 // Función auxiliar: recalcular km ignorando períodos pausados
@@ -2343,7 +2381,7 @@ app.put('/usuarios/modalidad', async (req, res) => {
   }
 });
 
-app.delete('/actividades/:actividadId', async (req, res) => {
+const eliminarActividadHandler = async (req, res) => {
   const { actividadId } = req.params;
   const { user_id } = req.body;
   try {
@@ -2397,6 +2435,12 @@ app.delete('/actividades/:actividadId', async (req, res) => {
   } catch (error) {
     res.json({ error: 'Error eliminando actividad', detalle: error.message });
   }
+};
+app.delete('/actividades/:actividadId', eliminarActividadHandler);
+// V2: enforce JWT ownership, never trust a client-supplied user_id.
+app.delete('/v2/actividades/:actividadId', requireUser, (req, res) => {
+  req.body = { ...(req.body || {}), user_id: req.userId };
+  return eliminarActividadHandler(req, res);
 });
 
 app.get('/admin/metricas', requireAdmin, async (req, res) => {
@@ -2517,7 +2561,7 @@ setInterval(recordarDireccion, 24 * 60 * 60 * 1000);
 setTimeout(recordarDireccion, 60 * 1000);
 
 // ── ELIMINAR CUENTA ────────────────────────────────────────────
-app.delete('/usuarios/:userId', async (req, res) => {
+const eliminarCuentaHandler = async (req, res) => {
   const { userId } = req.params;
   try {
     // 1. Anonimizar datos personales en users (no borrar para conservar historial)
@@ -2564,7 +2608,10 @@ app.delete('/usuarios/:userId', async (req, res) => {
     console.error('Error eliminando cuenta:', error.message);
     res.status(500).json({ error: 'Error eliminando cuenta', detalle: error.message });
   }
-});
+};
+app.delete('/usuarios/:userId', eliminarCuentaHandler);
+// V2: account deletion is available only to its authenticated owner.
+app.delete('/v2/usuarios/:userId', requireUser, requireSameUser(req => req.params.userId), eliminarCuentaHandler);
 
 // Red de contención: si algo falla fuera de un try/catch, lo logueamos
 // pero NO apagamos el servidor entero (por default Node mata el proceso).
