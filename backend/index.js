@@ -45,6 +45,8 @@ const { enviarEmailInscripcion, enviarEmailMedallaEnCamino, enviarEmailCompletad
 const { enviarNotificacionProgreso } = require('./routes/notificaciones');
 const { generarCertificado } = require('./generador_bib');
 const requireAdmin = require('./middleware/requireAdmin');
+const requireUser = require('./middleware/requireUser');
+const { requireSameUser } = require('./middleware/requireSameUser');
 const { crearInventarioRoutes } = require('./routes/inventario');
 const { loginHandler: htmlAdminLogin } = require('./middleware/htmlAdminAccess');
 const emailsModulo = require('./routes/emails');
@@ -826,7 +828,7 @@ app.post('/challenges/inscribir', async (req, res) => {
   }
 });
 
-app.get('/perfil/:userId', async (req, res) => {
+const perfilConEstadisticasHandler = async (req, res) => {
   const { userId } = req.params;
   try {
     const { data: usuario, error } = await supabase.from('users').select('*').eq('id', userId).maybeSingle();
@@ -1031,8 +1033,14 @@ app.get('/perfil/:userId', async (req, res) => {
     const totalSemanas = Object.keys(kmPorSemanaFull).length || 1;
     const promedioSemanal = (totalKm / totalSemanas).toFixed(1);
 
+    // The authenticated V2 endpoint returns the same stats without private connection tokens.
+    const usuarioRespuesta = req.perfilSeguro
+      ? Object.fromEntries(['id','email','name','avatar_url','shipping_address','pais','bib_number','strava_habilitado','dorsal_url','postal_url','created_at']
+          .filter(key => Object.prototype.hasOwnProperty.call(usuario, key))
+          .map(key => [key, usuario[key]]))
+      : usuario;
     res.json({
-      usuario,
+      usuario: usuarioRespuesta,
       stats: {
         total_actividades: actividades?.length || 0,
         total_km: totalKm.toFixed(1),
@@ -1052,6 +1060,13 @@ app.get('/perfil/:userId', async (req, res) => {
   } catch (error) {
     res.json({ error: 'Error cargando perfil', detalle: error.message });
   }
+};
+// Published clients keep their original response and URL.
+app.get('/perfil/:userId', perfilConEstadisticasHandler);
+// V2 uses exactly the existing stats calculations with JWT ownership checks.
+app.get('/v2/perfil/:userId', requireUser, requireSameUser(req => req.params.userId), (req, res) => {
+  req.perfilSeguro = true;
+  return perfilConEstadisticasHandler(req, res);
 });
 
 app.post('/actividades/manual', async (req, res) => {
