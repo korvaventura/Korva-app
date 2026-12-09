@@ -54,3 +54,29 @@ test('borrado V2 de actividades exige JWT y asigna usuario verificado', () => {
   assert.ok(match[1].includes('eliminarActividadHandler(req, res)'));
   assert.ok(source.includes("app.delete('/actividades/:actividadId', eliminarActividadHandler);"));
 });
+
+for (const [ruta, handler] of [
+  ['/v2/challenges/inscribir', 'inscribirChallengeHandler'],
+  ['/v2/actividades/manual', 'registrarManualHandler'],
+  ['/v2/challenges/pausar', 'pausarChallengeHandler'],
+  ['/v2/challenges/reanudar', 'reanudarChallengeHandler'],
+]) {
+  test(`V2 ${ruta}: valida JWT y usa ID autenticado, no body.user_id`, () => {
+    const escaped = ruta.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+    const head = source.indexOf(`app.post('${ruta}', requireUser, (req, res) => {`);
+    assert.ok(head >= 0, 'ruta protegida');
+    const body = source.slice(head, head + 230);
+    assert.ok(body.includes('user_id: req.userId'));
+    assert.ok(body.includes(`return ${handler}(req, res);`));
+  });
+}
+test('las cuatro rutas antiguas siguen disponibles sin modificación de nombres', () => {
+  for (const [path, name] of [
+    ['/challenges/inscribir', 'inscribirChallengeHandler'],
+    ['/actividades/manual', 'registrarManualHandler'],
+    ['/challenges/pausar', 'pausarChallengeHandler'],
+    ['/challenges/reanudar', 'reanudarChallengeHandler'],
+  ]) {
+    assert.ok(source.includes(`app.post('${path}', ${name});`));
+  }
+});
