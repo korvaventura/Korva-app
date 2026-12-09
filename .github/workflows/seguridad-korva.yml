@@ -30,6 +30,16 @@ jobs:
         run: npm test --prefix backend
       - name: Ejecutar pruebas nuevas de seguridad
         run: node --test backend/tests/seguridadRutasPrueba.test.js backend/tests/usuariosSegurosHttp.test.js backend/tests/usuariosSegurosActividades.test.js backend/tests/circuitoV2AisladoHttp.test.js
+      - name: Descargar rama UX real sin modificar producción
+        uses: actions/checkout@v4
+        with:
+          ref: security/ux-real-v2-20261209
+          path: ux-mobile
+          persist-credentials: false
+      - name: Validar integración HTTP de backend y cliente móvil reales
+        env:
+          KORVA_MOBILE_ACTIONS_HELPER: ux-mobile/mobile/services/accionesDesafioSeguras.cjs
+        run: node --test backend/tests/circuitoV2AisladoHttp.test.js
 
   mobile:
     if: github.ref_name == 'security/ux-real-v2-20261209'
