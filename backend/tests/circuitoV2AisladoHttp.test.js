@@ -125,7 +125,7 @@ async function iniciar() {
     });
     return { status: r.status, body: await r.json() };
   }
-  return { ...state, pedir, cerrar: () => new Promise(resolve => server.close(resolve)) };
+  return { ...state, pedir, baseUrl: 'http://127.0.0.1:' + server.address().port, cerrar: () => new Promise(resolve => server.close(resolve)) };
 }
 
 test('Circuito V2: alta ficticia, actividad 5 km, pausa, reanudación y bloqueo ajeno', async () => {
@@ -171,6 +171,62 @@ test('Circuito V2: alta ficticia, actividad 5 km, pausa, reanudación y bloqueo 
     assert.equal(h.desafios[0].pausado, false);
     assert.equal(h.desafios[0].km_completed, 5);
     assert.equal(h.operaciones.some(x => x.ids?.includes(ID_B) || x.id === ID_B), false);
+  } finally {
+    await h.cerrar();
+  }
+});
+
+test('Contrato cruzado: helper de UX real conversa por HTTP con rutas V2 del backend', {
+  skip: !process.env.KORVA_MOBILE_ACTIONS_HELPER,
+}, async () => {
+  const { enviarAccionDesafio } = require(require('node:path').resolve(process.env.KORVA_MOBILE_ACTIONS_HELPER));
+  const h = await iniciar();
+  const supabase = { auth: { getSession: async () => ({
+    data: { session: { user: { id: ID_A }, access_token: 'usuario-a' } },
+  }) } };
+  const enviar = async (accion, payload) => {
+    const r = await enviarAccionDesafio({
+      supabase, backendUrl: h.baseUrl, userId: ID_A, accion,
+      payload, usarRutasSeguras: true,
+    });
+    return { status: r.status, body: await r.json() };
+  };
+  try {
+    const inscribir = await enviar('inscribir', {
+      challenge_id: CH, version: 'estandar', user_id: ID_B,
+    });
+    assert.equal(inscribir.status, 200, JSON.stringify(inscribir.body));
+    assert.equal(h.desafios.length, 1);
+    assert.equal(h.desafios[0].status, 'pending');
+    assert.equal(h.desafios[0].user_id, ID_A);
+    h.desafios[0].status = 'active'; // pago simulado exclusivamente en memoria
+
+    const km = await enviar('manual', {
+      challenge_id: CH, distance_km: 5, sport_type: 'run', user_id: ID_B,
+    });
+    assert.equal(km.status, 200, JSON.stringify(km.body));
+    assert.equal(h.actividades.length, 1);
+    assert.equal(h.actividades[0].user_id, ID_A);
+    assert.equal(h.desafios[0].km_completed, 5);
+
+    const pause = await enviar('pausar', { challenge_id: CH, user_id: ID_B });
+    assert.equal(pause.status, 200, JSON.stringify(pause.body));
+    assert.equal(h.desafios[0].pausado, true);
+    const resume = await enviar('reanudar', { challenge_id: CH, user_id: ID_B });
+    assert.equal(resume.status, 200, JSON.stringify(resume.body));
+    assert.equal(h.desafios[0].pausado, false);
+    assert.equal(h.desafios[0].km_completed, 5);
+
+    const attempts = h.operaciones.filter(x => x.id === ID_B || x.ids?.includes(ID_B));
+    assert.equal(attempts.length, 0);
+    const sesionAjena = await assert.rejects(
+      enviarAccionDesafio({
+        supabase, backendUrl: h.baseUrl, userId: ID_B, accion: 'manual',
+        payload: { challenge_id: CH, distance_km: 20 }, usarRutasSeguras: true,
+      }),
+      /SESSION_REQUIRED_OR_MISMATCH/,
+    );
+    assert.equal(h.actividades.length, 1, 'sin escritura ajena tras rechazo');
   } finally {
     await h.cerrar();
   }
