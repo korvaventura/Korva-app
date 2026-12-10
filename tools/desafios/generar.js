@@ -65,7 +65,7 @@ function compilar(manifest){
    estado:m.estado,checkpoints:m.checkpoints.map(cp=>({id:cp.id,nombre:cp.nombre,
    km:cp.kmFisico??null,lat:cp.lat??null,lon:cp.lon??null})),publicable:analisis.publicable};
  return {analisis,archivos:{
-   'historia.js':'// GENERADO: no editar a mano. Fuente: manifest.json\\nmodule.exports = '+JSON.stringify(historia,null,2)+';\\n',
+   'historia.js':'// GENERADO: no editar a mano. Fuente: manifest.json\nmodule.exports = '+JSON.stringify(historia,null,2)+';\n',
    'supabase-borrador.json':JSON.stringify(ficha,null,2)+'\n',
    'preview.json':JSON.stringify(preview,null,2)+'\n',
    'pendientes.json':JSON.stringify({publicable:analisis.publicable,
