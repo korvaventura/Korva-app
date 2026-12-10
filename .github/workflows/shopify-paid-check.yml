@@ -1,0 +1,20 @@
+name: Shopify paid only - verificacion aislada
+on:
+  push:
+    branches: [fix/shopify-paid-unico-20261210]
+permissions:
+  contents: read
+jobs:
+  paid:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Sintaxis y regresion de pago
+        run: |
+          node --check backend/routes/shopify.js
+          node --check backend/lib/ordenEstaPagada.js
+          node --test backend/tests/ordenEstaPagada.test.js
