@@ -374,9 +374,16 @@ const procesarOrdenPagada = async (req, res) => {
   }
 };
 
-// Las dos señales usan exactamente el mismo procesamiento idempotente.
-// La señal de creación no tiene efectos mientras el pedido no esté pagado.
-router.post('/webhook/order', express.raw({ type: 'application/json' }), procesarOrdenPagada);
+// orders/create solo confirma recepción; no activa desafíos ni reserva medallas,
+// incluso cuando Shopify adjunta financial_status=paid al evento de creación.
+router.post('/webhook/order', express.raw({ type: 'application/json' }), (req, res) => {
+  if (!verificarFirmaShopify(req.body, req.headers['x-shopify-hmac-sha256'])) {
+    return res.status(401).json({ error: 'Firma inválida' });
+  }
+  return res.status(200).json({ mensaje: 'Orden recibida; esperando evento de pago' });
+});
+
+// ÚNICA señal que puede activar inscripción, dorsal, email e inventario.
 router.post('/webhook/paid', express.raw({ type: 'application/json' }), procesarOrdenPagada);
 
 
