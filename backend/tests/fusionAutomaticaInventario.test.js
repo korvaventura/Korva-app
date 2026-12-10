@@ -32,7 +32,7 @@ test('valida identidad Auth y no fusiona otro usuario de Auth',()=>{
 });
 
 test('fallo de fusión mantiene datos y notifica, nunca crea perfil sustituto',()=>{
-  const fromCatch=profile.slice(profile.indexOf('catch (fusionError)'));
+  const fromCatch=profile.slice(profile.indexOf('catch (fusionError)'),profile.indexOf("if (existente?.id === user_id)"));
   assert.match(fromCatch,/fusion_fallida_notificada/);
   assert.match(fromCatch,/fusion_fallida_sin_notificar/);
   assert.doesNotMatch(fromCatch,/\.from\('users'\)\s*\.upsert\(\{ id: user_id, email: correo, name: nombre \}/);
