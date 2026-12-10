@@ -14,8 +14,12 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: '22'
-      - name: Sintaxis y cuatro pruebas sin tocar la base de datos
+      - name: Dependencias backend
+        run: npm ci --prefix backend --ignore-scripts
+      - name: Sintaxis y pruebas HTTP sin modificar datos reales
         run: |
           node --check backend/index.js
           node --check backend/lib/transferirReservasDeComprador.js
           node --test backend/tests/transferirReservasDeComprador.test.js
+          node --check backend/lib/fusionShopifyEmail.js
+          node --test backend/tests/fusionShopifyEmailHttp.test.js
