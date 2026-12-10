@@ -24,3 +24,4 @@ jobs:
           node --test tools/desafios/generar.test.js
           node --test tools/desafios/pilotos2027.test.js
           node --test tools/desafios/validar.test.js
+          python3 -m unittest discover -s tools/desafios -p "test_extraerRelacionOSM.py"
