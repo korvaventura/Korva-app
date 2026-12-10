@@ -1,0 +1,26 @@
+name: Korva 2027 - validar nuevos desafíos
+on:
+  push:
+    branches: [feat/korva-2027-pipeline-desafios-etapa1]
+  pull_request:
+    paths:
+      - 'tools/desafios/**'
+      - 'mobile/services/desafios/**'
+      - 'mobile/services/mapa3d/escenas/**'
+      - 'mobile/screens/MapaRecorrido.js'
+      - 'mobile/scripts/hornearMapa3D.js'
+permissions:
+  contents: read
+jobs:
+  auditoria:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Validar datos y relaciones de desafíos
+        run: |
+          node --test tools/desafios/validar.test.js
+          node tools/desafios/auditarExistentes.js
