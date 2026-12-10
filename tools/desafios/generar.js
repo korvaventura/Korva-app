@@ -21,6 +21,8 @@ function preparar(manifest){
  if(!['borrador','validado'].includes(m.estado)) errores.push('estado debe ser borrador o validado');
  if(m.challengeId!=null && !/^[0-9a-f]{8}-[0-9a-f-]{27,}$/i.test(m.challengeId)) errores.push('challengeId inválido');
  if(!esNumero(m.distanciaKm)||m.distanciaKm<=0) pendientes.push('Definir distancia virtual definitiva (>0 km)');
+ if(m.distanciaProvisional===true) pendientes.push('Aprobar distancia comercial definitiva');
+ if(m.narrativaPorRevisar===true) pendientes.push('Revisar textos heredados antes de publicación');
  if(!Array.isArray(m.checkpoints)||m.checkpoints.length<2) errores.push('Mínimo 2 checkpoints');
  if(!Array.isArray(m.capitulos)||!m.capitulos.length) pendientes.push('Definir capítulos y km de cierre');
  const ids=new Set();
