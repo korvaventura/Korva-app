@@ -21,7 +21,6 @@ AS $$
 DECLARE
   v_email text;
   v_auth_email text;
-  v_auth_created timestamptz;
   v_rows integer;
 BEGIN
   IF p_comprador IS NULL OR p_usuario_auth IS NULL OR
@@ -29,10 +28,9 @@ BEGIN
     RETURN false;
   END IF;
   SELECT lower(trim(email)) INTO v_email FROM public.users WHERE id=p_comprador FOR UPDATE;
-  SELECT lower(trim(email)),created_at INTO v_auth_email,v_auth_created
+  SELECT lower(trim(email)) INTO v_auth_email
   FROM auth.users WHERE id=p_usuario_auth;
   IF v_email IS NULL OR v_email<>v_auth_email OR
-    v_auth_created < now() - interval '2 hours' OR
     EXISTS (SELECT 1 FROM public.users WHERE id=p_usuario_auth) THEN
     RETURN false;
   END IF;
