@@ -1764,6 +1764,8 @@ app.get('/admin/pedidos-grupales', requireAdmin, async (req, res) => {
   }
 });
 
+const { transferirReservasDeComprador } = require('./lib/transferirReservasDeComprador');
+
 app.post('/usuarios/perfil', async (req, res) => {
   const { user_id, email, name } = req.body;
   const emailNormalizado = (email || '').trim().toLowerCase();
@@ -1788,13 +1790,17 @@ app.post('/usuarios/perfil', async (req, res) => {
         await supabase.from('user_challenges').update({ group_id: user_id }).eq('group_id', idViejo);
         await supabase.from('activities').update({ user_id }).eq('user_id', idViejo);
 
+        // Las reservas de inventario referencian al perfil comprador y bloquean su borrado.
+        await transferirReservasDeComprador(supabase, idViejo, user_id);
+
         const { data: datosViejos } = await supabase
           .from('users')
           .select('bib_number, shipping_address, strava_token, strava_refresh_token, strava_token_expires_at, strava_athlete_id, strava_habilitado, avatar_url')
           .eq('id', idViejo)
           .single();
 
-        await supabase.from('users').delete().eq('id', idViejo);
+        const { error: errorBorrado } = await supabase.from('users').delete().eq('id', idViejo);
+        if (errorBorrado) throw errorBorrado;
 
         const { data, error } = await supabase
           .from('users')
@@ -1823,13 +1829,16 @@ app.post('/usuarios/perfil', async (req, res) => {
           await supabase.from('user_challenges').update({ group_id: user_id }).eq('group_id', idViejo);
           await supabase.from('activities').update({ user_id }).eq('user_id', idViejo);
 
+          await transferirReservasDeComprador(supabase, idViejo, user_id);
+
           const { data: datosViejosRetry } = await supabase
             .from('users')
             .select('bib_number, shipping_address, strava_token, strava_refresh_token, strava_token_expires_at, strava_athlete_id, strava_habilitado, avatar_url')
             .eq('id', idViejo)
             .single();
 
-          await supabase.from('users').delete().eq('id', idViejo);
+          const { error: errorBorradoRetry } = await supabase.from('users').delete().eq('id', idViejo);
+          if (errorBorradoRetry) throw errorBorradoRetry;
 
           const { data: dataRetry, error: errorRetry } = await supabase
             .from('users')
