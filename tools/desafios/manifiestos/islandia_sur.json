@@ -1,0 +1,174 @@
+{
+  "schemaVersion": 1,
+  "clave": "islandia_sur",
+  "nombre": "Islandia Sur",
+  "pais": "Islandia",
+  "estado": "borrador",
+  "challengeId": null,
+  "distanciaKm": null,
+  "descripcion": "Una travesía virtual por la costa sur: cascadas, glaciares, arena negra y lagunas de hielo. La distancia virtual se definirá tras validar el trazado; no confundir kilómetros reales con kilómetros del desafío.",
+  "concepto": {
+    "tono": "épico, natural, cinematográfico, sobrio; sin afirmaciones inventadas",
+    "coleccion": "Auroras",
+    "ruta": "Costa sur de Islandia, de oeste a este",
+    "notas": "No confundir con la ruta libre Islandia Ring Road de 1.400 km."
+  },
+  "capitulos": [],
+  "recorrido": {
+    "fuenteGpxGeojson": null,
+    "verificado": false,
+    "tipo": "por definir, no es ruta de navegación",
+    "nota": "No generar línea ficticia entre puntos ni aparentar una ruta transitable sin datos geográficos reales."
+  },
+  "mapa3d": {
+    "escenaVerificada": false,
+    "recursosHorneados": false
+  },
+  "comercial": {
+    "medalCode": null,
+    "productoShopifyId": null,
+    "inventarioVerificado": false
+  },
+  "checkpoints": [
+    {
+      "id": "seljalandsfoss",
+      "nombre": "Seljalandsfoss",
+      "emoji": "💧",
+      "kmFisico": null,
+      "lat": null,
+      "lon": null,
+      "pista": "La aventura comienza detrás de una cortina de agua.",
+      "desc": "Una cascada abre el recorrido con el sonido del agua y un paisaje de roca y verde. Una primera invitación a convertir tus pasos en un viaje por Islandia.",
+      "datoRaro": "Es conocida por el sendero que permite observar el salto de agua desde atrás cuando las condiciones lo permiten.",
+      "fuentes": [
+        "https://www.south.is/en/destinations/travel-routes/the-south-coast"
+      ]
+    },
+    {
+      "id": "gljufrabui",
+      "nombre": "Gljúfrabúi",
+      "emoji": "🌫️",
+      "kmFisico": null,
+      "lat": null,
+      "lon": null,
+      "pista": "Una cascada se esconde entre paredes de roca.",
+      "desc": "Muy cerca del primer gran salto de agua, Gljúfrabúi aporta una sensación de descubrimiento: la montaña guarda un paisaje que no se revela desde cualquier ángulo.",
+      "datoRaro": "El nombre suele traducirse como «habitante del cañón».",
+      "fuentes": [
+        "https://www.visiticeland.com/article/the-south-coast/"
+      ]
+    },
+    {
+      "id": "skogafoss",
+      "nombre": "Skógafoss",
+      "emoji": "🌈",
+      "kmFisico": null,
+      "lat": null,
+      "lon": null,
+      "pista": "El agua cae como si el paisaje tuviera su propio trueno.",
+      "desc": "Un muro de agua domina el horizonte. Este hito celebra la fuerza de las cascadas islandesas y el impulso de continuar incluso cuando parece que ya vimos algo imposible de superar.",
+      "datoRaro": "Con sol y bruma pueden aparecer arcoíris frente a la cascada.",
+      "fuentes": [
+        "https://www.south.is/en/destinations/sights-along-the-ring-road"
+      ]
+    },
+    {
+      "id": "solheimajokull",
+      "nombre": "Sólheimajökull",
+      "emoji": "🧊",
+      "kmFisico": null,
+      "lat": null,
+      "lon": null,
+      "pista": "Del verde al hielo: cambia el mundo bajo tus pies.",
+      "desc": "El recorrido se acerca a una lengua glaciar. Las formas del hielo introducen un nuevo capítulo visual y recuerdan que Islandia es también una tierra modelada por glaciares.",
+      "datoRaro": "Es una lengua glaciar asociada al sistema de Mýrdalsjökull.",
+      "fuentes": [
+        "https://www.south.is/en/destinations/travel-routes/the-south-coast"
+      ]
+    },
+    {
+      "id": "dyrholaey",
+      "nombre": "Dyrhólaey",
+      "emoji": "🌊",
+      "kmFisico": null,
+      "lat": null,
+      "lon": null,
+      "pista": "Una enorme ventana de roca observa el Atlántico.",
+      "desc": "El mar y los acantilados reemplazan el hielo. Dyrhólaey permite imaginar la costa como un escenario gigantesco, con formas volcánicas y el océano extendiéndose hacia el sur.",
+      "datoRaro": "Es conocido por su arco natural de roca junto al mar.",
+      "fuentes": [
+        "https://www.south.is/en/moya/extras/60"
+      ]
+    },
+    {
+      "id": "reynisfjara",
+      "nombre": "Reynisfjara",
+      "emoji": "🖤",
+      "kmFisico": null,
+      "lat": null,
+      "lon": null,
+      "pista": "Arena negra, columnas de basalto y olas inmensas.",
+      "desc": "La playa negra contrasta con el agua y las paredes de roca. Este hito conecta la historia geológica de la isla con uno de sus paisajes costeros más reconocibles.",
+      "datoRaro": "Sus columnas de basalto son una de las formas más características del lugar. Las olas de esta playa pueden ser extremadamente peligrosas.",
+      "fuentes": [
+        "https://www.visiticeland.com/article/the-south-coast/"
+      ]
+    },
+    {
+      "id": "vik",
+      "nombre": "Vík",
+      "emoji": "🏘️",
+      "kmFisico": null,
+      "lat": null,
+      "lon": null,
+      "pista": "Un pequeño pueblo entre el océano y los volcanes.",
+      "desc": "Vík ofrece una pausa entre los escenarios salvajes: un lugar habitado que ayuda a darle escala humana a la inmensidad de la costa.",
+      "datoRaro": "El pueblo es una referencia importante en el recorrido turístico de la costa sur.",
+      "fuentes": [
+        "https://www.south.is/en/destinations/travel-routes/the-south-coast"
+      ]
+    },
+    {
+      "id": "fjadrargljufur",
+      "nombre": "Fjaðrárgljúfur",
+      "emoji": "🏞️",
+      "kmFisico": null,
+      "lat": null,
+      "lon": null,
+      "pista": "El paisaje se abre en un cañón de curvas verdes.",
+      "desc": "El camino se interna visualmente en un cañón erosionado, donde los contornos del terreno se transforman en el protagonista de la historia.",
+      "datoRaro": "Su nombre islandés exige un poco de práctica para pronunciarlo.",
+      "fuentes": [
+        "https://www.south.is/en/destinations/travel-routes/the-south-coast"
+      ]
+    },
+    {
+      "id": "skaftafell",
+      "nombre": "Skaftafell",
+      "emoji": "🏔️",
+      "kmFisico": null,
+      "lat": null,
+      "lon": null,
+      "pista": "Volvemos al reino del hielo, ahora a escala monumental.",
+      "desc": "En la región de Skaftafell, los glaciares y las montañas dan paso al tramo final de la travesía. Es el momento de mirar cuánto recorrido llevás acumulado.",
+      "datoRaro": "Skaftafell forma parte del área de Vatnajökull.",
+      "fuentes": [
+        "https://www.visiticeland.com/the-regions/the-south/"
+      ]
+    },
+    {
+      "id": "jokulsarlon",
+      "nombre": "Jökulsárlón",
+      "emoji": "🏆",
+      "kmFisico": null,
+      "lat": null,
+      "lon": null,
+      "pista": "La meta: icebergs flotando hacia el Atlántico.",
+      "desc": "La laguna glaciar marca la llegada conceptual de Islandia Sur. Después de cascadas, playas negras y cañones, aparecen bloques de hielo sobre aguas tranquilas: un final para recordar.",
+      "datoRaro": "La laguna recibe hielo procedente de una lengua del glaciar Vatnajökull.",
+      "fuentes": [
+        "https://www.south.is/en/destinations/popular-tourist-attractions"
+      ]
+    }
+  ]
+}
