@@ -9,6 +9,7 @@ const { asignarDorsal } = require('../lib/dorsalDesafio');
 const { registrarCompraAdicional, reservarInscripcionShopify } = require('../lib/shopifyComprasAdicionales');
 const { reservarOrdenPagada } = require('../lib/inventarioReservasShopify');
 const { liberarCancelacion, liberarReembolso } = require('../lib/inventarioLiberacionesShopify');
+const { ordenEstaPagada } = require('../lib/ordenEstaPagada');
 
 const SHOPIFY_WEBHOOK_SECRET = process.env.SHOPIFY_WEBHOOK_SECRET;
 
@@ -85,7 +86,7 @@ const activarChallengeYEnviarBib = async (supabase, user, pendiente, enviarBib =
   return bibNumber;
 };
 
-router.post('/webhook/order', express.raw({ type: 'application/json' }), async (req, res) => {
+const procesarOrdenPagada = async (req, res) => {
   // Verificar firma Shopify
   const hmacHeader = req.headers['x-shopify-hmac-sha256'];
   if (!verificarFirmaShopify(req.body, hmacHeader)) {
@@ -100,7 +101,13 @@ router.post('/webhook/order', express.raw({ type: 'application/json' }), async (
     return res.status(400).json({ error: 'Body inválido' });
   }
 
-  console.log('Webhook Shopify verificado!', order?.email);
+  // Tanto orders/create como orders/paid llegan aquí. Nunca crear perfiles,
+  // inscripciones, dorsales, emails ni marcas de deduplicación si no está pagada.
+  if (!ordenEstaPagada(order)) {
+    return res.status(200).json({ mensaje: 'Orden sin pago confirmado; sin efectos' });
+  }
+
+  console.log('Compra Shopify pagada verificada:', order?.id);
   const supabase = getSupabase();
 
   // Reserva de inventario por pedido pagado ANTES del control de orden procesada.
@@ -123,7 +130,7 @@ router.post('/webhook/order', express.raw({ type: 'application/json' }), async (
   // error con la funcionalidad nueva habilitada, quitar la marca para que
   // Shopify pueda reintentar; nunca devolver 200 en un fallo de registro.
   const liberarOrdenParaReintento = async () => {
-    if (!orderId || process.env.SHOPIFY_COMPRAS_ADICIONALES !== '1') return;
+    if (!orderId) return;
     const { error } = await supabase.from('shopify_orders_procesadas').delete().eq('order_id', orderId);
     if (error) console.error('No se pudo liberar la orden fallida:', error.message);
   };
@@ -183,7 +190,8 @@ router.post('/webhook/order', express.raw({ type: 'application/json' }), async (
     }
 
     if (!user) {
-      return res.status(200).json({ mensaje: 'Usuario no encontrado y no se pudo crear' });
+      await liberarOrdenParaReintento();
+      return res.status(503).json({ error: 'No se pudo vincular el comprador' });
     }
 
     // Procesar CADA line_item por separado — permite comprar múltiples desafíos
@@ -361,38 +369,16 @@ router.post('/webhook/order', express.raw({ type: 'application/json' }), async (
 
   } catch (error) {
     console.error('Error procesando webhook Shopify:', error.message);
-    if (process.env.SHOPIFY_COMPRAS_ADICIONALES === '1') {
-      await liberarOrdenParaReintento();
-      return res.status(503).json({ error: 'Error procesando webhook Shopify' });
-    }
-    res.status(200).json({ error: 'Error procesando webhook', detalle: error.message });
+    await liberarOrdenParaReintento();
+    return res.status(503).json({ error: 'Error procesando compra Shopify; reintentar' });
   }
-});
+};
 
-// Punto de entrada adicional para el evento oficial orders/paid de Shopify.
-// No activa retos ni envía emails; solo garantiza reservas incluso para órdenes
-// originalmente creadas con pago pendiente.
-router.post('/webhook/paid', express.raw({type:'application/json'}), async(req,res)=>{
-  if (!verificarFirmaShopify(req.body,req.headers['x-shopify-hmac-sha256'])) {
-    return res.status(401).json({error:'Firma inválida'});
-  }
-  let order;
-  try {order=JSON.parse(req.body.toString());}
-  catch(_err){return res.status(400).json({error:'Body inválido'});}
-  if(process.env.INVENTARIO_RESERVAS_SHOPIFY!=='1') {
-    return res.status(503).json({error:'Reservas aún no habilitadas'});
-  }
-  try {
-    const result=await reservarOrdenPagada(getSupabase(),order);
-    if(String(order.financial_status||'').toLowerCase()!=='paid') {
-      return res.status(409).json({error:'La orden aún no figura pagada'});
-    }
-    return res.status(200).json({ok:true,...result});
-  } catch(err) {
-    console.error('[inventario] Webhook orders/paid:',err.message);
-    return res.status(503).json({error:'No se pudo registrar la reserva'});
-  }
-});
+// Las dos señales usan exactamente el mismo procesamiento idempotente.
+// La señal de creación no tiene efectos mientras el pedido no esté pagado.
+router.post('/webhook/order', express.raw({ type: 'application/json' }), procesarOrdenPagada);
+router.post('/webhook/paid', express.raw({ type: 'application/json' }), procesarOrdenPagada);
+
 
 module.exports = router;
 
