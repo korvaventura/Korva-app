@@ -1,0 +1,36 @@
+name: Korva 2027 - pilotos montana e Islandia
+on:
+  push:
+    branches: [feat/korva-2027-pilotos-montana-islandia]
+  pull_request:
+    paths:
+      - 'tools/desafios/**'
+permissions:
+  contents: read
+jobs:
+  pilotos:
+    runs-on: ubuntu-latest
+    timeout-minutes: 6
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Tests de generador y recorridos existentes
+        run: |
+          node --test tools/desafios/generar.test.js
+          node --test tools/desafios/validar.test.js
+          node --test tools/desafios/pilotos2027.test.js
+      - name: Generar pilotos sin escribir en producción
+        run: |
+          mkdir -p /tmp/korva-pilotos
+          node tools/desafios/dividirIslandia.js /tmp/korva-pilotos/manifiestos
+          node tools/desafios/generar.js tools/desafios/manifiestos/aconcagua.json /tmp/korva-pilotos/aconcagua
+          node tools/desafios/generar.js tools/desafios/manifiestos/el_chalten_fitz_roy.json /tmp/korva-pilotos/el_chalten
+          node tools/desafios/generar.js /tmp/korva-pilotos/manifiestos/islandia_sur.json /tmp/korva-pilotos/islandia_sur
+          node tools/desafios/generar.js /tmp/korva-pilotos/manifiestos/islandia_norte.json /tmp/korva-pilotos/islandia_norte
+      - uses: actions/upload-artifact@v4
+        with:
+          name: korva-2027-cuatro-pilotos-borrador
+          path: /tmp/korva-pilotos/
+          if-no-files-found: error

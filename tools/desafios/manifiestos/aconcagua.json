@@ -1,0 +1,202 @@
+{
+  "schemaVersion": 1,
+  "clave": "aconcagua",
+  "nombre": "Aconcagua",
+  "pais": "Argentina",
+  "estado": "borrador",
+  "challengeId": null,
+  "distanciaKm": 133,
+  "distanciaProvisional": true,
+  "descripcion": "Una ascensión virtual al techo de América, inspirada en la aproximación por Horcones y la Ruta Normal hacia la cumbre. Los 133 km son una meta deportiva virtual provisional: NO equivalen a una ruta real de trekking ni autorizan intentos de ascenso.",
+  "concepto": {
+    "tono": "épico, austero, alta montaña, esfuerzo y superación",
+    "nota": "Se distinguirá el recorrido gráfico de una ruta de ascenso real. No generar indicaciones de montaña ni trazar atajos."
+  },
+  "capitulos": [
+    {
+      "numero": 1,
+      "id": "horcones",
+      "nombre": "La puerta de los Andes",
+      "hastaKm": 35
+    },
+    {
+      "numero": 2,
+      "id": "campo_base",
+      "nombre": "Valle y campo base",
+      "hastaKm": 76
+    },
+    {
+      "numero": 3,
+      "id": "altura",
+      "nombre": "El reino del viento",
+      "hastaKm": 110
+    },
+    {
+      "numero": 4,
+      "id": "cumbre",
+      "nombre": "La cima de América",
+      "hastaKm": 133
+    }
+  ],
+  "recorrido": {
+    "fuenteGpxGeojson": null,
+    "verificado": false,
+    "tipo": "travesía virtual inspirada en lugares reales; no es navegación",
+    "nota": "Falta elegir y comprobar un trazado geográfico, anclas y sentido de la ruta."
+  },
+  "mapa3d": {
+    "escenaVerificada": false,
+    "recursosHorneados": false
+  },
+  "comercial": {
+    "medalCode": null,
+    "productoShopifyId": null,
+    "inventarioVerificado": false
+  },
+  "checkpoints": [
+    {
+      "id": "horcones",
+      "nombre": "Ingreso al Parque Aconcagua",
+      "emoji": "🏔️",
+      "kmFisico": null,
+      "lat": null,
+      "lon": null,
+      "pista": "Comienza la aventura al pie de los Andes.",
+      "desc": "La entrada por Horcones es un punto de acceso tradicional al parque y al acercamiento a la montaña. La historia virtual arranca aquí.",
+      "datoRaro": null,
+      "fuentes": [
+        "https://informacionoficial.mendoza.gob.ar/energiayambiente/aconcagua/",
+        "https://7summits.com/es/aconcagua/ruta-normal"
+      ],
+      "ordenPropuesto": 1
+    },
+    {
+      "id": "laguna_horcones",
+      "nombre": "Laguna de Horcones",
+      "emoji": "💧",
+      "kmFisico": null,
+      "lat": null,
+      "lon": null,
+      "pista": "Primer encuentro con el paisaje altoandino.",
+      "desc": "La laguna y su entorno permiten observar cómo cambian los colores y el relieve de la cordillera mendocina.",
+      "datoRaro": null,
+      "fuentes": [
+        "https://informacionoficial.mendoza.gob.ar/energiayambiente/aconcagua/",
+        "https://7summits.com/es/aconcagua/ruta-normal"
+      ],
+      "ordenPropuesto": 2
+    },
+    {
+      "id": "confluencia",
+      "nombre": "Confluencia",
+      "emoji": "⛺",
+      "kmFisico": null,
+      "lat": null,
+      "lon": null,
+      "pista": "Dos valles se encuentran.",
+      "desc": "Confluencia es una referencia conocida de la aproximación por Horcones, antes de internarse hacia los sectores más altos del macizo.",
+      "datoRaro": null,
+      "fuentes": [
+        "https://informacionoficial.mendoza.gob.ar/energiayambiente/aconcagua/",
+        "https://7summits.com/es/aconcagua/ruta-normal"
+      ],
+      "ordenPropuesto": 3
+    },
+    {
+      "id": "plaza_francia",
+      "nombre": "Mirador Plaza Francia",
+      "emoji": "🧊",
+      "kmFisico": null,
+      "lat": null,
+      "lon": null,
+      "pista": "La inmensa pared sur se revela.",
+      "desc": "La vista hacia la cara sur del Aconcagua muestra la dimensión del macizo. Es un hito narrativo del acercamiento, no un paso obligado de la vía normal.",
+      "datoRaro": null,
+      "fuentes": [
+        "https://informacionoficial.mendoza.gob.ar/energiayambiente/aconcagua/",
+        "https://7summits.com/es/aconcagua/ruta-normal"
+      ],
+      "ordenPropuesto": 4
+    },
+    {
+      "id": "plaza_de_mulas",
+      "nombre": "Plaza de Mulas",
+      "emoji": "🏕️",
+      "kmFisico": null,
+      "lat": null,
+      "lon": null,
+      "pista": "La montaña empieza de verdad.",
+      "desc": "Plaza de Mulas es el conocido campamento base de la Ruta Normal. En Korva representa la transición hacia la alta montaña.",
+      "datoRaro": null,
+      "fuentes": [
+        "https://informacionoficial.mendoza.gob.ar/energiayambiente/aconcagua/",
+        "https://7summits.com/es/aconcagua/ruta-normal"
+      ],
+      "ordenPropuesto": 5
+    },
+    {
+      "id": "campamento_canada",
+      "nombre": "Campamento Canadá",
+      "emoji": "🌬️",
+      "kmFisico": null,
+      "lat": null,
+      "lon": null,
+      "pista": "El aire se vuelve más fino.",
+      "desc": "En la representación virtual, los campamentos de altura acompañan el ascenso y recuerdan el carácter extremo del entorno.",
+      "datoRaro": null,
+      "fuentes": [
+        "https://informacionoficial.mendoza.gob.ar/energiayambiente/aconcagua/",
+        "https://7summits.com/es/aconcagua/ruta-normal"
+      ],
+      "ordenPropuesto": 6
+    },
+    {
+      "id": "nido_de_condores",
+      "nombre": "Nido de Cóndores",
+      "emoji": "🦅",
+      "kmFisico": null,
+      "lat": null,
+      "lon": null,
+      "pista": "Un campamento frente al cielo.",
+      "desc": "Nido de Cóndores es una de las referencias de altura en la ruta de ascenso. El desafío virtual no implica que sus participantes deban subir físicamente.",
+      "datoRaro": null,
+      "fuentes": [
+        "https://informacionoficial.mendoza.gob.ar/energiayambiente/aconcagua/",
+        "https://7summits.com/es/aconcagua/ruta-normal"
+      ],
+      "ordenPropuesto": 7
+    },
+    {
+      "id": "berlin_colera",
+      "nombre": "Sector Berlín / Cólera",
+      "emoji": "⛺",
+      "kmFisico": null,
+      "lat": null,
+      "lon": null,
+      "pista": "Antes del intento final.",
+      "desc": "Un último hito de altura antes del tramo culminante de la narración, sujeto a verificación de ruta y datos.",
+      "datoRaro": null,
+      "fuentes": [
+        "https://informacionoficial.mendoza.gob.ar/energiayambiente/aconcagua/",
+        "https://7summits.com/es/aconcagua/ruta-normal"
+      ],
+      "ordenPropuesto": 8
+    },
+    {
+      "id": "cumbre_aconcagua",
+      "nombre": "Cumbre del Aconcagua",
+      "emoji": "🏆",
+      "kmFisico": null,
+      "lat": null,
+      "lon": null,
+      "pista": "La conquista del techo de América.",
+      "desc": "Llegada simbólica a la cumbre del Aconcagua. Se trata de una meta virtual alcanzable sumando kilómetros desde cualquier lugar.",
+      "datoRaro": null,
+      "fuentes": [
+        "https://informacionoficial.mendoza.gob.ar/energiayambiente/aconcagua/",
+        "https://7summits.com/es/aconcagua/ruta-normal"
+      ],
+      "ordenPropuesto": 9
+    }
+  ]
+}
