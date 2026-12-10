@@ -1,0 +1,44 @@
+name: Korva 2027 - compilador geográfico
+on:
+  push:
+    branches: [feat/korva-2027-compilador-trazados-geograficos]
+  pull_request:
+    paths:
+      - 'tools/desafios/**'
+permissions:
+  contents: read
+jobs:
+  trazados:
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Pruebas del generador original y geográfico
+        run: |
+          node --check tools/desafios/compilarGeografia.js
+          node --test tools/desafios/compilarGeografia.test.js
+          node --test tools/desafios/prepararEscena3D.test.js
+          node --test tools/desafios/generar.test.js
+          node --test tools/desafios/pilotos2027.test.js
+          node --test tools/desafios/validar.test.js
+          python3 -m unittest discover -s tools/desafios -p "test_extraerRelacionOSM.py"
+
+      - name: Investigación OSM Laguna de los Tres (no producción)
+        id: osm
+        continue-on-error: true
+        run: |
+          python3 tools/desafios/extraerRelacionOSM.py 4485261 /tmp/laguna_de_los_tres.geojson
+      - name: Convertir traza OSM a vista 2D y escena 3D de prueba
+        if: ${{ steps.osm.outcome == 'success' }}
+        run: |
+          node tools/desafios/probarTrazaOSM.js /tmp/laguna_de_los_tres.geojson /tmp/chalten-piloto
+      - uses: actions/upload-artifact@v4
+        with:
+          name: osmmuestra-laguna-de-los-tres
+          path: |
+            /tmp/laguna_de_los_tres.geojson
+            /tmp/chalten-piloto/
+          if-no-files-found: ignore
