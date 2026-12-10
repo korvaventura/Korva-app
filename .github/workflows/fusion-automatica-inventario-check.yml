@@ -1,0 +1,23 @@
+name: Fusion automatica inventario
+on:
+  push:
+    branches: [fix/fusion-automatica-inventario-20261210]
+permissions:
+  contents: read
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Verificar sintaxis
+        run: |
+          node --check backend/index.js
+          node --check backend/lib/transferirReservasDeComprador.js
+      - name: Pruebas de fusion
+        run: |
+          node --test backend/tests/transferirReservasDeComprador.test.js
+          node --test backend/tests/fusionAutomaticaInventario.test.js
