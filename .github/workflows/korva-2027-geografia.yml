@@ -25,3 +25,13 @@ jobs:
           node --test tools/desafios/pilotos2027.test.js
           node --test tools/desafios/validar.test.js
           python3 -m unittest discover -s tools/desafios -p "test_extraerRelacionOSM.py"
+
+      - name: Investigación OSM Laguna de los Tres (no producción)
+        continue-on-error: true
+        run: |
+          python3 tools/desafios/extraerRelacionOSM.py 4485261 /tmp/laguna_de_los_tres.geojson
+      - uses: actions/upload-artifact@v4
+        with:
+          name: osmmuestra-laguna-de-los-tres
+          path: /tmp/laguna_de_los_tres.geojson
+          if-no-files-found: ignore
