@@ -1,0 +1,21 @@
+name: Korva - fusion inventario aislada
+on:
+  push:
+    branches:
+      - fix/inventario-fusion-perfiles-20261209
+permissions:
+  contents: read
+jobs:
+  prueba:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Sintaxis y cuatro pruebas sin tocar la base de datos
+        run: |
+          node --check backend/index.js
+          node --check backend/lib/transferirReservasDeComprador.js
+          node --test backend/tests/transferirReservasDeComprador.test.js
