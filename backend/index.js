@@ -1764,148 +1764,77 @@ app.get('/admin/pedidos-grupales', requireAdmin, async (req, res) => {
   }
 });
 
+// Perfil de compra Shopify temporal: al registrar el mismo correo,
+// transferir desafío, actividad e inventario mediante una transacción.
+const { fusionarCompradorVerificado } = require('./lib/transferirReservasDeComprador');
 app.post('/usuarios/perfil', async (req, res) => {
-  const { user_id, email, name } = req.body;
-  const emailNormalizado = (email || '').trim().toLowerCase();
+  const { user_id, email, name } = req.body || {};
+  const correo = typeof email === 'string' ? email.trim().toLowerCase() : '';
+  const idValido = typeof user_id === 'string' &&
+    /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(user_id);
+  if (!idValido || !correo || correo.length > 254) {
+    return res.status(400).json({ error: 'Datos de registro inválidos' });
+  }
   try {
-    const { data: existentePorEmail } = await supabase
-      .from('users')
-      .select('id')
-      .eq('email', emailNormalizado)
-      .neq('id', user_id)
-      .maybeSingle();
+    // Validar que el id y correo declarados existen juntos en Auth.
+    const { data: authData, error: authError } = await supabase.auth.admin.getUserById(user_id);
+    const authUser = authData?.user;
+    if (authError || !authUser || authUser.id !== user_id ||
+        (authUser.email || '').trim().toLowerCase() !== correo) {
+      return res.status(403).json({ error: 'La cuenta Auth no coincide con el correo registrado' });
+    }
 
-    if (existentePorEmail) {
-      const idViejo = existentePorEmail.id;
-      console.log('Fusionando usuario:', emailNormalizado, idViejo, '->', user_id);
+    const { data: existente, error: errorBusqueda } = await supabase.from('users')
+      .select('id').eq('email', correo).maybeSingle();
+    if (errorBusqueda) throw errorBusqueda;
 
+    if (existente && existente.id !== user_id) {
+      // Nunca fusionar otra cuenta registrada: solo perfiles de compra sin Auth.
+      const { data: authOrigen, error: origenError } = await supabase.auth.admin.getUserById(existente.id);
+      if (origenError && !/not found|user not found/i.test(origenError.message || '')) throw origenError;
+      if (authOrigen?.user) {
+        return res.status(409).json({ error: 'El correo ya corresponde a otra cuenta. Contactá a soporte.' });
+      }
       try {
-        // Nullear invitations primero para evitar FK violation
-        await supabase.from('invitations').update({ created_by: null }).eq('created_by', idViejo);
-        await supabase.from('invitations').update({ used_by: null }).eq('used_by', idViejo);
-
-        await supabase.from('user_challenges').update({ user_id }).eq('user_id', idViejo);
-        await supabase.from('user_challenges').update({ group_id: user_id }).eq('group_id', idViejo);
-        await supabase.from('activities').update({ user_id }).eq('user_id', idViejo);
-
-        const { data: datosViejos } = await supabase
-          .from('users')
-          .select('bib_number, shipping_address, strava_token, strava_refresh_token, strava_token_expires_at, strava_athlete_id, strava_habilitado, avatar_url')
-          .eq('id', idViejo)
-          .single();
-
-        await supabase.from('users').delete().eq('id', idViejo);
-
-        const { data, error } = await supabase
-          .from('users')
-          .upsert({
-            id: user_id,
-            email: emailNormalizado,
-            name: name || email.split('@')[0],
-            ...datosViejos,
-          }, { onConflict: 'id' })
-          .select()
-          .single();
-
-        if (error) throw error;
-        console.log('Usuario fusionado OK:', emailNormalizado, idViejo, '->', user_id);
-        return res.json({ mensaje: 'Perfil fusionado con compra existente', usuario: data });
+        await fusionarCompradorVerificado(supabase, existente.id, user_id);
+        const { data: perfil, error: errorPerfil } = await supabase.from('users')
+          .select('*').eq('id', user_id).single();
+        if (errorPerfil || !perfil) throw errorPerfil || new Error('Perfil fusionado no encontrado');
+        console.log('Fusionados desafíos e inventario en una transacción:', existente.id, '->', user_id);
+        return res.json({ mensaje: 'Perfil fusionado con compra existente', usuario: perfil });
       } catch (fusionError) {
-        console.error('Error en fusion automatica:', fusionError.message, emailNormalizado);
-
-        // Reintento automático después de 2 segundos
-        await new Promise(r => setTimeout(r, 2000));
+        console.error('Fusión transaccional fallida:', fusionError.message);
+        let notificado = false;
         try {
-          // Nullear invitations primero también en el reintento
-          await supabase.from('invitations').update({ created_by: null }).eq('created_by', idViejo);
-          await supabase.from('invitations').update({ used_by: null }).eq('used_by', idViejo);
-          await supabase.from('user_challenges').update({ user_id }).eq('user_id', idViejo);
-          await supabase.from('user_challenges').update({ group_id: user_id }).eq('group_id', idViejo);
-          await supabase.from('activities').update({ user_id }).eq('user_id', idViejo);
-
-          const { data: datosViejosRetry } = await supabase
-            .from('users')
-            .select('bib_number, shipping_address, strava_token, strava_refresh_token, strava_token_expires_at, strava_athlete_id, strava_habilitado, avatar_url')
-            .eq('id', idViejo)
-            .single();
-
-          await supabase.from('users').delete().eq('id', idViejo);
-
-          const { data: dataRetry, error: errorRetry } = await supabase
-            .from('users')
-            .upsert({ id: user_id, email: emailNormalizado, name: name || email.split('@')[0], ...datosViejosRetry }, { onConflict: 'id' })
-            .select()
-            .single();
-
-          if (errorRetry) throw errorRetry;
-          console.log('Usuario fusionado en reintento OK:', emailNormalizado);
-          return res.json({ mensaje: 'Perfil fusionado con compra existente', usuario: dataRetry });
-        } catch (retryError) {
-          console.error('Reintento de fusion fallido:', retryError.message, emailNormalizado);
-
-          // Mandar email a Korva
-          let emailEnviado = false;
-          try {
-            const { enviarEmailAdmin } = require('./routes/emails');
-            await enviarEmailAdmin(
-              `⚠️ Fusión fallida — ${emailNormalizado}`,
-              `Email: ${emailNormalizado}
-User ID nuevo: ${user_id}
-ID viejo: ${idViejo}
-Error: ${retryError.message}
-
-Al entrar al sistema fijate si este usuario tiene el reto activo.`
-            );
-            emailEnviado = true;
-          } catch (emailError) {
-            console.error('Error mandando email de fusión fallida:', emailError.message);
-          }
-
-          // Crear usuario básico para que pueda estar logueado
-          const { data, error } = await supabase
-            .from('users')
-            .upsert({ id: user_id, email: emailNormalizado, name: name || email.split('@')[0] }, { onConflict: 'id' })
-            .select()
-            .single();
-          if (error) throw error;
-
-          return res.json({
-            mensaje: emailEnviado ? 'fusion_fallida_notificada' : 'fusion_fallida_sin_notificar',
-            usuario: data
-          });
+          const { enviarEmailAdmin } = require('./routes/emails');
+          await enviarEmailAdmin('Fusión Shopify pendiente', 'Correo: ' + correo +
+            '\nComprador: ' + existente.id + '\nAuth: ' + user_id +
+            '\nError: ' + fusionError.message);
+          notificado = true;
+        } catch (avisoError) {
+          console.error('Aviso de fusión no enviado:', avisoError.message);
         }
+        return res.json({ mensaje: notificado ? 'fusion_fallida_notificada' : 'fusion_fallida_sin_notificar' });
       }
     }
 
-    const { data, error } = await supabase
-      .from('users')
-      .upsert({ id: user_id, email: emailNormalizado, name: name || email.split('@')[0] }, { onConflict: 'id' })
-      .select()
-      .single();
+    if (existente?.id === user_id) {
+      const { data: perfil, error: errorPerfil } = await supabase.from('users')
+        .select('*').eq('id', user_id).single();
+      if (errorPerfil) throw errorPerfil;
+      return res.json({ mensaje: 'Perfil creado', usuario: perfil });
+    }
 
+    const nombre = typeof name === 'string' && name.trim() && name.length <= 160
+      ? name.trim() : correo.split('@')[0];
+    const { data, error } = await supabase.from('users')
+      .upsert({ id: user_id, email: correo, name: nombre }, { onConflict: 'id' })
+      .select().single();
     if (error) throw error;
-
-    const { data: huerfanos } = await supabase
-      .from('user_challenges')
-      .select('id, user_id')
-      .eq('email', emailNormalizado)
-      .neq('user_id', user_id);
-
-    if (huerfanos?.length > 0) {
-      for (const h of huerfanos) {
-        await supabase.from('user_challenges')
-          .update({ user_id: user_id, email: null })
-          .eq('id', h.id);
-        await supabase.from('activities')
-          .update({ user_id: user_id })
-          .eq('user_id', h.user_id);
-      }
-      console.log('User challenges huerfanos fusionados para:', emailNormalizado, '->', user_id);
-    }
-
-    res.json({ mensaje: 'Perfil creado', usuario: data });
+    return res.json({ mensaje: 'Perfil creado', usuario: data });
   } catch (error) {
-    res.json({ error: 'Error creando perfil', detalle: error.message });
+    console.error('Error creando perfil:', error.message);
+    return res.status(503).json({ error: 'Error creando perfil' });
   }
 });
 
