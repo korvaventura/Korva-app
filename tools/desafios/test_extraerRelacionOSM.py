@@ -22,8 +22,8 @@ class RelationTests(unittest.TestCase):
         self.assertTrue(all(len(p) == 2 for p in coords))
 
     def test_discontinuous_relation_is_rejected(self):
-        content = XML.replace(b'<nd ref="4"/><nd ref="3"/>', b'<nd ref="4"/><nd ref="1"/>')
-        with self.assertRaisesRegex(ValueError, "ramales|desconectada"):
+        content = XML.replace(b'<nd ref="4"/><nd ref="3"/>', b'<nd ref="4"/><nd ref="5"/>').replace(b'<relation id="42">', b'<node id="5" lat="-49.004" lon="-72.004"/><relation id="42">')
+        with self.assertRaisesRegex(ValueError, "cadena abierta|desconectada"):
             cadena_geografica(content, 42)
 
     def test_missing_relation(self):
