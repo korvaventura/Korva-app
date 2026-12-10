@@ -26,7 +26,7 @@ test('la fusión es una sola llamada transaccional, no mueve tablas separadas',(
 test('valida identidad Auth y no fusiona otro usuario de Auth',()=>{
   assert.match(profile,/supabase\.auth\.admin\.getUserById\(user_id\)/);
   assert.match(profile,/authUser\.id !== user_id/);
-  assert.match(profile,/authUser\.email\|\| ''/);
+  assert.ok(profile.includes("(authUser.email || '').trim().toLowerCase() !== correo"));
   assert.match(profile,/supabase\.auth\.admin\.getUserById\(existente\.id\)/);
   assert.match(profile,/if \(authOrigen\?\.user\)/);
 });
