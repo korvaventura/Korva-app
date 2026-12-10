@@ -1,53 +1,51 @@
 'use strict';
 const test = require('node:test');
 const assert = require('node:assert/strict');
-const { transferirReservasDeComprador } = require('../lib/transferirReservasDeComprador');
+const fs = require('node:fs');
+const path = require('node:path');
+const { fusionarCompradorVerificado } = require('../lib/transferirReservasDeComprador');
 
-function fakeDb(failTable) {
+test('una sola RPC: no realiza dos updates parciales desde Node', async () => {
   const calls = [];
-  return {
-    calls,
-    from(table) {
-      return {
-        update(changes) {
-          return {
-            async eq(field, oldId) {
-              calls.push({ table, changes, field, oldId });
-              return { error: table === failTable ? { message: 'FK error' } : null };
-            },
-          };
-        },
-      };
-    },
-  };
-}
-
-test('traslada referencias en ambas tablas sin alterar cantidades ni estados', async () => {
-  const db = fakeDb();
-  await transferirReservasDeComprador(db, 'viejo', 'nuevo');
-  assert.deepEqual(db.calls.map(x => x.table), ['shopify_inscripcion_reservas', 'shopify_unidades_pendientes']);
-  for (const c of db.calls) {
-    assert.deepEqual(c.changes, { purchaser_user_id: 'nuevo' });
-    assert.equal(c.field, 'purchaser_user_id');
-    assert.equal(c.oldId, 'viejo');
-  }
+  const supabase = { async rpc(name, args) {
+    calls.push({ name, args });
+    return { data: { resultado: 'fusionado', reservas_trasladadas: 2, pendientes_trasladados: 1 }, error: null };
+  } };
+  const result = await fusionarCompradorVerificado(supabase, 'viejo', 'nuevo');
+  assert.equal(result.reservas_trasladadas, 2);
+  assert.deepEqual(calls, [{
+    name: 'admin_fusionar_comprador_shopify',
+    args: { p_usuario_compra: 'viejo', p_usuario_auth: 'nuevo' },
+  }]);
 });
 
-test('un error en la primera tabla detiene el flujo antes del borrado', async () => {
-  const db = fakeDb('shopify_inscripcion_reservas');
-  await assert.rejects(transferirReservasDeComprador(db, 'viejo', 'nuevo'), /shopify_inscripcion_reservas/);
-  assert.equal(db.calls.length, 1);
+test('error de transacción se propaga sin reintentos ni más operaciones', async () => {
+  let intentos = 0;
+  const db = { async rpc() { intentos++; return { data: null, error: { message: 'conflicto' } }; } };
+  await assert.rejects(fusionarCompradorVerificado(db, 'viejo', 'nuevo'), /transaccional falló/);
+  assert.equal(intentos, 1);
 });
 
-test('un error en la segunda tabla se propaga, no se oculta', async () => {
-  const db = fakeDb('shopify_unidades_pendientes');
-  await assert.rejects(transferirReservasDeComprador(db, 'viejo', 'nuevo'), /shopify_unidades_pendientes/);
-  assert.equal(db.calls.length, 2);
+test('respuesta incompleta rechazada', async () => {
+  const db = { async rpc() { return { data: null, error: null }; } };
+  await assert.rejects(fusionarCompradorVerificado(db, 'viejo', 'nuevo'), /no confirmó/);
 });
 
-test('rechaza comprador sin ID o mismo propietario', async () => {
-  const db = fakeDb();
-  await assert.rejects(transferirReservasDeComprador(db, 'viejo', 'viejo'));
-  await assert.rejects(transferirReservasDeComprador(db, null, 'nuevo'));
-  assert.equal(db.calls.length, 0);
+test('IDs inválidos no efectúan ningún cambio', async () => {
+  let intentos = 0;
+  const db = { async rpc() { intentos++; return {}; } };
+  await assert.rejects(fusionarCompradorVerificado(db, 'a', 'a'), /inválidos/);
+  await assert.rejects(fusionarCompradorVerificado(db, '', 'b'), /inválidos/);
+  assert.equal(intentos, 0);
+});
+
+test('SQL privilegios cerrados y transferencia de referencias antes de DELETE', () => {
+  const sql = fs.readFileSync(path.join(__dirname, '../sql/admin_fusionar_comprador_shopify.sql'), 'utf8');
+  assert.match(sql, /security definer/i);
+  assert.match(sql, /set search_path = ''/i);
+  assert.match(sql, /revoke all on function[\s\S]*from public, anon, authenticated/i);
+  assert.match(sql, /grant execute on function[\s\S]*to service_role/i);
+  assert.match(sql, /update public\.shopify_inscripcion_reservas/i);
+  assert.match(sql, /update public\.shopify_unidades_pendientes/i);
+  assert.ok(sql.indexOf('delete from public.users') > sql.indexOf('update public.shopify_unidades_pendientes'));
 });
