@@ -20,6 +20,7 @@ jobs:
         run: |
           node --check tools/desafios/compilarGeografia.js
           node --test tools/desafios/compilarGeografia.test.js
+          node --test tools/desafios/prepararEscena3D.test.js
           node --test tools/desafios/generar.test.js
           node --test tools/desafios/pilotos2027.test.js
           node --test tools/desafios/validar.test.js
