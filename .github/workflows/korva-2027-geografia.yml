@@ -27,11 +27,12 @@ jobs:
           python3 -m unittest discover -s tools/desafios -p "test_extraerRelacionOSM.py"
 
       - name: Investigación OSM Laguna de los Tres (no producción)
+        id: osm
         continue-on-error: true
         run: |
           python3 tools/desafios/extraerRelacionOSM.py 4485261 /tmp/laguna_de_los_tres.geojson
       - name: Convertir traza OSM a vista 2D y escena 3D de prueba
-        if: ${{ hashFiles('/tmp/laguna_de_los_tres.geojson') != '' }}
+        if: ${{ steps.osm.outcome == 'success' }}
         run: |
           node tools/desafios/probarTrazaOSM.js /tmp/laguna_de_los_tres.geojson /tmp/chalten-piloto
       - uses: actions/upload-artifact@v4
