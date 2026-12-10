@@ -1,0 +1,33 @@
+name: Korva 2027 - compilador de desafíos
+on:
+  push:
+    branches: [feat/korva-2027-generador-paquetes-etapa2]
+  pull_request:
+    paths:
+      - 'tools/desafios/**'
+permissions:
+  contents: read
+jobs:
+  compilar:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Comprobar sintaxis y tests del generador
+        run: |
+          node --check tools/desafios/generar.js
+          node --test tools/desafios/generar.test.js
+          node --test tools/desafios/validar.test.js
+      - name: Construir borrador Islandia Sur
+        run: |
+          node tools/desafios/generar.js tools/desafios/manifiestos/islandia_sur.json /tmp/korva-islandia-sur
+          node --check /tmp/korva-islandia-sur/historia.js
+          test -f /tmp/korva-islandia-sur/supabase-borrador.json
+      - uses: actions/upload-artifact@v4
+        with:
+          name: islandia-sur-borrador
+          path: /tmp/korva-islandia-sur/
+          if-no-files-found: error
