@@ -30,8 +30,14 @@ jobs:
         continue-on-error: true
         run: |
           python3 tools/desafios/extraerRelacionOSM.py 4485261 /tmp/laguna_de_los_tres.geojson
+      - name: Convertir traza OSM a vista 2D y escena 3D de prueba
+        if: ${{ hashFiles('/tmp/laguna_de_los_tres.geojson') != '' }}
+        run: |
+          node tools/desafios/probarTrazaOSM.js /tmp/laguna_de_los_tres.geojson /tmp/chalten-piloto
       - uses: actions/upload-artifact@v4
         with:
           name: osmmuestra-laguna-de-los-tres
-          path: /tmp/laguna_de_los_tres.geojson
+          path: |
+            /tmp/laguna_de_los_tres.geojson
+            /tmp/chalten-piloto/
           if-no-files-found: ignore
