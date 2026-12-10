@@ -1,6 +1,6 @@
 'use strict';
 const crypto = require('node:crypto');
-const { getResend } = require('../routes/emails');
+const { getResend, enviarEmailAdmin } = require('../routes/emails');
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
 const URL_BASE = 'https://korva-app-production.up.railway.app';
 const sha = token => crypto.createHash('sha256').update(token).digest('hex');
@@ -34,6 +34,13 @@ async function enviarSolicitudFusion({ supabase, compradorId, authId, email }) {
         '<p>Cuando termines, cerrá sesión y volvé a entrar en la app.</p></div>',
     });
     if (error) throw new Error('Resend rechazó correo de verificación');
+    // La pantalla de la app publicada informa que avisamos al equipo.
+    // No enviar secretos de confirmación a soporte.
+    try {
+      await enviarEmailAdmin('Vinculación de compra pendiente de confirmación',
+        'Correo del comprador: ' + email + '\nPerfil comprador: ' + compradorId +
+        '\nCuenta Auth: ' + authId + '\nSe envió el enlace de verificación al cliente.');
+    } catch (errorAdmin) { console.warn('No se pudo avisar a soporte:', errorAdmin.message); }
     return true;
   } catch (error) {
     await supabase.from('shopify_fusiones_email').delete().eq('token_hash', tokenHash);
