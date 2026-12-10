@@ -1764,8 +1764,6 @@ app.get('/admin/pedidos-grupales', requireAdmin, async (req, res) => {
   }
 });
 
-const { transferirReservasDeComprador } = require('./lib/transferirReservasDeComprador');
-
 app.post('/usuarios/perfil', async (req, res) => {
   const { user_id, email, name } = req.body;
   const emailNormalizado = (email || '').trim().toLowerCase();
@@ -1789,9 +1787,6 @@ app.post('/usuarios/perfil', async (req, res) => {
         await supabase.from('user_challenges').update({ user_id }).eq('user_id', idViejo);
         await supabase.from('user_challenges').update({ group_id: user_id }).eq('group_id', idViejo);
         await supabase.from('activities').update({ user_id }).eq('user_id', idViejo);
-
-        // Las reservas de inventario referencian al perfil comprador y bloquean su borrado.
-        await transferirReservasDeComprador(supabase, idViejo, user_id);
 
         const { data: datosViejos } = await supabase
           .from('users')
@@ -1828,8 +1823,6 @@ app.post('/usuarios/perfil', async (req, res) => {
           await supabase.from('user_challenges').update({ user_id }).eq('user_id', idViejo);
           await supabase.from('user_challenges').update({ group_id: user_id }).eq('group_id', idViejo);
           await supabase.from('activities').update({ user_id }).eq('user_id', idViejo);
-
-          await transferirReservasDeComprador(supabase, idViejo, user_id);
 
           const { data: datosViejosRetry } = await supabase
             .from('users')
