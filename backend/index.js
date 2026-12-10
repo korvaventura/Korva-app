@@ -1787,6 +1787,13 @@ app.post('/usuarios/perfil', async (req, res) => {
     const { data: existente, error: errorLookup } = await supabase.from('users')
       .select('id').eq('email', emailNormalizado).maybeSingle();
     if (errorLookup) throw errorLookup;
+    if (existente && existente.id === user_id) {
+      // Nunca reescribir un perfil ya existente desde un request sin JWT.
+      const { data: perfil, error: errorPerfil } = await supabase.from('users')
+        .select('id,email,name').eq('id', user_id).single();
+      if (errorPerfil) throw errorPerfil;
+      return res.json({ mensaje: 'Perfil creado', usuario: perfil });
+    }
     if (existente && existente.id !== user_id) {
       try {
         const enviado = await enviarSolicitudFusion({
