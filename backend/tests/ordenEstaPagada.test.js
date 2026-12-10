@@ -14,14 +14,15 @@ test('solamente paid activa la compra', () => {
   assert.equal(ordenEstaPagada(null), false);
 });
 
-test('ambos webhooks usan el mismo handler que filtra pago ANTES de reservar y marcar procesado', () => {
+test('orders/create es inerte y solo orders/paid puede procesar una compra', () => {
   const code = fs.readFileSync(path.join(__dirname, '../routes/shopify.js'), 'utf8');
   const gate = code.indexOf('if (!ordenEstaPagada(order))');
   const inventory = code.indexOf('await reservarOrdenPagada(supabase, order)');
   const mark = code.indexOf(".from('shopify_orders_procesadas')\n      .insert");
   assert.ok(gate > 0 && gate < inventory && inventory < mark);
-  assert.match(code, /router\.post\('\/webhook\/order',[^\n]+procesarOrdenPagada\)/);
+  assert.match(code, /router\.post\('\/webhook\/order'[\s\S]*?Orden recibida; esperando evento de pago/);
   assert.match(code, /router\.post\('\/webhook\/paid',[^\n]+procesarOrdenPagada\)/);
+  assert.doesNotMatch(code, /router\.post\('\/webhook\/order',[^\n]+procesarOrdenPagada\)/);
   assert.equal((code.match(/router\.post\('\/webhook\/paid'/g)||[]).length, 1);
 });
 
