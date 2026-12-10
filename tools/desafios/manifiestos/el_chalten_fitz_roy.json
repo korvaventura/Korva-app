@@ -1,0 +1,186 @@
+{
+  "schemaVersion": 1,
+  "clave": "el_chalten_fitz_roy",
+  "nombre": "El Chaltén · Fitz Roy",
+  "pais": "Argentina",
+  "estado": "borrador",
+  "challengeId": null,
+  "distanciaKm": 127,
+  "distanciaProvisional": true,
+  "descripcion": "Una travesía virtual por los principales paisajes de El Chaltén y el Parque Nacional Los Glaciares: valles, bosques, miradores y lagunas. Los 127 km son una distancia virtual preliminar y no la longitud de un único sendero real.",
+  "concepto": {
+    "tono": "Patagonia, viento, bosques australes, granito, desafío y contemplación",
+    "nota": "Composición de senderos y miradores reales, no una traza continua de trekking hasta que exista recorrido verificado. No confundir con ascenso técnico al Fitz Roy."
+  },
+  "capitulos": [
+    {
+      "numero": 1,
+      "id": "villa",
+      "nombre": "La puerta de la Patagonia",
+      "hastaKm": 27
+    },
+    {
+      "numero": 2,
+      "id": "bosques",
+      "nombre": "Bosques y miradores",
+      "hastaKm": 59
+    },
+    {
+      "numero": 3,
+      "id": "glaciares",
+      "nombre": "La frontera del hielo",
+      "hastaKm": 93
+    },
+    {
+      "numero": 4,
+      "id": "fitz_roy",
+      "nombre": "Al pie del Fitz Roy",
+      "hastaKm": 127
+    }
+  ],
+  "recorrido": {
+    "fuenteGpxGeojson": null,
+    "verificado": false,
+    "tipo": "travesía virtual inspirada en lugares reales; no es navegación",
+    "nota": "Falta elegir y comprobar un trazado geográfico, anclas y sentido de la ruta."
+  },
+  "mapa3d": {
+    "escenaVerificada": false,
+    "recursosHorneados": false
+  },
+  "comercial": {
+    "medalCode": null,
+    "productoShopifyId": null,
+    "inventarioVerificado": false
+  },
+  "checkpoints": [
+    {
+      "id": "el_chalten",
+      "nombre": "El Chaltén",
+      "emoji": "🏘️",
+      "kmFisico": null,
+      "lat": null,
+      "lon": null,
+      "pista": "Donde empiezan los senderos.",
+      "desc": "La pequeña localidad patagónica es la puerta de entrada a una experiencia virtual entre montañas, bosques y glaciares.",
+      "datoRaro": null,
+      "fuentes": [
+        "https://elchalten.tur.ar/wp-content/uploads/2026/01/MAPA-TURISMO-DIGITAL.pdf",
+        "https://elchalten.com/v4/es/laguna-de-los-tres-el-chalten.php"
+      ],
+      "ordenPropuesto": 1
+    },
+    {
+      "id": "mirador_condores",
+      "nombre": "Mirador de los Cóndores",
+      "emoji": "🦅",
+      "kmFisico": null,
+      "lat": null,
+      "lon": null,
+      "pista": "El valle se abre bajo tus pies.",
+      "desc": "Un mirador cercano al pueblo ofrece un primer encuentro con el relieve del río de las Vueltas y las montañas del entorno.",
+      "datoRaro": null,
+      "fuentes": [
+        "https://elchalten.tur.ar/wp-content/uploads/2026/01/MAPA-TURISMO-DIGITAL.pdf",
+        "https://elchalten.com/v4/es/laguna-de-los-tres-el-chalten.php"
+      ],
+      "ordenPropuesto": 2
+    },
+    {
+      "id": "mirador_aguilas",
+      "nombre": "Mirador de las Águilas",
+      "emoji": "🌄",
+      "kmFisico": null,
+      "lat": null,
+      "lon": null,
+      "pista": "El horizonte patagónico parece infinito.",
+      "desc": "Otra perspectiva del paisaje abierto antes de internarnos en la historia de los senderos de montaña.",
+      "datoRaro": null,
+      "fuentes": [
+        "https://elchalten.tur.ar/wp-content/uploads/2026/01/MAPA-TURISMO-DIGITAL.pdf",
+        "https://elchalten.com/v4/es/laguna-de-los-tres-el-chalten.php"
+      ],
+      "ordenPropuesto": 3
+    },
+    {
+      "id": "laguna_capri",
+      "nombre": "Laguna Capri",
+      "emoji": "🌲",
+      "kmFisico": null,
+      "lat": null,
+      "lon": null,
+      "pista": "El Fitz Roy aparece entre los árboles.",
+      "desc": "Laguna Capri es un punto clásico del sendero hacia Laguna de los Tres y uno de los escenarios reconocibles de la región.",
+      "datoRaro": null,
+      "fuentes": [
+        "https://elchalten.tur.ar/wp-content/uploads/2026/01/MAPA-TURISMO-DIGITAL.pdf",
+        "https://elchalten.com/v4/es/laguna-de-los-tres-el-chalten.php"
+      ],
+      "ordenPropuesto": 4
+    },
+    {
+      "id": "piedras_blancas",
+      "nombre": "Glaciar Piedras Blancas",
+      "emoji": "🧊",
+      "kmFisico": null,
+      "lat": null,
+      "lon": null,
+      "pista": "El hielo desciende entre las montañas.",
+      "desc": "La vista hacia el glaciar Piedras Blancas conecta el desafío con el mundo de las lenguas glaciares.",
+      "datoRaro": null,
+      "fuentes": [
+        "https://elchalten.tur.ar/wp-content/uploads/2026/01/MAPA-TURISMO-DIGITAL.pdf",
+        "https://elchalten.com/v4/es/laguna-de-los-tres-el-chalten.php"
+      ],
+      "ordenPropuesto": 5
+    },
+    {
+      "id": "campamento_poincenot",
+      "nombre": "Campamento Poincenot",
+      "emoji": "⛺",
+      "kmFisico": null,
+      "lat": null,
+      "lon": null,
+      "pista": "A un paso de la última gran subida.",
+      "desc": "Poincenot es una referencia del sendero a Laguna de los Tres, antes del tramo de mayor pendiente.",
+      "datoRaro": null,
+      "fuentes": [
+        "https://elchalten.tur.ar/wp-content/uploads/2026/01/MAPA-TURISMO-DIGITAL.pdf",
+        "https://elchalten.com/v4/es/laguna-de-los-tres-el-chalten.php"
+      ],
+      "ordenPropuesto": 6
+    },
+    {
+      "id": "rio_blanco",
+      "nombre": "Río Blanco",
+      "emoji": "💧",
+      "kmFisico": null,
+      "lat": null,
+      "lon": null,
+      "pista": "El agua acompaña la subida.",
+      "desc": "El entorno del Río Blanco forma parte de la aproximación al tramo final de Laguna de los Tres.",
+      "datoRaro": null,
+      "fuentes": [
+        "https://elchalten.tur.ar/wp-content/uploads/2026/01/MAPA-TURISMO-DIGITAL.pdf",
+        "https://elchalten.com/v4/es/laguna-de-los-tres-el-chalten.php"
+      ],
+      "ordenPropuesto": 7
+    },
+    {
+      "id": "laguna_de_los_tres",
+      "nombre": "Laguna de los Tres",
+      "emoji": "🏆",
+      "kmFisico": null,
+      "lat": null,
+      "lon": null,
+      "pista": "La meta: frente a las agujas del Fitz Roy.",
+      "desc": "Una laguna glaciaria al pie del macizo representa el cierre simbólico de esta experiencia virtual. No supone escalar la montaña.",
+      "datoRaro": null,
+      "fuentes": [
+        "https://elchalten.tur.ar/wp-content/uploads/2026/01/MAPA-TURISMO-DIGITAL.pdf",
+        "https://elchalten.com/v4/es/laguna-de-los-tres-el-chalten.php"
+      ],
+      "ordenPropuesto": 8
+    }
+  ]
+}
