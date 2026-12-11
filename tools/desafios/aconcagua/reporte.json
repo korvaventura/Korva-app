@@ -1,0 +1,365 @@
+{
+  "kmVirtuales": 125,
+  "status": "candidato_pendiente_revision_visual",
+  "errors": [],
+  "legs": [
+    {
+      "from": "penitentes",
+      "to": "vacas",
+      "km": 9.698
+    },
+    {
+      "from": "vacas",
+      "to": "pampa",
+      "km": 12.451
+    },
+    {
+      "from": "pampa",
+      "to": "piedra",
+      "km": 14.689
+    },
+    {
+      "from": "piedra",
+      "to": "argentina",
+      "km": 11.251
+    },
+    {
+      "from": "argentina",
+      "to": "camp1",
+      "km": 3.419
+    },
+    {
+      "from": "camp1",
+      "to": "guanacos",
+      "km": 1.17
+    },
+    {
+      "from": "guanacos",
+      "to": "colera",
+      "km": 3.797
+    },
+    {
+      "from": "colera",
+      "to": "independencia",
+      "km": 1.195
+    },
+    {
+      "from": "independencia",
+      "to": "cumbre",
+      "km": 1.617
+    },
+    {
+      "from": "cumbre",
+      "to": "independencia",
+      "km": 1.617
+    },
+    {
+      "from": "independencia",
+      "to": "colera",
+      "km": 1.195
+    },
+    {
+      "from": "colera",
+      "to": "nido",
+      "km": 1.659
+    },
+    {
+      "from": "nido",
+      "to": "canada",
+      "km": 1.649
+    },
+    {
+      "from": "canada",
+      "to": "mulas",
+      "km": 2.4
+    },
+    {
+      "from": "mulas",
+      "to": "confluencia",
+      "km": 17.255
+    },
+    {
+      "from": "confluencia",
+      "to": "francia",
+      "km": 10.347
+    },
+    {
+      "from": "francia",
+      "to": "confluencia",
+      "km": 10.347
+    },
+    {
+      "from": "confluencia",
+      "to": "horcones",
+      "km": 7.784
+    },
+    {
+      "from": "horcones",
+      "to": "puente",
+      "km": 4.189
+    },
+    {
+      "from": "puente",
+      "to": "penitentes",
+      "km": 7.257
+    }
+  ],
+  "visits": [
+    {
+      "id": "penitentes",
+      "index": 0,
+      "kmReal": 0,
+      "coordinates": [
+        -69.8386351,
+        -32.8413588
+      ],
+      "snapKm": 0.1103,
+      "kmVirtual": 0.0
+    },
+    {
+      "id": "vacas",
+      "index": 166,
+      "kmReal": 9.698,
+      "coordinates": [
+        -69.7606223,
+        -32.8503564
+      ],
+      "snapKm": 0.0452,
+      "kmVirtual": 9.699
+    },
+    {
+      "id": "pampa",
+      "index": 239,
+      "kmReal": 22.149,
+      "coordinates": [
+        -69.8074745,
+        -32.7519593
+      ],
+      "snapKm": 0.0092,
+      "kmVirtual": 22.151
+    },
+    {
+      "id": "piedra",
+      "index": 329,
+      "kmReal": 36.839,
+      "coordinates": [
+        -69.8387845,
+        -32.6346328
+      ],
+      "snapKm": 0.0596,
+      "kmVirtual": 36.843
+    },
+    {
+      "id": "argentina",
+      "index": 380,
+      "kmReal": 48.09,
+      "coordinates": [
+        -69.9449358,
+        -32.6463648
+      ],
+      "snapKm": 0.0639,
+      "kmVirtual": 48.095
+    },
+    {
+      "id": "camp1",
+      "index": 406,
+      "kmReal": 51.509,
+      "coordinates": [
+        -69.9776641,
+        -32.6383879
+      ],
+      "snapKm": 0.0257,
+      "kmVirtual": 51.514
+    },
+    {
+      "id": "guanacos",
+      "index": 418,
+      "kmReal": 52.679,
+      "coordinates": [
+        -69.988041,
+        -32.6358605
+      ],
+      "snapKm": 0.4983,
+      "kmVirtual": 52.684
+    },
+    {
+      "id": "colera",
+      "index": 478,
+      "kmReal": 56.476,
+      "coordinates": [
+        -70.0185527,
+        -32.637429
+      ],
+      "snapKm": 0.0093,
+      "kmVirtual": 56.482
+    },
+    {
+      "id": "independencia",
+      "index": 531,
+      "kmReal": 57.671,
+      "coordinates": [
+        -70.0159604,
+        -32.6452619
+      ],
+      "snapKm": 0.0095,
+      "kmVirtual": 57.677
+    },
+    {
+      "id": "cumbre",
+      "index": 610,
+      "kmReal": 59.288,
+      "coordinates": [
+        -70.0119607,
+        -32.6531487
+      ],
+      "snapKm": 0.0028,
+      "kmVirtual": 59.294
+    },
+    {
+      "id": "independencia",
+      "index": 689,
+      "kmReal": 60.905,
+      "coordinates": [
+        -70.0159604,
+        -32.6452619
+      ],
+      "snapKm": 0.0095,
+      "kmVirtual": 60.911
+    },
+    {
+      "id": "colera",
+      "index": 742,
+      "kmReal": 62.1,
+      "coordinates": [
+        -70.0185527,
+        -32.637429
+      ],
+      "snapKm": 0.0093,
+      "kmVirtual": 62.106
+    },
+    {
+      "id": "nido",
+      "index": 795,
+      "kmReal": 63.759,
+      "coordinates": [
+        -70.0304201,
+        -32.6372133
+      ],
+      "snapKm": 0.0272,
+      "kmVirtual": 63.766
+    },
+    {
+      "id": "canada",
+      "index": 844,
+      "kmReal": 65.408,
+      "coordinates": [
+        -70.0433789,
+        -32.6450675
+      ],
+      "snapKm": 0.0292,
+      "kmVirtual": 65.415
+    },
+    {
+      "id": "mulas",
+      "index": 944,
+      "kmReal": 67.808,
+      "coordinates": [
+        -70.0578145,
+        -32.648957
+      ],
+      "snapKm": 0.0437,
+      "kmVirtual": 67.815
+    },
+    {
+      "id": "confluencia",
+      "index": 1359,
+      "kmReal": 85.063,
+      "coordinates": [
+        -69.9733185,
+        -32.7597784
+      ],
+      "snapKm": 0.1771,
+      "kmVirtual": 85.072
+    },
+    {
+      "id": "francia",
+      "index": 1590,
+      "kmReal": 95.41,
+      "coordinates": [
+        -69.9744584,
+        -32.6771769
+      ],
+      "snapKm": 0.0036,
+      "kmVirtual": 95.42
+    },
+    {
+      "id": "confluencia",
+      "index": 1821,
+      "kmReal": 105.757,
+      "coordinates": [
+        -69.9733185,
+        -32.7597784
+      ],
+      "snapKm": 0.1771,
+      "kmVirtual": 105.768
+    },
+    {
+      "id": "horcones",
+      "index": 2023,
+      "kmReal": 113.541,
+      "coordinates": [
+        -69.9423844,
+        -32.8109474
+      ],
+      "snapKm": 0.0237,
+      "kmVirtual": 113.553
+    },
+    {
+      "id": "puente",
+      "index": 2129,
+      "kmReal": 117.73,
+      "coordinates": [
+        -69.9114904,
+        -32.8247846
+      ],
+      "snapKm": 0.0317,
+      "kmVirtual": 117.742
+    },
+    {
+      "id": "penitentes",
+      "index": 2239,
+      "kmReal": 124.987,
+      "coordinates": [
+        -69.8386351,
+        -32.8413588
+      ],
+      "snapKm": 0.1103,
+      "kmVirtual": 125
+    }
+  ],
+  "kmGeograficos": 124.987,
+  "kmReferenciaMedalla": 133,
+  "sources": [
+    "https://www.theuiaa.org/mountain-medicine/aconcagua/",
+    "https://7summits.com/aconcagua/vacas-valley",
+    "https://www.adventurealternative.com/argentina/climb-mount-aconcagua/horcones-route-trek/",
+    "https://aconcaguaultratrail.com/wp-content/uploads/2026/02/AUT-2026-50k-v3.pdf"
+  ],
+  "no_navigation": true,
+  "attribution": "© OpenStreetMap contributors",
+  "license": "ODbL 1.0",
+  "plazaFranciaCandidates": [
+    {
+      "id": 1504741402,
+      "tags": {
+        "name": "Plaza Francia",
+        "place": "locality",
+        "source": "survey"
+      },
+      "coordinates": [
+        -69.974442,
+        -32.6772064
+      ]
+    }
+  ]
+}

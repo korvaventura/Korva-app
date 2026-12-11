@@ -35,11 +35,12 @@ def run(data,out):
         if e["type"]=="node" and "plazafrancia" in base.canon(t.get("name","")):
             named_candidates.append({"id":e["id"],"tags":t,"coordinates":[e["lon"],e["lat"]]})
     print("Plaza Francia:",json.dumps(named_candidates,ensure_ascii=False),flush=True)
-    viewpoints=[c for c in named_candidates if c["tags"].get("tourism")=="viewpoint" or "mirador" in base.canon(c["tags"].get("name",""))]
+    # Plaza Francia real (localidad/base), no el mirador anterior.
+    viewpoints=[c for c in named_candidates if c["id"]==1504741402]
     if len(viewpoints)==1:
         try:points["francia"]=poi(viewpoints[0]["id"])
         except ValueError as e:errors.append(("francia",str(e)))
-    else:errors.append(("francia","Mirador no identificado inequívocamente"))
+    else:errors.append(("francia","Plaza Francia no identificada inequívocamente"))
     print("Anclajes:",points,"Errores:",errors,flush=True)
     order=["penitentes","vacas","pampa","piedra","argentina","camp1","guanacos","colera","independencia","cumbre","independencia","colera","nido","canada","mulas","confluencia","francia","confluencia","horcones","puente","penitentes"]
     legs=[];chain=[];edges=[];visits=[];total=0
@@ -54,7 +55,10 @@ def run(data,out):
                 chain.extend(seq[1:]);edges.extend(ids);total+=d
             except ValueError as e:errors.append((order[i-1]+"->"+name,str(e)))
         visits.append({"id":name,"index":len(chain)-1,"kmReal":round(total,3),"coordinates":nodes[a],"snapKm":points[name][1]})
-    report={"status":"incompleto" if errors else "candidato_pendiente_revision_visual","errors":errors,"legs":legs,"visits":visits,"kmGeograficos":None if errors else round(total,3),"kmReferenciaMedalla":133,"sources":sources,"no_navigation":True,"attribution":"© OpenStreetMap contributors","license":"ODbL 1.0","plazaFranciaCandidates":named_candidates}
+    for v in visits:
+        v["kmVirtual"]=round(v["kmReal"]/total*125,3) if not errors else None
+    if not errors:visits[-1]["kmVirtual"]=125
+    report={"kmVirtuales":125,"status":"incompleto" if errors else "candidato_pendiente_revision_visual","errors":errors,"legs":legs,"visits":visits,"kmGeograficos":None if errors else round(total,3),"kmReferenciaMedalla":133,"sources":sources,"no_navigation":True,"attribution":"© OpenStreetMap contributors","license":"ODbL 1.0","plazaFranciaCandidates":named_candidates}
     (out/"reporte.json").write_text(json.dumps(report,indent=2,ensure_ascii=False))
     print(json.dumps(report,indent=2,ensure_ascii=False),flush=True)
     if errors:raise ValueError("Auditoría incompleta; revisar snapshot, sin publicar trazado")
@@ -68,3 +72,4 @@ if __name__=="__main__":
     data=json.loads(a.osm.read_text()) if a.osm else base.descargar()
     (a.out/"osm-snapshot.json").write_text(json.dumps(data,separators=(",",":")))
     run(data,a.out)
+
