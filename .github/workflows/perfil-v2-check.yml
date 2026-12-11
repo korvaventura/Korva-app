@@ -1,0 +1,25 @@
+name: Korva - perfil V2 aislado
+on:
+  push:
+    branches:
+      - security/perfil-v2-20261209
+permissions:
+  contents: read
+jobs:
+  perfil:
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: npm
+          cache-dependency-path: backend/package-lock.json
+      - name: Instalar dependencias
+        run: npm ci --prefix backend --ignore-scripts
+      - name: Sintaxis y cuatro casos HTTP ficticios
+        run: |
+          node --check backend/middleware/requireUser.js
+          node --check backend/routes/usuariosSeguros.js
+          node --test backend/tests/perfilSeguroV2Http.test.js
