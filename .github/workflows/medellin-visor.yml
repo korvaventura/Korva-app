@@ -1,0 +1,77 @@
+name: Korva 2027 - visor 3D de piloto
+on:
+  push:
+    branches: [feat/medellin-piloto]
+    paths: ['tools/desafios/hornearDEMDesafio.js', 'tools/desafios/medellin/**', '.github/workflows/medellin-visor.yml']
+permissions:
+  contents: read
+  actions: read
+jobs:
+  visor-medellin:
+    runs-on: ubuntu-latest
+    timeout-minutes: 22
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Preparar dependencias para relieve real
+        run: python3 -m pip install --disable-pip-version-check Pillow==11.3.0
+      - name: Tests básicos de geografía y horneado
+        run: |
+          node --test tools/desafios/compilarGeografia.test.js
+          node --test tools/desafios/prepararEscena3D.test.js
+          python3 -m unittest discover -s tools/desafios -p test_extraerRelacionOSM.py
+      - name: Descargar DEM real
+        run: python3 tools/desafios/descargarDEM.py tools/desafios/medellin/recorrido.geojson /tmp/laguna.dem.json --zoom 12 --paso-km .10 --margen-km 10
+      - name: Hornear relieve de mayor detalle y agua real
+        run: |
+          cp tools/desafios/medellin/recorrido.geojson /tmp/laguna.geojson
+          test -s /tmp/laguna.dem.json
+          node tools/desafios/hornearDEMDesafio.js tools/desafios/medellin/manifest.json /tmp/laguna.geojson /tmp/laguna.dem.json /tmp/korva-lab
+          mkdir -p /tmp/korva-expo
+          node -e "const fs=require('fs');const escena=require('/tmp/korva-lab/escena3d.js');const horneado=require('/tmp/korva-lab/horneado3d.js');fs.writeFileSync('/tmp/korva-expo/pruebaMedellinDatos.js','module.exports = '+JSON.stringify({escena,horneado,checkpoints:require('./tools/desafios/medellin/manifest.json').checkpoints})+';')"
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: medellin-dem-detallado
+          path: /tmp/laguna.dem.json
+          if-no-files-found: warn
+      - uses: actions/upload-artifact@v4
+        with:
+          name: korva-medellin-expo-datos
+          path: /tmp/korva-expo/pruebaMedellinDatos.js
+          if-no-files-found: error
+      - name: Construir visor con motor compartido
+        run: |
+          mkdir -p tools/mapa3d/banco/src/previewData
+          cp /tmp/korva-lab/escena3d.js tools/mapa3d/banco/src/previewData/escena3d.js
+          cp tools/desafios/medellin/manifest.json tools/mapa3d/banco/src/previewData/manifest.json
+          cp /tmp/korva-lab/horneado3d.js tools/mapa3d/banco/src/previewData/horneado3d.js
+          cd tools/mapa3d/banco
+          npm install --ignore-scripts --no-package-lock --no-audit --no-fund
+          npm run build:piloto
+          test -s dist/piloto.js
+      - name: Preparar vista web portable
+        run: |
+          mkdir -p /tmp/korva-preview-web/dist
+          sed -e 's/Travesía de El Chaltén/Medellín · La eterna primavera/g' -e 's/El Chaltén/Medellin/g' -e 's/122/52/g' -e 's/121,274/52,272/g' -e 's/14 checkpoints/13 checkpoints/g' tools/mapa3d/banco/piloto.html > /tmp/korva-preview-web/index.html
+          cp tools/mapa3d/banco/dist/piloto.js /tmp/korva-preview-web/dist/piloto.js
+          cp /tmp/korva-lab/reporte_dem_real.json /tmp/korva-preview-web/reporte_dem_real.json
+          node --check tools/mapa3d/banco/dist/piloto.js
+          du -h /tmp/korva-preview-web/dist/piloto.js
+      - name: Verificar y capturar el visor con Chrome
+        run: |
+          python3 -m pip install --disable-pip-version-check playwright==1.56.0
+          CHROME="$(command -v google-chrome || command -v chromium || command -v chromium-browser)"
+          echo "Chrome disponible: $CHROME"
+          KM=52 HITOS=13 CHROME="$CHROME" python3 tools/mapa3d/banco/capturaPiloto.py /tmp/korva-preview-web /tmp/korva-preview-web/capturas
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: korva-2027-medellin-visor-web
+          path: /tmp/korva-preview-web/
+          if-no-files-found: error
