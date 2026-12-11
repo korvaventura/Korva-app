@@ -534,6 +534,7 @@ export default function AdminScreen() {
         <Text style={styles.menuBtnLabel}>Vía Appia · prueba local de ficha e hitos</Text>
       </TouchableOpacity>}
 
+      {__DEV__ && <TouchableOpacity style={[styles.menuBtn, { marginBottom: 12 }]} onPress={() => navigation.navigate('AconcaguaPrueba')}><Text style={styles.menuBtnLabel}>Aconcagua · prueba 3D local</Text></TouchableOpacity>}
       {__DEV__ && <TouchableOpacity style={[styles.menuBtn, { marginBottom: 12 }]} onPress={() => navigation.navigate('ElChaltenPrueba')}>
         <Text style={styles.menuBtnLabel}>El Chaltén · prueba 3D local</Text>
       </TouchableOpacity>}

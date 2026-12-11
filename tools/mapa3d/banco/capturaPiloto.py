@@ -37,15 +37,15 @@ try:
         m=page.evaluate("window.KORVA_PREVIEW_METRICAS")
         assert m["listo"] is True, m
         assert m["triangulos"]>100, m
-        assert m["totalHitos"]==14, m
-        assert m["kmMax"]==122, m
+        assert m["totalHitos"]==int(os.environ.get("HITOS","14")), m
+        assert m["kmMax"]==int(os.environ.get("KM","122")), m
         page.screenshot(path=str(OUT/"inicio.png"),full_page=True)
-        page.locator("#progreso").fill("61")
-        page.wait_for_function("Math.abs(window.KORVA_PREVIEW_METRICAS?.km - 61)<0.01")
+        page.locator("#progreso").fill(str(float(os.environ.get("KM","122"))/2))
+        page.wait_for_function("Math.abs(window.KORVA_PREVIEW_METRICAS?.km - "+str(float(os.environ.get("KM","122"))/2)+")<0.01")
         page.locator("#foco").select_option("hito")
         page.screenshot(path=str(OUT/"mitad.png"),full_page=True)
         page.locator("#hitos button").last.click()
-        page.wait_for_function("window.KORVA_PREVIEW_METRICAS?.km === 122")
+        page.wait_for_function("window.KORVA_PREVIEW_METRICAS?.km === "+os.environ.get("KM","122"))
         page.screenshot(path=str(OUT/"llegada.png"),full_page=True)
         page.locator("#reset").click()
         page.wait_for_function("window.KORVA_PREVIEW_METRICAS?.km === 0")
