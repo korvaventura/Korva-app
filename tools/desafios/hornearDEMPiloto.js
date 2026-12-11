@@ -49,7 +49,8 @@ function hornearReal(geoPath,demPath,destino){
  const l=escena.limitesKm;
  const disponible=Math.min(l.minX-data.minX,data.maxX-l.maxX,l.minZ-data.minZ,data.maxZ-l.maxZ);
  if(disponible<3)throw Error('DEM sin margen suficiente para el diorama');
- escena.mundo={extensionKm:Math.min(27,disponible-1),crecimiento:1.3};
+ escena.mundo={extensionKm:Math.min(27,disponible-2),crecimiento:1.3,
+   pasoContextoKm:1.25,radioContextoKm:32};
  escena.atmosfera={...escena.atmosfera,bordePorProfundidad:true,cerca:1.1,lejos:2.4};
  const relieve=cargarDEM(demPath,escena.centro);
  const conDEM=adjuntarRelieve(escena,relieve);
