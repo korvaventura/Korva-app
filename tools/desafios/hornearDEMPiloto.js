@@ -38,13 +38,13 @@ function hornearReal(geoPath,demPath,destino){
  };
  escena.luz={
    ...escena.luz,
-   solDir:[.72,.7,.15],sombraMin:.66,
-   alcanceSombraKm:3,radioOclusionKm:.85
+   solDir:[.65,.9,.3],sombraMin:.84,
+   alcanceSombraKm:2,radioOclusionKm:.55
  };
- escena.exageracion=4.2;
- // La fuente DEM cubre recorrido + 7 km: limitar la región de dibujo.
+ escena.exageracion=3.5;
+ // La cobertura DEM es finita: no extrapolar terreno ni crear una falsa cordillera.
+ // El visor controla el encuadre y la niebla, sin mover el relieve real.
  escena.mundo={extensionKm:2,crecimiento:1.3};
- escena.luz={...escena.luz,alcanceSombraKm:2,radioOclusionKm:1.2};
  const data=JSON.parse(fs.readFileSync(demPath,'utf8'));
  const relieve=cargarDEM(demPath,escena.centro);
  const conDEM=adjuntarRelieve(escena,relieve);
