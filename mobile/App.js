@@ -18,6 +18,7 @@ import RegistroManualScreen from './screens/RegistroManualScreen';
 import AdminScreen from './screens/AdminScreen';
 import CaminoSantiagoPruebaScreen from './screens/CaminoSantiagoPruebaScreen';
 import ViaAppiaPruebaScreen from './screens/ViaAppiaPruebaScreen';
+import DolomitasPruebaScreen from './screens/DolomitasPruebaScreen';
 import AconcaguaPruebaScreen from './screens/AconcaguaPruebaScreen';
 import ElChaltenPruebaScreen from './screens/ElChaltenPruebaScreen';
 import LoginScreen from './screens/LoginScreen';
@@ -245,6 +246,7 @@ export default function App() {
         <Stack.Screen name="RutaLibre" component={RutaLibreScreen} />
         {esAdmin && __DEV__ && <Stack.Screen name="CaminoSantiagoPrueba" component={CaminoSantiagoPruebaScreen} options={{ title: 'Camino · prueba local' }} />}
         {esAdmin && __DEV__ && <Stack.Screen name="ViaAppiaPrueba" component={ViaAppiaPruebaScreen} options={{ title: 'Vía Appia · prueba local' }} />}
+        {esAdmin && __DEV__ && <Stack.Screen name="DolomitasPrueba" component={DolomitasPruebaScreen} />}
         {esAdmin && __DEV__ && <Stack.Screen name="AconcaguaPrueba" component={AconcaguaPruebaScreen} />}
         {esAdmin && __DEV__ && <Stack.Screen name="ElChaltenPrueba" component={ElChaltenPruebaScreen} />}
         {esAdmin && __DEV__ && <Stack.Screen name="SaludDiagnostico" component={SaludDiagnosticoScreen} />}
