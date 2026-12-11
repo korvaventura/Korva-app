@@ -34,6 +34,11 @@ jobs:
           python3 tools/desafios/descargarDEM.py /tmp/laguna.geojson /tmp/laguna.dem.json --zoom 11 --margen-km 32
           node tools/desafios/hornearDEMPiloto.js /tmp/laguna.geojson /tmp/laguna.dem.json /tmp/korva-lab
           node -e "const r=require('/tmp/korva-lab/reporte_dem_real.json'); const e=require('/tmp/korva-lab/escena3d.js'); if(r.contextoRealKm<20 || e.mundo.extensionKm!==r.contextoRealKm || !e.atmosfera.bordePorProfundidad) throw Error('Contexto DEM o escena incoherente')"
+      - name: Empaquetar datos Expo locales
+        run: |
+          mkdir -p /tmp/korva-expo
+          node -e "const fs=require('fs');const escena=require('/tmp/korva-lab/escena3d.js');const horneado=require('/tmp/korva-lab/horneado3d.js');fs.writeFileSync('/tmp/korva-expo/pruebaChaltenDatos.js','module.exports = '+JSON.stringify({escena,horneado})+';\\n')"
+          node --check /tmp/korva-expo/pruebaChaltenDatos.js
       - name: Construir visor con motor compartido
         run: |
           mkdir -p tools/mapa3d/banco/src/previewData
@@ -59,6 +64,11 @@ jobs:
           CHROME="$CHROME" python3 tools/mapa3d/banco/capturaPiloto.py /tmp/korva-preview-web /tmp/korva-preview-web/capturas
       - name: Evitar regresión del relieve gris y plano
         run: python3 tools/mapa3d/banco/verificarVistaPiloto.py /tmp/korva-preview-web/capturas/mitad.png
+      - uses: actions/upload-artifact@v4
+        with:
+          name: korva-chalten-expo-datos
+          path: /tmp/korva-expo/pruebaChaltenDatos.js
+          if-no-files-found: error
       - uses: actions/upload-artifact@v4
         with:
           name: korva-2027-chalten-visor-web

@@ -39,7 +39,8 @@ function hornearReal(geoPath,demPath,destino){
  escena.luz={
    ...escena.luz,
    solDir:[.65,.9,.3],sombraMin:.84,
-   alcanceSombraKm:2,radioOclusionKm:.55
+   alcanceSombraKm:2,radioOclusionKm:.55,
+   intensidadSol:1.5,intensidadHemi:1.45,intensidadRelleno:.7,colorSuelo:'#788a83'
  };
  escena.exageracion=3.5;
  // La cobertura DEM es finita: no extrapolar terreno ni crear una falsa cordillera.
@@ -55,6 +56,7 @@ function hornearReal(geoPath,demPath,destino){
  const relieve=cargarDEM(demPath,escena.centro);
  const conDEM=adjuntarRelieve(escena,relieve);
  const altura=relieve(0,0).h;
+ escena.camara={...escena.camara,elevacionGrados:58,distancia:10.5,objetivo:[0,altura/1000*escena.exageracion/escena.kmPorUnidad+.15,0]};
  const dibujado=construirDatosDiorama(conDEM);
  const pack=serializarDiorama(dibujado);
  const roundtrip=deserializarDiorama(conDEM,pack);
