@@ -1,7 +1,7 @@
 name: Korva 2027 - visor 3D de piloto
 on:
   push:
-    branches: [feat/korva-2027-visor-3d-pilotos]
+    branches: [feat/korva-2027-visor-3d-pilotos, feat/korva-2027-chalten-visual-experiment]
   pull_request:
     paths:
       - 'tools/mapa3d/banco/**'
@@ -56,6 +56,8 @@ jobs:
           CHROME="$(command -v google-chrome || command -v chromium || command -v chromium-browser)"
           echo "Chrome disponible: $CHROME"
           CHROME="$CHROME" python3 tools/mapa3d/banco/capturaPiloto.py /tmp/korva-preview-web /tmp/korva-preview-web/capturas
+      - name: Evitar regresión del relieve gris y plano
+        run: python3 tools/mapa3d/banco/verificarVistaPiloto.py /tmp/korva-preview-web/capturas/mitad.png
       - uses: actions/upload-artifact@v4
         with:
           name: korva-2027-chalten-visor-web

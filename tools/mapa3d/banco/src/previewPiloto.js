@@ -28,7 +28,10 @@ const scene=new THREE.Scene();
 const mundo=construirMundo(escena,horneado);
 scene.add(mundo.cielo,mundo.grupo);
 crearLuces(escena).forEach(light=>scene.add(light));
-scene.fog=mundo.niebla;
+// Diagnóstico del piloto: la niebla del modo genérico estaba borrando
+// las diferencias de altura de una ventana montañosa pequeña. Desactivada
+// solamente en el banco para comprobar el color y geometría realmente horneados.
+scene.fog=null;
 const camera=new THREE.PerspectiveCamera(escena.camara.fov,1,0.05,200);
 // El target general debe mirar al terreno REAL: un objetivo y=.1 quedaba
 // enterrado entre cumbres de más de 2.000 m y ocultaba todo el diorama.
