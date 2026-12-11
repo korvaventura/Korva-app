@@ -29,10 +29,17 @@ jobs:
           node --test tools/desafios/compilarGeografia.test.js
           node --test tools/desafios/prepararEscena3D.test.js
           python3 -m unittest discover -s tools/desafios -p test_extraerRelacionOSM.py
+      - name: Reutilizar DEM detallado existente
+        uses: actions/download-artifact@v4
+        with:
+          name: chalten-dem-detallado
+          run-id: 48814218068
+          github-token: ${{ github.token }}
+          path: /tmp
       - name: Hornear relieve de mayor detalle y agua real
         run: |
           cp tools/desafios/chalten/recorrido.geojson /tmp/laguna.geojson
-          python3 tools/desafios/descargarDEM.py /tmp/laguna.geojson /tmp/laguna.dem.json --zoom 12 --paso-km .16 --margen-km 32
+          test -s /tmp/laguna.dem.json
           node tools/desafios/hornearDEMPiloto.js /tmp/laguna.geojson /tmp/laguna.dem.json /tmp/korva-lab
           mkdir -p /tmp/korva-expo
           node -e "const fs=require('fs');const escena=require('/tmp/korva-lab/escena3d.js');const horneado=require('/tmp/korva-lab/horneado3d.js');fs.writeFileSync('/tmp/korva-expo/pruebaChaltenDatos.js','module.exports = '+JSON.stringify({escena,horneado,checkpoints:require('./tools/desafios/chalten/manifest.json').checkpoints})+';')"

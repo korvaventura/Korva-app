@@ -49,6 +49,18 @@ try:
         page.screenshot(path=str(OUT/"llegada.png"),full_page=True)
         page.locator("#reset").click()
         page.wait_for_function("window.KORVA_PREVIEW_METRICAS?.km === 0")
+        canvas=page.locator("#visor canvas")
+        canvas.hover()
+        for _ in range(9): page.mouse.wheel(0, 300)
+        page.wait_for_timeout(500)
+        page.screenshot(path=str(OUT/"zoom_exterior.png"),full_page=True)
+        box=canvas.bounding_box()
+        page.mouse.move(box["x"]+box["width"]*.5,box["y"]+box["height"]*.5)
+        page.mouse.down()
+        page.mouse.move(box["x"]+box["width"]*.85,box["y"]+box["height"]*.18,steps=12)
+        page.mouse.up()
+        page.screenshot(path=str(OUT/"orbita_exterior.png"),full_page=True)
+        assert not errors, errors
         with open(OUT/"metricas.json","w",encoding="utf-8") as f:
             json.dump({"inicio":m,"interacciones":"OK","erroresJS":errors},f,indent=2,ensure_ascii=False)
         print(json.dumps({"resultado":"APROBADO","metricas":m,"capturas":3},ensure_ascii=False))

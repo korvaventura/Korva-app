@@ -138,7 +138,7 @@ renderer.domElement.addEventListener('pointermove',e=>{
   down=[e.clientX,e.clientY];pintar();
 });
 for(const evt of ['pointerup','pointerleave','pointercancel'])renderer.domElement.addEventListener(evt,()=>{down=null});
-renderer.domElement.addEventListener('wheel',e=>{e.preventDefault();control.zoom=THREE.MathUtils.clamp(control.zoom+Math.sign(e.deltaY)*.08,.55,1.6);pintar();},{passive:false});
+renderer.domElement.addEventListener('wheel',e=>{e.preventDefault();control.zoom=THREE.MathUtils.clamp(control.zoom+Math.sign(e.deltaY)*.08,escena.camara.zoomMin??.55,escena.camara.zoomMax??1.6);pintar();},{passive:false});
 window.addEventListener('resize',pintar);
 try{
   actualizar();
