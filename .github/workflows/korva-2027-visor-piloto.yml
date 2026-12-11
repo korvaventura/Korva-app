@@ -31,7 +31,7 @@ jobs:
       - name: Obtener ruta OSM y elevación real
         run: |
           python3 tools/desafios/extraerRelacionOSM.py 4485261 /tmp/laguna.geojson
-          python3 tools/desafios/descargarDEM.py /tmp/laguna.geojson /tmp/laguna.dem.json --zoom 11
+          python3 tools/desafios/descargarDEM.py /tmp/laguna.geojson /tmp/laguna.dem.json --zoom 11 --margen-km 32
           node tools/desafios/hornearDEMPiloto.js /tmp/laguna.geojson /tmp/laguna.dem.json /tmp/korva-lab
       - name: Construir visor con motor compartido
         run: |
