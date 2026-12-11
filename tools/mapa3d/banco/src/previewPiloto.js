@@ -32,6 +32,9 @@ scene.fog=mundo.niebla;
 const camera=new THREE.PerspectiveCamera(escena.camara.fov,1,0.05,200);
 // El target general debe mirar al terreno REAL: un objetivo y=.1 quedaba
 // enterrado entre cumbres de más de 2.000 m y ocultaba todo el diorama.
+// Composición más cenital para el banco: no cambia el estilo de la app.
+escena.camara.elevacionGrados=58;
+escena.camara.distancia=Math.max(escena.camara.distancia,13);
 const centroM=mundo.datos.campo.muestrear(0,0);
 const objetivoGeneral=[0,mundo.conv.y(centroM)+.15,0];
 escena.elevacionRutaUnidades=.11; // Resalte exclusivo del banco, no de la app.
@@ -43,7 +46,12 @@ let seleccionado=null;
 let control={zoom:1,azimut:0,elevacion:0,objetivo:[...objetivoGeneral]};
 const fijar=(geometry,material)=>{
   if(!geometry)return;
+  // Superponer la línea solo en la PREVISUALIZACIÓN para detectar saltos
+  // y que el terreno tosco no oculte el recorrido durante revisión.
+  material.depthTest=false;
+  material.depthWrite=false;
   const mesh=new THREE.Mesh(geometry,material);
+  mesh.renderOrder=20;
   rutaGrupo.add(mesh);
 };
 const pines=[];
