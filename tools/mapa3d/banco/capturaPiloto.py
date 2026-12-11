@@ -25,7 +25,7 @@ try:
         page=browser.new_page(viewport={"width":1080,"height":950},device_scale_factor=1)
         errors=[]
         page.on("pageerror",lambda e:errors.append(str(e)))
-        page.goto(f"http://122.0.0.1:{port}/index.html",timeout=60000)
+        page.goto((ROOT/"index.html").as_uri(),timeout=60000)
         page.wait_for_function(
             "document.body.dataset.ready === 'true' || document.body.dataset.ready === 'error'",
             timeout=90000
