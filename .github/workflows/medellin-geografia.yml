@@ -1,0 +1,19 @@
+name: Medellin auditoria geografica
+on:
+  push:
+    branches: [feat/medellin-piloto]
+    paths: [tools/desafios/auditarMedellin.py, .github/workflows/medellin-geografia.yml]
+permissions:
+  contents: read
+jobs:
+  audit:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - run: python3 tools/desafios/auditarMedellin.py
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: medellin-geografia
+          path: salida-medellin/
