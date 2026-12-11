@@ -19,7 +19,29 @@ function hornearReal(geoPath,demPath,destino){
    kmFisico:geografia.ruta[h.indice].km
   }))
  };
- const escena=prepararEscena3D(manifest,geografia,{resolucionKm:.42});
+ const escena=prepararEscena3D(manifest,geografia,{resolucionKm:.26});
+ // Experimento SOLO para El Chaltén: los colores se hornean, por lo tanto
+ // NO alcanza con cambiar la paleta en el visor una vez generado el terreno.
+ // Ajustar aquí primero; solo extraer una base reutilizable si el render mejora.
+ escena.pisos={
+   ...escena.pisos,
+   inicioBosqueM:0, bosqueAlSurZ:-999,
+   lineaArbolesM:1100, lineaNieveM:2050,
+   nieveBajaHaciaSurM:0,intensidadOtono:.15
+ };
+ escena.paleta={
+   ...escena.paleta,
+   estepa:'#586b5d',turba:'#526459',bosque:'#254f3a',
+   bosqueClaro:'#40765b',lengaOtono:'#987552',
+   pedrero:'#757977',roca:'#585f67',nieve:'#e9f0f3',
+   costa:'#647577',vega:'#6a8564',sombra:'#aab6c0'
+ };
+ escena.luz={
+   ...escena.luz,
+   solDir:[.72,.7,.15],sombraMin:.66,
+   alcanceSombraKm:3,radioOclusionKm:.85
+ };
+ escena.exageracion=4.2;
  // La fuente DEM cubre recorrido + 7 km: limitar la región de dibujo.
  escena.mundo={extensionKm:2,crecimiento:1.3};
  escena.luz={...escena.luz,alcanceSombraKm:2,radioOclusionKm:1.2};
