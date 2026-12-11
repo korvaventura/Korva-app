@@ -44,8 +44,13 @@ function hornearReal(geoPath,demPath,destino){
  escena.exageracion=3.5;
  // La cobertura DEM es finita: no extrapolar terreno ni crear una falsa cordillera.
  // El visor controla el encuadre y la niebla, sin mover el relieve real.
- escena.mundo={extensionKm:2,crecimiento:1.3};
  const data=JSON.parse(fs.readFileSync(demPath,'utf8'));
+ // Usar el DEM disponible como contexto real, con reserva para la proyección.
+ const l=escena.limitesKm;
+ const disponible=Math.min(l.minX-data.minX,data.maxX-l.maxX,l.minZ-data.minZ,data.maxZ-l.maxZ);
+ if(disponible<3)throw Error('DEM sin margen suficiente para el diorama');
+ escena.mundo={extensionKm:Math.min(27,disponible-1),crecimiento:1.3};
+ escena.atmosfera={...escena.atmosfera,bordePorProfundidad:true,cerca:1.1,lejos:2.4};
  const relieve=cargarDEM(demPath,escena.centro);
  const conDEM=adjuntarRelieve(escena,relieve);
  const altura=relieve(0,0).h;
@@ -63,7 +68,7 @@ function hornearReal(geoPath,demPath,destino){
    limMin:data.heightsM.reduce((x,y)=>Math.min(x,y),Infinity),
    limMax:data.heightsM.reduce((x,y)=>Math.max(x,y),-Infinity)
   },
-  escenaHorneada:true,cuadricula3D:[pack.nx,pack.nz],
+  escenaHorneada:true,contextoRealKm:escena.mundo.extensionKm,cuadricula3D:[pack.nx,pack.nz],
   vertices3D:roundtrip.ruta.length,
   kmMeta:roundtrip.ruta.at(-1).km,
   publicado:false,avisos:[
