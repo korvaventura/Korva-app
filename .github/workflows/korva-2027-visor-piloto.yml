@@ -1,0 +1,63 @@
+name: Korva 2027 - visor 3D de piloto
+on:
+  push:
+    branches: [feat/korva-2027-visor-3d-pilotos]
+  pull_request:
+    paths:
+      - 'tools/mapa3d/banco/**'
+      - 'tools/desafios/**'
+      - '.github/workflows/korva-2027-visor-piloto.yml'
+permissions:
+  contents: read
+jobs:
+  visor-chalten:
+    runs-on: ubuntu-latest
+    timeout-minutes: 14
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Preparar dependencias para relieve real
+        run: python3 -m pip install --disable-pip-version-check Pillow==11.3.0
+      - name: Tests básicos de geografía y horneado
+        run: |
+          node --test tools/desafios/compilarGeografia.test.js
+          node --test tools/desafios/prepararEscena3D.test.js
+          python3 -m unittest discover -s tools/desafios -p test_extraerRelacionOSM.py
+      - name: Obtener ruta OSM y elevación real
+        run: |
+          python3 tools/desafios/extraerRelacionOSM.py 4485261 /tmp/laguna.geojson
+          python3 tools/desafios/descargarDEM.py /tmp/laguna.geojson /tmp/laguna.dem.json --zoom 11
+          node tools/desafios/hornearDEMPiloto.js /tmp/laguna.geojson /tmp/laguna.dem.json /tmp/korva-lab
+      - name: Construir visor con motor compartido
+        run: |
+          mkdir -p tools/mapa3d/banco/src/previewData
+          cp /tmp/korva-lab/escena3d.js tools/mapa3d/banco/src/previewData/escena3d.js
+          cp /tmp/korva-lab/horneado3d.js tools/mapa3d/banco/src/previewData/horneado3d.js
+          cd tools/mapa3d/banco
+          npm install --ignore-scripts --no-package-lock --no-audit --no-fund
+          npm run build:piloto
+          test -s dist/piloto.js
+      - name: Preparar vista web portable
+        run: |
+          mkdir -p /tmp/korva-preview-web/dist
+          cp tools/mapa3d/banco/piloto.html /tmp/korva-preview-web/index.html
+          cp tools/mapa3d/banco/dist/piloto.js /tmp/korva-preview-web/dist/piloto.js
+          cp /tmp/korva-lab/reporte_dem_real.json /tmp/korva-preview-web/reporte_dem_real.json
+          node --check tools/mapa3d/banco/dist/piloto.js
+          du -h /tmp/korva-preview-web/dist/piloto.js
+      - name: Verificar y capturar el visor con Chrome
+        run: |
+          python3 -m pip install --disable-pip-version-check playwright==1.56.0
+          CHROME="$(command -v google-chrome || command -v chromium || command -v chromium-browser)"
+          echo "Chrome disponible: $CHROME"
+          CHROME="$CHROME" python3 tools/mapa3d/banco/capturaPiloto.py /tmp/korva-preview-web /tmp/korva-preview-web/capturas
+      - uses: actions/upload-artifact@v4
+        with:
+          name: korva-2027-chalten-visor-web
+          path: /tmp/korva-preview-web/
+          if-no-files-found: error

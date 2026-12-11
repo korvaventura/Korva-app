@@ -1,0 +1,34 @@
+<!doctype html>
+<html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"/>
+<title>Korva · El Chaltén · Visor 3D de prueba</title>
+<style>
+:root{font-family:system-ui,-apple-system,sans-serif;color:#fff;background:#080c12}
+*{box-sizing:border-box}body{margin:0;min-height:100vh;background:#080c12}
+header{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:16px 22px;background:#101720;border-bottom:1px solid #26313e}
+.brand{font-weight:900;letter-spacing:.12em}.brand b{color:#ff6a21}
+small{color:#97a6b7}main{max-width:1050px;margin:auto;padding:18px}
+h1{font-size:1.35rem;margin:0 0 6px}.sub{color:#a7b6c6;margin:0 0 14px}
+#visor{width:100%;height:min(67vh,680px);min-height:380px;overflow:hidden;position:relative;background:#112130;border:1px solid #2d3641;border-radius:15px}
+#visor canvas{display:block;touch-action:none}
+.panel{margin-top:14px;padding:16px;background:#111923;border:1px solid #2d3641;border-radius:14px}
+.row{display:flex;gap:12px;align-items:center;flex-wrap:wrap}
+input[type=range]{width:100%;accent-color:#ff6a21;cursor:pointer}
+select,button{font:inherit;color:#fff;background:#25313e;border:1px solid #405163;padding:10px 14px;border-radius:9px;cursor:pointer}
+button:hover{border-color:#ff6a21}#hitos{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}
+#hitos button{font-size:.8rem}#avance{font-size:1.05rem;font-weight:700}
+#error{white-space:pre-wrap;background:#6a2525;padding:20px}footer{padding:20px 0;font-size:.82rem;color:#9daaba}
+</style></head><body>
+<header><div class="brand"><b>K</b>ORVA <small>· LAB 2027</small></div><small>PROTOTIPO LOCAL · NO PUBLICADO</small></header>
+<main><h1>El Chaltén · Laguna de los Tres</h1>
+<p class="sub">Vista previa 3D con el mismo motor de Korva. Relieve Mapzen, sendero OSM. No es un mapa de navegación ni el desafío comercial definitivo.</p>
+<div id="visor"></div><pre id="error" hidden></pre>
+<section class="panel">
+<div class="row" style="justify-content:space-between"><span id="avance">0 / 127 km virtuales</span>
+<div class="row"><label for="foco">Cámara</label><select id="foco"><option value="general">General</option><option value="hito">Seguir progreso</option></select><button id="reset">Reiniciar</button></div></div>
+<label for="progreso"><small>Progreso simulado</small></label><input type="range" id="progreso" min="0" max="127" value="0" step=".1">
+<small id="info"></small><div id="hitos"></div>
+</section>
+<footer>Los cinco pines corresponden a marcadores técnicos sobre el sendero. La distancia de 127 km es una prueba de escala virtual; el sendero OSM mide aproximadamente 11,25 km. El modelo definitivo requiere checkpoints validados, revisión visual en dispositivo y aprobación.</footer>
+</main>
+<script src="./dist/piloto.js"></script>
+</body></html>
