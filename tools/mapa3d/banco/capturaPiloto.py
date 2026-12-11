@@ -15,16 +15,7 @@ ROOT = Path(sys.argv[1]).resolve()
 OUT = Path(sys.argv[2]).resolve()
 OUT.mkdir(parents=True,exist_ok=True)
 
-with socket.socket() as sock:
-    sock.bind(("122.0.0.1", 0))
-    port = sock.getsockname()[1]
-
-server = subprocess.Popen(
-    [sys.executable, "-m", "http.server", str(port), "--bind", "122.0.0.1", "--directory", str(ROOT)],
-    stdout=subprocess.DEVNULL, stderr=subprocess.PIPE
-)
 try:
-    time.sleep(0.6)
     with sync_playwright() as p:
         browser = p.chromium.launch(
             executable_path=os.environ.get("CHROME", "/usr/bin/google-chrome"),
@@ -63,6 +54,4 @@ try:
         print(json.dumps({"resultado":"APROBADO","metricas":m,"capturas":3},ensure_ascii=False))
         browser.close()
 finally:
-    server.terminate()
-    try: server.wait(timeout=3)
-    except subprocess.TimeoutExpired: server.kill()
+    pass

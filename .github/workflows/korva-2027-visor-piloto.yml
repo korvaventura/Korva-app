@@ -39,6 +39,11 @@ jobs:
           mkdir -p /tmp/korva-expo
           node -e "const fs=require('fs');const escena=require('/tmp/korva-lab/escena3d.js');const horneado=require('/tmp/korva-lab/horneado3d.js');fs.writeFileSync('/tmp/korva-expo/pruebaChaltenDatos.js','module.exports = '+JSON.stringify({escena,horneado,checkpoints:require('./tools/desafios/chalten/manifest.json').checkpoints})+';\\n')"
           node --check /tmp/korva-expo/pruebaChaltenDatos.js
+      - uses: actions/upload-artifact@v4
+        with:
+          name: korva-chalten-expo-datos
+          path: /tmp/korva-expo/pruebaChaltenDatos.js
+          if-no-files-found: error
       - name: Construir visor con motor compartido
         run: |
           mkdir -p tools/mapa3d/banco/src/previewData
@@ -65,11 +70,6 @@ jobs:
           CHROME="$CHROME" python3 tools/mapa3d/banco/capturaPiloto.py /tmp/korva-preview-web /tmp/korva-preview-web/capturas
       - name: Evitar regresión del relieve gris y plano
         run: python3 tools/mapa3d/banco/verificarVistaPiloto.py /tmp/korva-preview-web/capturas/mitad.png
-      - uses: actions/upload-artifact@v4
-        with:
-          name: korva-chalten-expo-datos
-          path: /tmp/korva-expo/pruebaChaltenDatos.js
-          if-no-files-found: error
       - uses: actions/upload-artifact@v4
         with:
           name: korva-2027-chalten-visor-web
