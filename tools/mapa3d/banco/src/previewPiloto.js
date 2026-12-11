@@ -28,16 +28,15 @@ const scene=new THREE.Scene();
 const mundo=construirMundo(escena,horneado);
 scene.add(mundo.cielo,mundo.grupo);
 crearLuces(escena).forEach(light=>scene.add(light));
-// Diagnóstico del piloto: la niebla del modo genérico estaba borrando
-// las diferencias de altura de una ventana montañosa pequeña. Desactivada
-// solamente en el banco para comprobar el color y geometría realmente horneados.
-scene.fog=null;
+// La ventana DEM es finita. Una niebla leve del mismo tono que el horizonte
+// tapa su borde lejano; nunca extiende ni falsifica el terreno geográfico.
+scene.fog=mundo.niebla;
 const camera=new THREE.PerspectiveCamera(escena.camara.fov,1,0.05,200);
 // El target general debe mirar al terreno REAL: un objetivo y=.1 quedaba
 // enterrado entre cumbres de más de 2.000 m y ocultaba todo el diorama.
 // Composición más cenital para el banco: no cambia el estilo de la app.
 escena.camara.elevacionGrados=58;
-escena.camara.distancia=Math.max(escena.camara.distancia,13);
+escena.camara.distancia=10.5;
 const centroM=mundo.datos.campo.muestrear(0,0);
 const objetivoGeneral=[0,mundo.conv.y(centroM)+.15,0];
 escena.elevacionRutaUnidades=.11; // Resalte exclusivo del banco, no de la app.
@@ -102,6 +101,10 @@ function pintar(){
   renderer.setSize(w,h,false);
   configurarCamara(camera,escena,w/h,control,mundo);
   actualizarAtmosfera(mundo,escena,camera);
+  // El motor sirve para mundo abierto; este DEM solo cubre una zona acotada.
+  // Controlamos la niebla desde el banco (sin alterar el motor ni la app).
+  mundo.niebla.near=11;
+  mundo.niebla.far=17;
   renderer.render(scene,camera);
 }
 function actualizar(){

@@ -1,7 +1,7 @@
 name: Korva 2027 - visor 3D de piloto
 on:
   push:
-    branches: [feat/korva-2027-visor-3d-pilotos, feat/korva-2027-chalten-visual-experiment]
+    branches: [feat/korva-2027-visor-3d-pilotos, feat/korva-2027-chalten-visual-experiment, feat/korva-chalten-correccion-visual-concentrada]
   pull_request:
     paths:
       - 'tools/mapa3d/banco/**'
