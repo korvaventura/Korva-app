@@ -5,7 +5,7 @@
   "scripts": {
     "build": "NODE_PATH=$PWD/node_modules esbuild src/entrada.js --bundle --outfile=dist/banco.js --format=iife --log-level=warning --loader:.js=jsx --loader:.jpg=empty --loader:.png=empty --loader:.glb=empty --loader:.bin=empty --define:process.env.NODE_ENV='\"production\"'",
     "build:territorio": "NODE_PATH=$PWD/node_modules esbuild src/revisionTerritorio.js --bundle --outfile=dist/territorio.js --format=iife --log-level=warning --loader:.js=jsx --loader:.jpg=empty --loader:.png=empty --loader:.glb=empty --loader:.bin=empty --define:process.env.NODE_ENV='\"production\"'",
-    "build:piloto": "NODE_PATH=$PWD/node_modules esbuild src/previewPiloto.js --bundle --outfile=dist/piloto.js --format=iife --log-level=warning --loader:.js=jsx --loader:.jpg=empty --loader:.png=empty --loader:.glb=empty --loader:.bin=empty --define:process.env.NODE_ENV='\\\"production\\\"'"
+    "build:piloto": "NODE_PATH=$PWD/node_modules esbuild src/previewPiloto.js --bundle --outfile=dist/piloto.js --format=iife --log-level=warning --loader:.js=jsx --loader:.jpg=empty --loader:.png=empty --loader:.glb=empty --loader:.bin=empty"
   },
   "devDependencies": {
     "esbuild": "^0.25.0",
