@@ -1,0 +1,88 @@
+{
+  "type": "Feature",
+  "properties": {
+    "source": "https://7summits.com/aconcagua/normal-route",
+    "title": "Aconcagua puntos de referencia para crear DEM, NO forman una ruta GPS",
+    "navigation": false,
+    "trackVerified": false,
+    "distanciaVirtualPropuestaKm": 133,
+    "claim": "Fuente referencial pública de coordenadas. No se reconstruye la ruta entre waypoints.",
+    "names": [
+      "Horcones",
+      "Confluencia",
+      "Piedra Grande",
+      "Plaza de Mulas",
+      "Piedras Conway",
+      "Plaza Canadá",
+      "Cambio de Pendiente",
+      "Nido de Cóndores",
+      "Berlín",
+      "Cólera",
+      "Falso Polaco",
+      "Independencia",
+      "La Cueva",
+      "Cumbre"
+    ]
+  },
+  "geometry": {
+    "type": "MultiPoint",
+    "coordinates": [
+      [
+        -69.94251,
+        -32.8109
+      ],
+      [
+        -69.96651,
+        -32.7595
+      ],
+      [
+        -70.00083,
+        -32.7355
+      ],
+      [
+        -70.0577,
+        -32.64764
+      ],
+      [
+        -70.04951,
+        -32.64624
+      ],
+      [
+        -70.04373,
+        -32.64378
+      ],
+      [
+        -70.03731,
+        -32.6402
+      ],
+      [
+        -70.02926,
+        -32.63807
+      ],
+      [
+        -70.0215,
+        -32.63679
+      ],
+      [
+        -70.01839,
+        -32.63737
+      ],
+      [
+        -70.01563,
+        -32.64372
+      ],
+      [
+        -70.01557,
+        -32.64619
+      ],
+      [
+        -70.01619,
+        -32.65344
+      ],
+      [
+        -70.01198,
+        -32.65313
+      ]
+    ]
+  }
+}
