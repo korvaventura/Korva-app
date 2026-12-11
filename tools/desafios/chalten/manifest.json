@@ -1,0 +1,140 @@
+{
+  "clave": "chalten_muestra_osm",
+  "nombre": "Travesía de El Chaltén",
+  "pais": "Argentina",
+  "distanciaKm": 122,
+  "checkpoints": [
+    {
+      "id": "inicio",
+      "nombre": "El Chaltén",
+      "lat": -49.3326018,
+      "lon": -72.8877658,
+      "indice": 0,
+      "kmFisico": 0,
+      "km": 0
+    },
+    {
+      "id": "condores",
+      "nombre": "Mirador de los Cóndores",
+      "lat": -49.3395283,
+      "lon": -72.8803034,
+      "indice": 154,
+      "kmFisico": 1.998,
+      "km": 1.998
+    },
+    {
+      "id": "aguilas",
+      "nombre": "Mirador de las Águilas",
+      "lat": -49.3503321,
+      "lon": -72.8709879,
+      "indice": 205,
+      "kmFisico": 3.597,
+      "km": 3.597
+    },
+    {
+      "id": "pliegue",
+      "nombre": "Pliegue Tumbado",
+      "lat": -49.3567869,
+      "lon": -72.9599857,
+      "indice": 773,
+      "kmFisico": 15.843,
+      "km": 15.843
+    },
+    {
+      "id": "capri",
+      "nombre": "Laguna Capri",
+      "lat": -49.3028536,
+      "lon": -72.929679,
+      "indice": 1479,
+      "kmFisico": 31.016,
+      "km": 31.016
+    },
+    {
+      "id": "tres",
+      "nombre": "Laguna de los Tres",
+      "lat": -49.2800852,
+      "lon": -72.9858011,
+      "indice": 1971,
+      "kmFisico": 37.663,
+      "km": 37.663
+    },
+    {
+      "id": "madre",
+      "nombre": "Laguna Madre",
+      "lat": -49.3020337,
+      "lon": -72.9531992,
+      "indice": 2337,
+      "kmFisico": 43.349,
+      "km": 43.349
+    },
+    {
+      "id": "hija",
+      "nombre": "Laguna Hija",
+      "lat": -49.3061474,
+      "lon": -72.9500096,
+      "indice": 2382,
+      "kmFisico": 44.181,
+      "km": 44.181
+    },
+    {
+      "id": "torre",
+      "nombre": "Laguna Torre",
+      "lat": -49.3300564,
+      "lon": -72.9888227,
+      "indice": 2783,
+      "kmFisico": 51.558,
+      "km": 51.558
+    },
+    {
+      "id": "maestri",
+      "nombre": "Mirador Maestri",
+      "lat": -49.3180212,
+      "lon": -73.0019686,
+      "indice": 2978,
+      "kmFisico": 53.44,
+      "km": 53.44
+    },
+    {
+      "id": "chorrillo",
+      "nombre": "Chorrillo del Salto",
+      "lat": -49.2956505,
+      "lon": -72.907126,
+      "indice": 3823,
+      "kmFisico": 68.792,
+      "km": 68.792
+    },
+    {
+      "id": "fraile",
+      "nombre": "Piedra del Fraile",
+      "lat": -49.2274462,
+      "lon": -73.0136561,
+      "indice": 4510,
+      "kmFisico": 90.084,
+      "km": 90.084
+    },
+    {
+      "id": "huemul",
+      "nombre": "Laguna Huemul",
+      "lat": -49.073598,
+      "lon": -72.901571,
+      "indice": 5558,
+      "kmFisico": 120.019,
+      "km": 120.019
+    },
+    {
+      "id": "meta",
+      "nombre": "Lago del Desierto",
+      "lat": -49.0803919,
+      "lon": -72.8879877,
+      "indice": 5652,
+      "kmFisico": 122,
+      "km": 122
+    }
+  ],
+  "recorrido": {
+    "verificado": true,
+    "fuenteGpxGeojson": "https://www.openstreetmap.org/",
+    "licencia": "ODbL 1.0",
+    "tipo": "Red OSM auditada; representación virtual sin navegación"
+  }
+}

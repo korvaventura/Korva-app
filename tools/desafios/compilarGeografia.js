@@ -54,7 +54,11 @@ function ajustarHitos(puntos,acumulado,checkpoints,umbralKm=1.5){
    const p=[cp.lat,cp.lon];
    if(!valido(p))throw Error('Faltan coordenadas verificadas para '+cp.id);
    let idx=-1,min=Infinity;
-   puntos.forEach((x,i)=>{let d=km(p,x);if(d<min){min=d;idx=i}});
+   if(cp.indice!==undefined){
+     if(!Number.isInteger(cp.indice)||cp.indice<0||cp.indice>=puntos.length)throw Error('Índice inválido: '+cp.id);
+     idx=cp.indice;min=km(p,puntos[idx]);
+     if(min>0.001)throw Error('Ancla explícita no coincide: '+cp.id);
+   }else puntos.forEach((x,i)=>{let d=km(p,x);if(d<min){min=d;idx=i}});
    if(min>umbralKm)throw Error('Checkpoint '+cp.id+' a '+min.toFixed(2)+' km de la traza (máx '+umbralKm+' km)');
    if(idx<=anterior)throw Error('Checkpoint '+cp.id+' no aparece después del anterior: revisar sentido/desvíos');
    hitos.push({id:cp.id,indice:idx,distanciaAlTrackKm:+min.toFixed(3),kmReal:+acumulado[idx].toFixed(3)});

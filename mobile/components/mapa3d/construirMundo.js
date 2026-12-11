@@ -273,11 +273,11 @@ function crearCielo(escena) {
     dir.set(p.getX(i), 0, p.getZ(i)).normalize();
     const haciaSol = Math.max(0, dir.dot(sol));
     const banda = Math.max(0, 1 - Math.abs(y - 0.03) / 0.16);
-    c.lerp(resplandor, Math.pow(haciaSol, 2.5) * banda * 0.6);
+    if (!atm.fusionBordeKm || y > 0) c.lerp(resplandor, Math.pow(haciaSol, 2.5) * banda * 0.6);
     col[i * 3] = c.r; col[i * 3 + 1] = c.g; col[i * 3 + 2] = c.b;
   }
   g.setAttribute('color', new THREE.BufferAttribute(col, 3));
-  const m = new THREE.MeshBasicMaterial({ vertexColors: true, side: THREE.BackSide, fog: false, depthWrite: false, toneMapped: true });
+  const m = new THREE.MeshBasicMaterial({ vertexColors: true, side: THREE.BackSide, fog: false, depthWrite: false, toneMapped: !atm.fusionBordeKm });
   const mesh = new THREE.Mesh(g, m);
   mesh.renderOrder = -10;
   mesh.frustumCulled = false;
@@ -612,10 +612,24 @@ export function construirMundo(escena, horneado) {
     return { ...modelo, conv, cielo: crearCielo(escena), niebla: new THREE.Fog(escena.atmosfera.horizonte, 5, 30) };
   }
   const grupo = new THREE.Group();
-  grupo.add(new THREE.Mesh(
-    geometriaTerreno(datos, conv, escena),
-    new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.94, metalness: 0 }),
-  ));
+  const terrenoMaterial = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.94, metalness: 0 });
+  if (escena.atmosfera.fusionBordeKm) {
+    // Niebla espacial: deja intacto el corredor y oculta el perímetro incluso
+    // mirando desde arriba, independientemente de la profundidad de cámara.
+    const c = datos.campo;
+    terrenoMaterial.onBeforeCompile = shader => {
+      shader.uniforms.korvaLimites = { value: new THREE.Vector4(conv.x(c.minX),conv.x(c.maxX),conv.z(c.minZ),conv.z(c.maxZ)) };
+      shader.uniforms.korvaBruma = { value: conv.x(escena.atmosfera.fusionBordeKm) };
+      shader.vertexShader = 'varying vec2 korvaXZ;\n'+shader.vertexShader.replace('#include <begin_vertex>','#include <begin_vertex>\nkorvaXZ = position.xz;');
+      shader.fragmentShader = 'varying vec2 korvaXZ;\nuniform vec4 korvaLimites;\nuniform float korvaBruma;\n'+shader.fragmentShader.replace('#include <fog_fragment>',`#include <fog_fragment>
+        #ifdef USE_FOG
+        float margen = min(min(korvaXZ.x-korvaLimites.x,korvaLimites.y-korvaXZ.x),min(korvaXZ.y-korvaLimites.z,korvaLimites.w-korvaXZ.y));
+        gl_FragColor.rgb = mix(fogColor,gl_FragColor.rgb,smoothstep(0.0,korvaBruma,margen));
+        #endif`);
+    };
+    terrenoMaterial.customProgramCacheKey = () => 'korva-bruma-perimetral-v1';
+  }
+  grupo.add(new THREE.Mesh(geometriaTerreno(datos, conv, escena), terrenoMaterial));
   grupo.add(crearAguas(datos, conv, escena));
   const arquitectura = crearArquitectura(datos, conv, escena);
   if (arquitectura) grupo.add(arquitectura);
@@ -693,8 +707,9 @@ export function actualizarAtmosfera(mundo, escena, camara) {
   const lejos = Math.min(d * (atm.lejos ?? 2.4), camino
     ? Math.max(.1, alcanceBorde - .3) * .98
     : alcanceBorde * .94);
-  mundo.niebla.far = lejos;
-  mundo.niebla.near = Math.min(d * (atm.cerca ?? 0.85), lejos * (camino ? 0.82 : 0.55));
+  const far = escena.camara.protegerTerreno ? Math.max(lejos,d*1.45) : lejos;
+  mundo.niebla.far = far;
+  mundo.niebla.near = Math.min(d * (atm.cerca ?? 0.85), far * (camino ? 0.82 : 0.55));
 }
 
 // ── Ruta ──────────────────────────────────────────────────────────────────
@@ -763,7 +778,7 @@ export const materialesRuta = {
 // (gestos y playback del Journey) sobre la composición base de la escena.
 export function configurarCamara(camara, escena, aspecto, control = {}, mundo = null) {
   const c = escena.camara;
-  const el = THREE.MathUtils.degToRad(c.elevacionGrados) + (control.elevacion || 0);
+  const el = THREE.MathUtils.clamp(THREE.MathUtils.degToRad(c.elevacionGrados) + (control.elevacion || 0), c.elevacionMinGrados==null?-Infinity:THREE.MathUtils.degToRad(c.elevacionMinGrados), c.elevacionMaxGrados==null?Infinity:THREE.MathUtils.degToRad(c.elevacionMaxGrados));
   const az = THREE.MathUtils.degToRad(c.azimutGrados) + (control.azimut || 0);
   const ajuste = Math.max(1, (c.aspectoReferencia || 1.0) / Math.max(0.3, aspecto));
   const d = c.distancia * ajuste * THREE.MathUtils.clamp(control.zoom || 1, c.zoomMin ?? 0.5, c.zoomMax ?? 1.7);

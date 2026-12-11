@@ -474,10 +474,19 @@ function ScrollHintAnimado() {
 }
 
 // ─── HISTORIA INLINE ─────────────────────────────────────────────
-function HistoriaInline({ cp, factor, distanciaTotal, estaDesbloqueado, esInicio, esFin, onCerrar, compacto = false }) {
+export function SelectorCheckpoints({checkpoints, seleccionadoId, desbloqueado, onSelect, factor=1, compacto=false}) {
+  return <ScrollView horizontal showsHorizontalScrollIndicator={false} style={compacto?{flexGrow:0,flexShrink:0}:undefined} contentContainerStyle={styles.selectorCheckpoints}>
+    {checkpoints.map(cp=><TouchableOpacity key={cp.id} onPress={()=>onSelect(cp)} activeOpacity={0.75} accessibilityRole="button" accessibilityLabel={`Checkpoint ${cp.nombre}`} style={[styles.selectorCheckpoint,seleccionadoId===cp.id&&styles.selectorCheckpointActivo]}>
+      <Text numberOfLines={1} style={styles.selectorCheckpointNombre}>{cp.nombre}</Text>
+      <Text style={styles.selectorCheckpointKm}>{String(Math.round(cp.kmFisico*factor*10)/10).replace('.',',')} km{desbloqueado(cp)?' · ✓':' · 🔒'}</Text>
+    </TouchableOpacity>)}
+  </ScrollView>;
+}
+
+export function HistoriaInline({ cp, factor, distanciaTotal, estaDesbloqueado, esInicio, esFin, onCerrar, compacto = false, precisionKm = 0 }) {
   if (!cp) return null;
   if (compacto) {
-    const kmPunto = ((cp.kmFisico || 0) * factor).toFixed(0);
+    const kmPunto = ((cp.kmFisico || 0) * factor).toFixed(precisionKm).replace(/(\.\d*?[1-9])0+$|\.0+$/, '$1').replace('.', ',');
     const estado = !estaDesbloqueado ? 'POR DESCUBRIR' : esInicio ? 'PUNTO DE PARTIDA' : esFin ? 'DESTINO CONQUISTADO' : 'LUGAR CONQUISTADO';
     return (
       <View style={styles.journeyHistoria}>
@@ -868,15 +877,7 @@ export default function MapaRecorrido({ kmCompletados, distanciaTotal, porcentaj
             onSelect={handleCheckpointPress}
             onInteraccionMapa={onInteraccionMapa}
           />
-          <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.selectorCheckpoints}>
-            {checkpoints.map((cp) => (
-              <TouchableOpacity key={cp.id} onPress={() => handleCheckpointPress(cp)} activeOpacity={0.75} accessibilityRole="button" accessibilityLabel={`Checkpoint ${cp.nombre}`}
-                style={[styles.selectorCheckpoint, cpSeleccionado?.id === cp.id && styles.selectorCheckpointActivo]}>
-                <Text numberOfLines={1} style={styles.selectorCheckpointNombre}>{cp.nombre}</Text>
-                <Text style={styles.selectorCheckpointKm}>{String(Math.round(cp.kmFisico * factor * 10) / 10).replace('.', ',')} km{desbloqueado(cp) ? ' · ✓' : ' · 🔒'}</Text>
-              </TouchableOpacity>
-            ))}
-          </ScrollView>
+          <SelectorCheckpoints checkpoints={checkpoints} seleccionadoId={cpSeleccionado?.id} desbloqueado={desbloqueado} onSelect={handleCheckpointPress} factor={factor}/>
         </View>
       ) : (
       <View style={styles.mapaFijoWrapper}>

@@ -9,6 +9,7 @@ import hashlib
 import json
 import math
 import os
+import time
 import urllib.request
 from io import BytesIO
 from PIL import Image
@@ -36,8 +37,14 @@ def recuperar(tx, ty, zoom, cache):
     if key not in cache:
         url = f"{ORIGEN}/{zoom}/{tx}/{ty}.png"
         req = urllib.request.Request(url, headers={"User-Agent": "KorvaAventuras-2027-DEM-research/0.1"})
-        with urllib.request.urlopen(req, timeout=35) as response:
-            content = response.read()
+        for intento in range(4):
+            try:
+                with urllib.request.urlopen(req, timeout=35) as response:
+                    content = response.read()
+                break
+            except (OSError, urllib.error.URLError):
+                if intento == 3: raise
+                time.sleep(1 + intento)
         image = Image.open(BytesIO(content)).convert("RGB")
         if image.size != (256, 256):
             raise RuntimeError("Tesela DEM no mide 256x256")
@@ -76,7 +83,7 @@ def preparar(recorrido, salida, zoom=11, paso_km=0.32, margen_km=7):
     maxz = -(lat_min - lat_centro) * 111.2 + margen_km
     nx = math.ceil((maxx - minx) / paso_km) + 1
     nz = math.ceil((maxz - minz) / paso_km) + 1
-    if nx * nz > 60000:
+    if nx * nz > 400000:
         raise ValueError("Extensión demasiado grande para este piloto")
     xs = [minx + (maxx - minx) * i / (nx - 1) for i in range(nx)]
     zs = [minz + (maxz - minz) * j / (nz - 1) for j in range(nz)]
@@ -115,12 +122,16 @@ def main():
     parser.add_argument("geojson")
     parser.add_argument("output")
     parser.add_argument("--zoom", type=int, default=11)
+    parser.add_argument("--paso-km", type=float, default=.32, choices=[.16,.32])
+    parser.add_argument("--margen-km", type=float, default=7)
     args = parser.parse_args()
+    if not 7 <= args.margen_km <= 32:
+        parser.error("Margen permitido 7..32 km")
     if args.zoom < 7 or args.zoom > 13:
         raise ValueError("Zoom permitido 7..13")
     with open(args.geojson, encoding="utf-8") as f:
         feature = json.load(f)
-    preparar(feature, args.output, args.zoom)
+    preparar(feature, args.output, args.zoom, paso_km=args.paso_km, margen_km=args.margen_km)
 
 
 if __name__ == "__main__":

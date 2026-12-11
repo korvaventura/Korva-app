@@ -1,6 +1,6 @@
 // Visor AISLADO del prototipo de El Chaltén: utiliza exactamente el mismo
 // construirMundo/horneado de la app. No se registra ningún desafío ni se
-// altera la app móvil. Los cinco marcadores son exclusivamente de prueba.
+// altera la app móvil. Los hitos representan el itinerario auditado.
 import * as THREE from 'three';
 import {
   construirMundo, crearLuces, configurarCamara, actualizarAtmosfera,
@@ -35,8 +35,8 @@ const camera=new THREE.PerspectiveCamera(escena.camara.fov,1,0.05,200);
 // El target general debe mirar al terreno REAL: un objetivo y=.1 quedaba
 // enterrado entre cumbres de más de 2.000 m y ocultaba todo el diorama.
 // Composición más cenital para el banco: no cambia el estilo de la app.
-escena.camara.elevacionGrados=58;
-escena.camara.distancia=10.5;
+
+
 const centroM=mundo.datos.campo.muestrear(0,0);
 const objetivoGeneral=[0,mundo.conv.y(centroM)+.15,0];
 escena.elevacionRutaUnidades=.11; // Resalte exclusivo del banco, no de la app.
@@ -58,11 +58,7 @@ const fijar=(geometry,material)=>{
 };
 const pines=[];
 const puntos=horneado.ruta;
-const hitos=Array.from({length:5},(_,i)=>({
-  km:i===4?kmMax:Math.round(kmMax*i/4*100)/100,
-  id:'prueba_'+i,
-  nombre:i===0?'Inicio de traza OSM':i===4?'Final de traza OSM':'Marcador técnico '+i
-}));
+const hitos=require('./previewData/manifest.json').checkpoints;
 for(const h of hitos){
   const pos=posicionEnKm(mundo.datos,mundo.conv,h.km,12);
   const marker=new THREE.Mesh(
@@ -89,7 +85,7 @@ function encuadrar(){
   if(foco.value==='hito'){
     const p=posicionEnKm(mundo.datos,mundo.conv,kmActual,0);
     control.objetivo=p.toArray();
-    control.zoom=.72;
+    control.zoom=.65;
   }else{
     control.objetivo=[...objetivoGeneral];
     control.zoom=1;
@@ -103,14 +99,14 @@ function pintar(){
   actualizarAtmosfera(mundo,escena,camera);
   // El motor sirve para mundo abierto; este DEM solo cubre una zona acotada.
   // Controlamos la niebla desde el banco (sin alterar el motor ni la app).
-  mundo.niebla.near=11;
-  mundo.niebla.far=17;
+  // Con el contexto geográfico ampliado, respetar el cálculo de profundidad
+  // del motor: no imponer distancias fijas que destapan el límite de la malla.
   renderer.render(scene,camera);
 }
 function actualizar(){
   progreso.value=String(kmActual);
   avance.textContent=kmActual.toFixed(1)+' / '+kmMax+' km virtuales';
-  info.textContent='OSM: 11,25 km reales · '+kmMax+' km virtuales de prueba · Terreno Mapzen';
+  info.textContent='OSM: 121,274 km reales · '+kmMax+' km virtuales de prueba · Terreno Mapzen';
   encuadrar();actualizarRuta();pintar();
   window.KORVA_PREVIEW_METRICAS={
     listo:true,km:kmActual,kmMax,
@@ -119,6 +115,7 @@ function actualizar(){
     verticesRuta:puntos.length,
     totalHitos:hitos.length,
     modoCamara:foco.value,
+    niebla:{near:mundo.niebla.near,far:mundo.niebla.far},
     publicado:false,
   };
 }
@@ -141,7 +138,7 @@ renderer.domElement.addEventListener('pointermove',e=>{
   down=[e.clientX,e.clientY];pintar();
 });
 for(const evt of ['pointerup','pointerleave','pointercancel'])renderer.domElement.addEventListener(evt,()=>{down=null});
-renderer.domElement.addEventListener('wheel',e=>{e.preventDefault();control.zoom=THREE.MathUtils.clamp(control.zoom+Math.sign(e.deltaY)*.08,.55,1.6);pintar();},{passive:false});
+renderer.domElement.addEventListener('wheel',e=>{e.preventDefault();control.zoom=THREE.MathUtils.clamp(control.zoom+Math.sign(e.deltaY)*.08,escena.camara.zoomMin??.55,escena.camara.zoomMax??1.6);pintar();},{passive:false});
 window.addEventListener('resize',pintar);
 try{
   actualizar();
