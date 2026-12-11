@@ -1,0 +1,19 @@
+name: Dolomitas auditoria geografica
+on:
+  push:
+    branches: [feat/dolomitas-piloto]
+    paths: [tools/desafios/auditarDolomitas.py, .github/workflows/dolomitas-geografia.yml]
+permissions:
+  contents: read
+jobs:
+  audit:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - run: python3 tools/desafios/auditarDolomitas.py
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: dolomitas-geografia
+          path: salida-dolomitas/
