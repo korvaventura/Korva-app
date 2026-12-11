@@ -1,6 +1,6 @@
 // Visor AISLADO del prototipo de El Chaltén: utiliza exactamente el mismo
 // construirMundo/horneado de la app. No se registra ningún desafío ni se
-// altera la app móvil. Los cinco marcadores son exclusivamente de prueba.
+// altera la app móvil. Los hitos representan el itinerario auditado.
 import * as THREE from 'three';
 import {
   construirMundo, crearLuces, configurarCamara, actualizarAtmosfera,
@@ -58,11 +58,7 @@ const fijar=(geometry,material)=>{
 };
 const pines=[];
 const puntos=horneado.ruta;
-const hitos=Array.from({length:5},(_,i)=>({
-  km:i===4?kmMax:Math.round(kmMax*i/4*100)/100,
-  id:'prueba_'+i,
-  nombre:i===0?'Inicio de traza OSM':i===4?'Final de traza OSM':'Marcador técnico '+i
-}));
+const hitos=require('./previewData/manifest.json').checkpoints;
 for(const h of hitos){
   const pos=posicionEnKm(mundo.datos,mundo.conv,h.km,12);
   const marker=new THREE.Mesh(
@@ -110,7 +106,7 @@ function pintar(){
 function actualizar(){
   progreso.value=String(kmActual);
   avance.textContent=kmActual.toFixed(1)+' / '+kmMax+' km virtuales';
-  info.textContent='OSM: 11,25 km reales · '+kmMax+' km virtuales de prueba · Terreno Mapzen';
+  info.textContent='OSM: 121,274 km reales · '+kmMax+' km virtuales de prueba · Terreno Mapzen';
   encuadrar();actualizarRuta();pintar();
   window.KORVA_PREVIEW_METRICAS={
     listo:true,km:kmActual,kmMax,

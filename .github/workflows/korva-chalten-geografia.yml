@@ -2,7 +2,8 @@ name: El Chalten - auditoria de recorrido completo
 on:
   pull_request:
     paths:
-      - 'tools/desafios/auditarChalten.py'
+      - 'tools/desafios/chalten/**'
+      - 'tools/desafios/compilarGeografia.js'
       - '.github/workflows/korva-chalten-geografia.yml'
 permissions:
   contents: read
@@ -16,7 +17,10 @@ jobs:
         with:
           python-version: '3.12'
       - name: Medir itinerario sobre la red OSM
-        run: python tools/desafios/auditarChalten.py /tmp/chalten-geografia
+        run: |
+          mkdir -p /tmp/chalten-geografia
+          cp tools/desafios/chalten/recorrido.geojson /tmp/chalten-geografia/recorrido.geojson
+          node tools/desafios/compilarGeografia.js tools/desafios/chalten/manifest.json /tmp/chalten-geografia/recorrido.geojson /tmp/chalten-geografia
       - uses: actions/upload-artifact@v4
         if: always()
         with:
