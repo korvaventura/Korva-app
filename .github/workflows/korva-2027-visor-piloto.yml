@@ -29,17 +29,19 @@ jobs:
           node --test tools/desafios/compilarGeografia.test.js
           node --test tools/desafios/prepararEscena3D.test.js
           python3 -m unittest discover -s tools/desafios -p test_extraerRelacionOSM.py
-      - name: Recuperar paquete Expo ya horneado y auditado
-        uses: actions/download-artifact@v4
-        with:
-          name: korva-chalten-expo-datos
-          run-id: 48811607802
-          github-token: ${{ github.token }}
-          path: /tmp/korva-expo
-      - name: Validar paquete y extraer escena sin volver a descargar DEM
+      - name: Hornear relieve de mayor detalle y agua real
         run: |
-          mkdir -p /tmp/korva-lab
-          node -e "const fs=require('fs');const d=require('/tmp/korva-expo/pruebaChaltenDatos.js');if(d.escena.distanciaKm!==122||d.checkpoints.length!==14||d.horneado.version!==2)throw Error('Paquete incompatible');for(const k of ['escena','horneado'])fs.writeFileSync('/tmp/korva-lab/'+(k==='escena'?'escena3d':'horneado3d')+'.js','module.exports = '+JSON.stringify(d[k])+';');fs.writeFileSync('/tmp/korva-lab/reporte_dem_real.json',JSON.stringify({kmMeta:122,kmGeograficos:121.274,contextoRealKm:d.escena.mundo.extensionKm,origenArtefacto:16535824921,publicado:false}))"
+          cp tools/desafios/chalten/recorrido.geojson /tmp/laguna.geojson
+          python3 tools/desafios/descargarDEM.py /tmp/laguna.geojson /tmp/laguna.dem.json --zoom 12 --paso-km .16 --margen-km 32
+          node tools/desafios/hornearDEMPiloto.js /tmp/laguna.geojson /tmp/laguna.dem.json /tmp/korva-lab
+          mkdir -p /tmp/korva-expo
+          node -e "const fs=require('fs');const escena=require('/tmp/korva-lab/escena3d.js');const horneado=require('/tmp/korva-lab/horneado3d.js');fs.writeFileSync('/tmp/korva-expo/pruebaChaltenDatos.js','module.exports = '+JSON.stringify({escena,horneado,checkpoints:require('./tools/desafios/chalten/manifest.json').checkpoints})+';')"
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: chalten-dem-detallado
+          path: /tmp/laguna.dem.json
+          if-no-files-found: warn
       - uses: actions/upload-artifact@v4
         with:
           name: korva-chalten-expo-datos

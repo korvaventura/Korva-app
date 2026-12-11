@@ -17,7 +17,7 @@ function hornearReal(geoPath,demPath,destino){
   checkpoints:geografia.hitos.map((a,i)=>({id:a.id,nombre:'Marcador técnico '+i,lat:geografia.trazado.puntos[a.indice][0],lon:geografia.trazado.puntos[a.indice][1],kmFisico:geografia.ruta[a.indice].km}))
  };
  if(completo&&Math.abs(geografia.resumen.kmGeograficos-121.274)>.05)throw Error('Distancia geográfica inesperada');
- const escena=prepararEscena3D(manifest,geografia,{resolucionKm:.26});
+ const escena=prepararEscena3D(manifest,geografia,{resolucionKm:completo?.16:.26});
  // Experimento SOLO para El Chaltén: los colores se hornean, por lo tanto
  // NO alcanza con cambiar la paleta en el visor una vez generado el terreno.
  // Ajustar aquí primero; solo extraer una base reutilizable si el render mejora.
@@ -40,7 +40,8 @@ function hornearReal(geoPath,demPath,destino){
    alcanceSombraKm:2,radioOclusionKm:.55,
    intensidadSol:1.5,intensidadHemi:1.45,intensidadRelleno:.7,colorSuelo:'#788a83'
  };
- escena.exageracion=3.5;
+ escena.exageracion=completo?2.5:3.5;
+ if(completo){escena.luz={...escena.luz,sombraMin:.94,intensidadHemi:1.8,intensidadRelleno:1.0,solDir:[.45,1,.35]};escena.paleta={...escena.paleta,sombra:'#dce3e6',bosque:'#355943',bosqueClaro:'#587c56'};}
  // La cobertura DEM es finita: no extrapolar terreno ni crear una falsa cordillera.
  // El visor controla el encuadre y la niebla, sin mover el relieve real.
  const data=JSON.parse(fs.readFileSync(demPath,'utf8'));
@@ -51,10 +52,11 @@ function hornearReal(geoPath,demPath,destino){
  escena.mundo={extensionKm:Math.min(27,disponible-2),crecimiento:1.3,
    pasoContextoKm:1.25,radioContextoKm:32};
  escena.atmosfera={...escena.atmosfera,bordePorProfundidad:true,cerca:1.1,lejos:2.4};
- const relieve=cargarDEM(demPath,escena.centro);
+ const baseDEM=cargarDEM(demPath,escena.centro);
+ const relieve=completo?require('./chalten/aguaReal').conAgua(baseDEM,escena.centro):baseDEM;
  const conDEM=adjuntarRelieve(escena,relieve);
  const altura=relieve(0,0).h;
- escena.camara={...escena.camara,elevacionGrados:58,distancia:10.5,objetivo:[0,altura/1000*escena.exageracion/escena.kmPorUnidad+.15,0]};
+ escena.camara={...escena.camara,elevacionGrados:completo?65:58,distancia:completo?15:10.5,...(completo?{azimutGrados:180,elevacionMinGrados:42,elevacionMaxGrados:82,zoomMin:.62,zoomMax:1.45,protegerTerreno:true}:{}),objetivo:[0,altura/1000*escena.exageracion/escena.kmPorUnidad+.15,0]};
  const dibujado=construirDatosDiorama(conDEM);
  const pack=serializarDiorama(dibujado);
  const roundtrip=deserializarDiorama(conDEM,pack);

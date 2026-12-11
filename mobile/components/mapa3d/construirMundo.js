@@ -693,8 +693,9 @@ export function actualizarAtmosfera(mundo, escena, camara) {
   const lejos = Math.min(d * (atm.lejos ?? 2.4), camino
     ? Math.max(.1, alcanceBorde - .3) * .98
     : alcanceBorde * .94);
-  mundo.niebla.far = lejos;
-  mundo.niebla.near = Math.min(d * (atm.cerca ?? 0.85), lejos * (camino ? 0.82 : 0.55));
+  const far = escena.camara.protegerTerreno ? Math.max(lejos,d*1.45) : lejos;
+  mundo.niebla.far = far;
+  mundo.niebla.near = Math.min(d * (atm.cerca ?? 0.85), far * (camino ? 0.82 : 0.55));
 }
 
 // ── Ruta ──────────────────────────────────────────────────────────────────
@@ -763,7 +764,7 @@ export const materialesRuta = {
 // (gestos y playback del Journey) sobre la composición base de la escena.
 export function configurarCamara(camara, escena, aspecto, control = {}, mundo = null) {
   const c = escena.camara;
-  const el = THREE.MathUtils.degToRad(c.elevacionGrados) + (control.elevacion || 0);
+  const el = THREE.MathUtils.clamp(THREE.MathUtils.degToRad(c.elevacionGrados) + (control.elevacion || 0), c.elevacionMinGrados==null?-Infinity:THREE.MathUtils.degToRad(c.elevacionMinGrados), c.elevacionMaxGrados==null?Infinity:THREE.MathUtils.degToRad(c.elevacionMaxGrados));
   const az = THREE.MathUtils.degToRad(c.azimutGrados) + (control.azimut || 0);
   const ajuste = Math.max(1, (c.aspectoReferencia || 1.0) / Math.max(0.3, aspecto));
   const d = c.distancia * ajuste * THREE.MathUtils.clamp(control.zoom || 1, c.zoomMin ?? 0.5, c.zoomMax ?? 1.7);

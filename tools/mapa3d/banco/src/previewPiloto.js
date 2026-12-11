@@ -35,8 +35,8 @@ const camera=new THREE.PerspectiveCamera(escena.camara.fov,1,0.05,200);
 // El target general debe mirar al terreno REAL: un objetivo y=.1 quedaba
 // enterrado entre cumbres de más de 2.000 m y ocultaba todo el diorama.
 // Composición más cenital para el banco: no cambia el estilo de la app.
-escena.camara.elevacionGrados=58;
-escena.camara.distancia=10.5;
+
+
 const centroM=mundo.datos.campo.muestrear(0,0);
 const objetivoGeneral=[0,mundo.conv.y(centroM)+.15,0];
 escena.elevacionRutaUnidades=.11; // Resalte exclusivo del banco, no de la app.
@@ -85,7 +85,7 @@ function encuadrar(){
   if(foco.value==='hito'){
     const p=posicionEnKm(mundo.datos,mundo.conv,kmActual,0);
     control.objetivo=p.toArray();
-    control.zoom=.72;
+    control.zoom=.65;
   }else{
     control.objetivo=[...objetivoGeneral];
     control.zoom=1;
