@@ -18,7 +18,8 @@ jobs:
       - name: Medir itinerario sobre la red OSM
         run: python tools/desafios/auditarChalten.py /tmp/chalten-geografia
       - uses: actions/upload-artifact@v4
+        if: always()
         with:
           name: korva-chalten-geografia
           path: /tmp/chalten-geografia
-          if-no-files-found: error
+          if-no-files-found: warn

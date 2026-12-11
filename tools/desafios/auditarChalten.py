@@ -3,6 +3,8 @@
 No genera ni modifica mapas publicados. Distancias calculadas sobre nodos reales.
 """
 import argparse, json, math, heapq, urllib.request, urllib.parse, unicodedata
+import xml.etree.ElementTree as ET
+import time
 from pathlib import Path
 from collections import defaultdict
 
@@ -15,14 +17,34 @@ def km(a,b):
 def descargar():
     q='[out:json][timeout:120];(way["highway"]('+BBOX+');way["natural"="water"]('+BBOX+');node["name"]('+BBOX+'););out body;>;out skel qt;'
     errores=[]
-    for host in ["https://overpass-api.de/api/interpreter","https://overpass.kumi.systems/api/interpreter"]:
+    for host in ["https://overpass-api.de/api/interpreter"]:
         try:
             req=urllib.request.Request(host, data=urllib.parse.urlencode({"data":q}).encode(),headers={"User-Agent":"Korva 2027 geography audit"})
-            with urllib.request.urlopen(req,timeout=150) as r: data=json.load(r)
+            with urllib.request.urlopen(req,timeout=45) as r: data=json.load(r)
             if data.get("remark") or not data.get("elements"): raise ValueError(str(data.get("remark")))
             return data
         except Exception as e: errores.append(str(e))
-    raise RuntimeError("OSM no disponible: "+str(errores))
+    # API OSM directa: cuatro sectores pequeños, preservando nodos y ways completos.
+    # No depende de Overpass; el máximo admitido por map API es 0.25 grados cuadrados.
+    south,west,north,east=map(float,BBOX.split(","))
+    merged={}
+    for j in range(4):
+        s=south+(north-south)*j/4
+        n=south+(north-south)*(j+1)/4
+        for i in range(2):
+            w=west+(east-west)*i/2
+            e=west+(east-west)*(i+1)/2
+            url="https://api.openstreetmap.org/api/0.6/map?bbox="+",".join(map(str,(w,s,e,n)))
+            req=urllib.request.Request(url,headers={"User-Agent":"Korva 2027 geography audit"})
+            with urllib.request.urlopen(req,timeout=60) as response: root=ET.fromstring(response.read())
+            for el in root:
+                if el.tag not in ("node","way"):continue
+                obj={"type":el.tag,"id":int(el.attrib["id"]),"tags":{t.attrib["k"]:t.attrib["v"] for t in el.findall("tag")}}
+                if el.tag=="node":obj.update(lat=float(el.attrib["lat"]),lon=float(el.attrib["lon"]))
+                else:obj["nodes"]=[int(nd.attrib["ref"]) for nd in el.findall("nd")]
+                merged[(obj["type"],obj["id"])]=obj
+            time.sleep(1)
+    return {"elements":list(merged.values()),"source":"OSM map API"}
 
 def canon(s):return ''.join(c for c in unicodedata.normalize('NFD',s.lower()) if c.isalnum())
 def construir(data):
@@ -148,4 +170,6 @@ def generar(data,out):
 if __name__=="__main__":
     p=argparse.ArgumentParser();p.add_argument("out",type=Path);p.add_argument("--osm",type=Path);args=p.parse_args()
     data=json.loads(args.osm.read_text()) if args.osm else descargar()
+    args.out.mkdir(parents=True,exist_ok=True)
+    (args.out/"osm-snapshot.json").write_text(json.dumps(data,separators=(",",":")))
     generar(data,args.out)
