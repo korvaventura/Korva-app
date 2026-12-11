@@ -50,11 +50,16 @@ jobs:
           print({'tiles':len(d['tiles']),'nx':d['nx'],'nz':d['nz'],
                  'minM':min(d['heightsM']),'maxM':max(d['heightsM'])})
           PY
+      - name: Renderizar vistas reales para revisión
+        run: |
+          python3 tools/desafios/renderizarDEM.py /tmp/chalten.dem.json /tmp/chalten-piloto/vista-relieve-chalten.jpg --geojson /tmp/laguna-traza.geojson
+          python3 tools/desafios/renderizarDEM.py /tmp/aconcagua.dem.json /tmp/vista-relieve-aconcagua.jpg --geojson tools/desafios/datos/aconcagua_puntos_dem.geojson
       - uses: actions/upload-artifact@v4
         with:
           name: korva-aconcagua-dem-sin-trazado
           path: |
             /tmp/aconcagua.dem.json
+            /tmp/vista-relieve-aconcagua.jpg
             tools/desafios/datos/aconcagua_puntos_dem.geojson
           if-no-files-found: error
       - uses: actions/upload-artifact@v4
