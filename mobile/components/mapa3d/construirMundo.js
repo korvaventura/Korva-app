@@ -1,3 +1,4 @@
+import { colorearMedellin, crearMedellin } from './ambienteMedellin';
 import { crearObjetosCamino } from './objetosCamino';
 import { crearObjetosAppia } from './objetosAppia';
 // Motor de mundo 3D de Korva Journey (genérico: no conoce ninguna escena).
@@ -108,6 +109,7 @@ function geometriaTerreno(datos, conv, escena) {
     }
   }
   for (let k = 0; k < nx * nz * 3; k += 1) col[k] = LUT_LINEAL[Math.round(colores[k] * 255)];
+  if (escena.id === 'medellin') colorearMedellin(datos,col);
   // Suavizar sólo el color, conservando todas las alturas del MDT.
   // Mezcla leve: conserva el mosaico agrícola y el relieve cromático.
   // Opcional por escena (`suavizadoColor`, p. ej. 0.12 en Camino y Appia).
@@ -631,6 +633,7 @@ export function construirMundo(escena, horneado) {
   }
   grupo.add(new THREE.Mesh(geometriaTerreno(datos, conv, escena), terrenoMaterial));
   grupo.add(crearAguas(datos, conv, escena));
+  if (escena.id === 'medellin') grupo.add(crearMedellin(datos,conv));
   const arquitectura = crearArquitectura(datos, conv, escena);
   if (arquitectura) grupo.add(arquitectura);
   const objetos = escena.id === 'camino_santiago' ? crearObjetosCamino(km => posicionEnKm(datos, conv, km, 0))
