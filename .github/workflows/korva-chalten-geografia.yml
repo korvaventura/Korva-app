@@ -1,0 +1,24 @@
+name: El Chalten - auditoria de recorrido completo
+on:
+  pull_request:
+    paths:
+      - 'tools/desafios/auditarChalten.py'
+      - '.github/workflows/korva-chalten-geografia.yml'
+permissions:
+  contents: read
+jobs:
+  geografia:
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Medir itinerario sobre la red OSM
+        run: python tools/desafios/auditarChalten.py /tmp/chalten-geografia
+      - uses: actions/upload-artifact@v4
+        with:
+          name: korva-chalten-geografia
+          path: /tmp/chalten-geografia
+          if-no-files-found: error
