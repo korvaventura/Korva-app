@@ -57,7 +57,10 @@ def muestra(lon, lat, zoom, cache):
 
 
 def preparar(recorrido, salida, zoom=11, paso_km=0.32, margen_km=7):
-    coordenadas = recorrido["geometry"]["coordinates"]
+    geometry = recorrido["geometry"]
+    if geometry.get("type") not in ("LineString", "MultiPoint"):
+        raise ValueError("Se admite LineString para rutas o MultiPoint para DEM sin ruta")
+    coordenadas = geometry["coordinates"]
     if len(coordenadas) < 2:
         raise ValueError("La traza requiere vértices")
     lon_min = min(p[0] for p in coordenadas)
