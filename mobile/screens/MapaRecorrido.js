@@ -474,10 +474,10 @@ function ScrollHintAnimado() {
 }
 
 // ─── HISTORIA INLINE ─────────────────────────────────────────────
-function HistoriaInline({ cp, factor, distanciaTotal, estaDesbloqueado, esInicio, esFin, onCerrar, compacto = false }) {
+export function HistoriaInline({ cp, factor, distanciaTotal, estaDesbloqueado, esInicio, esFin, onCerrar, compacto = false, precisionKm = 0 }) {
   if (!cp) return null;
   if (compacto) {
-    const kmPunto = ((cp.kmFisico || 0) * factor).toFixed(0);
+    const kmPunto = ((cp.kmFisico || 0) * factor).toFixed(precisionKm).replace(/(\.\d*?[1-9])0+$|\.0+$/, '$1').replace('.', ',');
     const estado = !estaDesbloqueado ? 'POR DESCUBRIR' : esInicio ? 'PUNTO DE PARTIDA' : esFin ? 'DESTINO CONQUISTADO' : 'LUGAR CONQUISTADO';
     return (
       <View style={styles.journeyHistoria}>
