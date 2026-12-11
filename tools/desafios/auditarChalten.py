@@ -50,7 +50,12 @@ def construir(data):
     def shore(i):
         # Un punto de la ribera, no el centro del lago ni una recta por agua.
         if i not in ways:raise ValueError("Falta ribera OSM "+str(i))
-        candidates=[snap(nodes[n],1.5) for n in ways[i]["nodes"] if n in nodes]
+        candidates=[]
+        for n in ways[i]["nodes"]:
+            if n not in nodes:continue
+            try:candidates.append(snap(nodes[n],.35))
+            except ValueError:pass
+        if not candidates:raise ValueError("Ribera sin senderos "+str(i))
         a,d=min(candidates,key=lambda x:x[1])
         if d>.35:raise ValueError("Ribera sin sendero cercano "+str(i))
         return a,d
@@ -81,7 +86,7 @@ def generar(data,out):
       "inicio":snap((-72.88791,-49.33241),.5),
       "aguilas":poi(568391373),
       "condores":named_view("condor",-49.35,-49.335,-72.90,-72.87),
-      "pliegue":snap((-72.967323,-49.359333),.6),
+      "pliegue":poi(1698400060),
       "capri":poi(598214635),
       "tres":snap((-73.0080556,-49.275),.5),
       "madre":shore(313591918),
