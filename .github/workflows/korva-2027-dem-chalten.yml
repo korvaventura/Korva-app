@@ -36,6 +36,27 @@ jobs:
         run: |
           node --check /tmp/chalten-piloto/horneado3d.js
           test -s /tmp/chalten-piloto/reporte_dem_real.json
+      - name: Descargar DEM real Aconcagua (sólo puntos de referencia, SIN ruta GPS)
+        run: python3 tools/desafios/descargarDEM.py tools/desafios/datos/aconcagua_puntos_dem.geojson /tmp/aconcagua.dem.json --zoom 10
+      - name: Verificar cobertura de Aconcagua
+        run: |
+          python3 - <<'PY'
+          import json, math
+          d=json.load(open('/tmp/aconcagua.dem.json'))
+          assert d['nx']>10 and d['nz']>10
+          assert len(d['tiles'])>0
+          assert min(d['heightsM'])>0
+          assert max(d['heightsM'])>6000, "DEM no refleja la alta montaña Aconcagua: revisar cobertura y zoom"
+          print({'tiles':len(d['tiles']),'nx':d['nx'],'nz':d['nz'],
+                 'minM':min(d['heightsM']),'maxM':max(d['heightsM'])})
+          PY
+      - uses: actions/upload-artifact@v4
+        with:
+          name: korva-aconcagua-dem-sin-trazado
+          path: |
+            /tmp/aconcagua.dem.json
+            tools/desafios/datos/aconcagua_puntos_dem.geojson
+          if-no-files-found: error
       - uses: actions/upload-artifact@v4
         with:
           name: korva-el-chalten-dem-real-preview
