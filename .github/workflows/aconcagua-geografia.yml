@@ -1,0 +1,20 @@
+name: Aconcagua auditoria geografica
+on:
+  push:
+    branches: [feat/aconcagua-360-piloto]
+    paths: [tools/desafios/auditarAconcagua.py, .github/workflows/aconcagua-geografia.yml]
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  audit:
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v4
+      - run: python3 tools/desafios/auditarAconcagua.py salida-aconcagua
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: aconcagua-geografia
+          path: salida-aconcagua/
