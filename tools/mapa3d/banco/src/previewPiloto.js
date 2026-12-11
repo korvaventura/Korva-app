@@ -103,8 +103,8 @@ function pintar(){
   actualizarAtmosfera(mundo,escena,camera);
   // El motor sirve para mundo abierto; este DEM solo cubre una zona acotada.
   // Controlamos la niebla desde el banco (sin alterar el motor ni la app).
-  mundo.niebla.near=11;
-  mundo.niebla.far=17;
+  // Con el contexto geográfico ampliado, respetar el cálculo de profundidad
+  // del motor: no imponer distancias fijas que destapan el límite de la malla.
   renderer.render(scene,camera);
 }
 function actualizar(){
@@ -119,6 +119,7 @@ function actualizar(){
     verticesRuta:puntos.length,
     totalHitos:hitos.length,
     modoCamara:foco.value,
+    niebla:{near:mundo.niebla.near,far:mundo.niebla.far},
     publicado:false,
   };
 }
