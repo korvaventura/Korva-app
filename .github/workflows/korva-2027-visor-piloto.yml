@@ -33,6 +33,7 @@ jobs:
           python3 tools/desafios/extraerRelacionOSM.py 4485261 /tmp/laguna.geojson
           python3 tools/desafios/descargarDEM.py /tmp/laguna.geojson /tmp/laguna.dem.json --zoom 11 --margen-km 32
           node tools/desafios/hornearDEMPiloto.js /tmp/laguna.geojson /tmp/laguna.dem.json /tmp/korva-lab
+          node -e "const r=require('/tmp/korva-lab/reporte_dem_real.json'); const e=require('/tmp/korva-lab/escena3d.js'); if(r.contextoRealKm<20 || e.mundo.extensionKm!==r.contextoRealKm || !e.atmosfera.bordePorProfundidad) throw Error('Contexto DEM o escena incoherente')"
       - name: Construir visor con motor compartido
         run: |
           mkdir -p tools/mapa3d/banco/src/previewData
