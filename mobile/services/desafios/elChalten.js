@@ -1,5 +1,5 @@
 'use strict';
-// Catálogo local; no inscripción ni fotos. Anclas del manifest auditado.
+// Catálogo local; narrativa evocadora y datos históricos documentados.
 module.exports = {
   "distanciaKm": 122,
   "checkpoints": [
@@ -12,11 +12,13 @@ module.exports = {
       "kmFisico": 0,
       "km": 0,
       "emoji": "🏔️",
-      "pista": "La puerta a las montañas.",
-      "desc": "Bienvenido a El Chaltén, la Capital Nacional del Trekking. Desde este pueblo patagónico comienza tu travesía virtual hacia el Lago del Desierto.",
-      "datoRaro": "El pueblo está situado al pie de los macizos Fitz Roy y Torre.",
+      "pista": "La montaña que parece respirar.",
+      "desc": "Imaginá un pueblo al pie de gigantes de piedra, con una nube aferrada a la cumbre como humo. Así empieza tu travesía de 122 km por la Patagonia.",
+      "datoRaro": "Los aonikenk llamaban Chaltén a la montaña; una interpretación del nombre es «montaña que humea». La localidad fue fundada en 1985.",
       "fuentes": [
-        "https://www.argentina.gob.ar/jefatura/turismo/viaja-por-argentina/hacer-trekking-en-el-chalten"
+        "https://www.argentina.gob.ar/jefatura/turismo/viaja-por-argentina/hacer-trekking-en-el-chalten",
+        "https://www.elchalten.gob.ar/el-chalten/",
+        "https://www.argentina.gob.ar/ciencia/conae/educacion-y-formacion-masiva/materiales-educativos/el-chalten-argentina-alos-prism-21-de-abril-de-2010"
       ]
     },
     {
@@ -28,9 +30,9 @@ module.exports = {
       "kmFisico": 1.998,
       "km": 1.998,
       "emoji": "🦅",
-      "pista": "Una mirada desde lo alto.",
-      "desc": "El primer mirador te invita a contemplar el pueblo y el valle del Río de las Vueltas. Es el comienzo de tus conquistas en la Patagonia.",
-      "datoRaro": "Con suerte se pueden observar cóndores sobrevolando el lugar.",
+      "pista": "El guardián del viento.",
+      "desc": "Imaginá un cóndor suspendido sobre el valle, sin mover las alas. Desde este primer mirador, el pueblo parece diminuto y la aventura recién empieza.",
+      "datoRaro": "Con suerte, desde este mirador se observa el vuelo de los cóndores.",
       "fuentes": [
         "https://www.argentina.gob.ar/sites/default/files/2019/06/folleto_senderos_zona_norte_pnlg_espanol_2024.pdf"
       ]
@@ -44,9 +46,8 @@ module.exports = {
       "kmFisico": 3.597,
       "km": 3.597,
       "emoji": "🌄",
-      "pista": "La estepa se abre ante vos.",
-      "desc": "Desde este mirador cambia la perspectiva: la estepa se extiende hacia el Lago Viedma. Ya dejaste atrás tus primeros kilómetros.",
-      "datoRaro": "El sendero se desprende del acceso al mirador de los Cóndores.",
+      "pista": "Del reino de la piedra al horizonte abierto.",
+      "desc": "La cordillera queda a tus espaldas y la estepa se extiende hacia el Viedma. Un cambio de escenario que recuerda lo inmensa que es la Patagonia.",
       "fuentes": [
         "https://www.argentina.gob.ar/sites/default/files/2019/06/folleto_senderos_zona_norte_pnlg_espanol_2024.pdf"
       ]
@@ -60,9 +61,9 @@ module.exports = {
       "kmFisico": 15.843,
       "km": 15.843,
       "emoji": "⛰️",
-      "pista": "Dos grandes macizos en una misma vista.",
-      "desc": "La Loma del Pliegue Tumbado permite descubrir el paisaje desde otra altura, entre ambientes de estepa, bosque y montaña.",
-      "datoRaro": "Desde su mirador se pueden apreciar los cordones Fitz Roy y Torre.",
+      "pista": "Un balcón entre dos titanes.",
+      "desc": "En esta etapa atravesás tres mundos: estepa, bosque y alta montaña. Imaginá que el viento aparta las nubes y revela, de golpe, el Fitz Roy y el Torre.",
+      "datoRaro": "Desde este mirador se distinguen ambos cordones montañosos.",
       "fuentes": [
         "https://www.argentina.gob.ar/sites/default/files/2019/06/folleto_senderos_zona_norte_pnlg_espanol_2024.pdf"
       ]
@@ -76,9 +77,8 @@ module.exports = {
       "kmFisico": 31.016,
       "km": 31.016,
       "emoji": "🌲",
-      "pista": "Un descanso al pie de la cordillera.",
-      "desc": "Llegaste a Laguna Capri, una parada del recorrido hacia el Fitz Roy. El bosque y el agua forman un paisaje que invita a detenerse.",
-      "datoRaro": "La laguna comparte el corredor de acceso hacia Laguna de los Tres.",
+      "pista": "Un espejo escondido entre árboles.",
+      "desc": "Imaginá un amanecer sin viento: las montañas parecen duplicarse en la laguna. Es el momento de respirar antes de la próxima gran conquista.",
       "fuentes": [
         "https://www.argentina.gob.ar/jefatura/turismo/viaja-por-argentina/hacer-trekking-en-el-chalten"
       ]
@@ -92,11 +92,13 @@ module.exports = {
       "kmFisico": 37.663,
       "km": 37.663,
       "emoji": "🏔️",
-      "pista": "El gran escenario del Fitz Roy.",
-      "desc": "Uno de los puntos más emblemáticos de esta travesía: la Laguna de los Tres, bajo el macizo del Fitz Roy. Tus kilómetros te han acercado a una de las grandes postales de la Patagonia.",
-      "datoRaro": "Es uno de los miradores naturales más próximos al macizo.",
+      "pista": "La cima que durante años desafió a los escaladores.",
+      "desc": "Las agujas del Fitz Roy dominan la laguna. Imaginá las paredes de granito elevándose sobre vos, mientras el viento patagónico decide cuándo mostrar la cumbre.",
+      "datoRaro": "El 2 de febrero de 1952, Lionel Terray y Guido Magnone lograron la primera ascensión al Fitz Roy.",
       "fuentes": [
-        "https://www.argentina.gob.ar/jefatura/turismo/viaja-por-argentina/hacer-trekking-en-el-chalten"
+        "https://www.argentina.gob.ar/jefatura/turismo/viaja-por-argentina/hacer-trekking-en-el-chalten",
+        "https://www.elchalten.gob.ar/el-chalten/",
+        "https://elchalten.com/v4/es/efemerides-el-chalten.php"
       ]
     },
     {
@@ -108,9 +110,9 @@ module.exports = {
       "kmFisico": 43.349,
       "km": 43.349,
       "emoji": "💧",
-      "pista": "Dos valles unidos por senderos.",
-      "desc": "Tu aventura se desvía hacia Laguna Madre, en el corredor que enlaza las sendas del Fitz Roy y Torre.",
-      "datoRaro": "La conexión Madre e Hija permite unir ambos itinerarios sin regresar al pueblo.",
+      "pista": "Un corredor secreto entre dos valles.",
+      "desc": "El camino cambia de rumbo entre lagunas y bosques. Parece un pasadizo natural que conecta dos mundos de la cordillera.",
+      "datoRaro": "El sendero Madre e Hija conecta los itinerarios del Fitz Roy y Laguna Torre.",
       "fuentes": [
         "https://www.argentina.gob.ar/sites/default/files/2019/06/folleto_senderos_zona_norte_pnlg_espanol_2024.pdf"
       ]
@@ -124,9 +126,8 @@ module.exports = {
       "kmFisico": 44.181,
       "km": 44.181,
       "emoji": "💧",
-      "pista": "Una segunda laguna, una nueva conquista.",
-      "desc": "Laguna Hija continúa el paisaje lacustre del enlace entre las montañas. Cada paso suma hacia el próximo valle.",
-      "datoRaro": "En el mapa, Madre e Hija son dos cuerpos de agua separados.",
+      "pista": "La hermana menor del paisaje.",
+      "desc": "Imaginá las dos lagunas como guardianas silenciosas de un valle: una a cada lado del camino. Seguís avanzando, dejando atrás el reino del Fitz Roy.",
       "fuentes": [
         "https://www.openstreetmap.org/"
       ]
@@ -140,11 +141,12 @@ module.exports = {
       "kmFisico": 51.558,
       "km": 51.558,
       "emoji": "🗻",
-      "pista": "El valle del Torre te espera.",
-      "desc": "Llegaste al entorno de Laguna Torre, donde el valle se abre frente al macizo y al glaciar. Un nuevo momento para mirar hacia atrás y celebrar cuánto avanzaste.",
-      "datoRaro": "El recorrido del valle sigue el entorno del río Fitz Roy.",
+      "pista": "Una aguja de piedra y hielo.",
+      "desc": "El Cerro Torre parece una torre de fantasía tallada por el viento. Detrás de la laguna, el hielo y la roca recuerdan por qué este paisaje atrajo a tantos escaladores.",
+      "datoRaro": "Una expedición italiana integrada por Ferrari, Conti, Chiappa y Negri alcanzó su cumbre en 1974.",
       "fuentes": [
-        "https://www.argentina.gob.ar/sites/default/files/2019/06/folleto_senderos_zona_norte_pnlg_espanol_2024.pdf"
+        "https://www.argentina.gob.ar/sites/default/files/2019/06/folleto_senderos_zona_norte_pnlg_espanol_2024.pdf",
+        "https://www.elchalten.gob.ar/el-chalten/"
       ]
     },
     {
@@ -156,11 +158,12 @@ module.exports = {
       "kmFisico": 53.44,
       "km": 53.44,
       "emoji": "🔭",
-      "pista": "Otra perspectiva del Cerro Torre.",
-      "desc": "El Mirador Maestri marca una parada adicional en el entorno de Laguna Torre. Desde aquí tu aventura virtual inicia el retorno hacia el corredor norte.",
-      "datoRaro": "Es un desvío del recorrido principal antes de continuar hacia El Chaltén.",
+      "pista": "El misterio del compresor en la montaña.",
+      "desc": "Esta parada lleva el nombre de Cesare Maestri, protagonista de una historia que sigue dando que hablar entre montañistas. El Cerro Torre no solo desafía músculos: también desafió las ideas sobre cómo escalar.",
+      "datoRaro": "En 1970 una expedición liderada por Maestri usó un compresor para perforar la roca y colocar anclajes, una decisión muy polémica.",
       "fuentes": [
-        "https://www.openstreetmap.org/"
+        "https://www.openstreetmap.org/",
+        "https://www.culturademontania.org.ar/ccam/upload/HIS_ascension_cerro_torre_ruta_compresor_1970.htm"
       ]
     },
     {
@@ -172,9 +175,9 @@ module.exports = {
       "kmFisico": 68.792,
       "km": 68.792,
       "emoji": "💦",
-      "pista": "El sonido del agua entre los árboles.",
-      "desc": "El Chorrillo del Salto cambia las grandes vistas de montaña por una cascada en el bosque. Es una escala antes de seguir hacia el norte.",
-      "datoRaro": "La cascada alcanza aproximadamente 20 metros de altura.",
+      "pista": "Una cortina de agua entre el bosque.",
+      "desc": "Después de tanta piedra, imaginá el rugido de una cascada y el aire húmedo entre árboles. Esta parada es un respiro antes del largo tramo hacia el norte.",
+      "datoRaro": "La caída tiene unos veinte metros de altura.",
       "fuentes": [
         "https://www.argentina.gob.ar/sites/default/files/2019/06/folleto_senderos_zona_norte_pnlg_espanol_2024.pdf"
       ]
@@ -188,9 +191,8 @@ module.exports = {
       "kmFisico": 90.084,
       "km": 90.084,
       "emoji": "🪨",
-      "pista": "El paisaje del Río Eléctrico.",
-      "desc": "Piedra del Fraile es una de las últimas grandes etapas de la travesía. El itinerario virtual vuelve al corredor que conduce al Lago del Desierto.",
-      "datoRaro": "En el trazado de Korva, la visita a Piedra del Fraile es un desvío de ida y vuelta.",
+      "pista": "El último desvío de los exploradores.",
+      "desc": "Imaginá atravesar el valle del Río Eléctrico, rodeado de montañas, como parte de una expedición. Ya dejaste atrás buena parte de tu travesía.",
       "fuentes": [
         "https://www.openstreetmap.org/"
       ]
@@ -204,9 +206,8 @@ module.exports = {
       "kmFisico": 120.019,
       "km": 120.019,
       "emoji": "🌊",
-      "pista": "La última laguna antes de la meta.",
-      "desc": "Laguna Huemul marca el último desvío antes de llegar al Lago del Desierto. Estás a pocos kilómetros de completar tu aventura.",
-      "datoRaro": "El recorrido virtual regresa desde la laguna hasta la costa sur del lago.",
+      "pista": "La última joya antes del lago.",
+      "desc": "La laguna es tu penúltima conquista. Imaginá detenerte un instante a mirar el agua y pensar en todos los kilómetros que te trajeron hasta acá.",
       "fuentes": [
         "https://www.openstreetmap.org/"
       ]
@@ -220,11 +221,13 @@ module.exports = {
       "kmFisico": 122,
       "km": 122,
       "emoji": "🏅",
-      "pista": "Tu gran llegada patagónica.",
-      "desc": "¡Conquistaste los 122 km de la Travesía de El Chaltén! Desde los primeros miradores hasta el Lago del Desierto, cada actividad fue parte de esta aventura.",
-      "datoRaro": "Tu meta virtual está situada en el extremo sur del Lago del Desierto.",
+      "pista": "El final de la aventura, no de la historia.",
+      "desc": "¡Conquistaste los 122 km! Imaginá llegar a la costa sur del Lago del Desierto, con la cordillera detrás y el agua frente a vos. Cada actividad fue parte de esta travesía.",
+      "datoRaro": "El Chaltén nació en 1985 en un contexto de disputas limítrofes con Chile. Hoy la región recibe aventureros de todo el mundo.",
       "fuentes": [
-        "https://www.openstreetmap.org/"
+        "https://www.openstreetmap.org/",
+        "https://www.elchalten.gob.ar/el-chalten/",
+        "https://www.argentina.gob.ar/ciencia/conae/educacion-y-formacion-masiva/materiales-educativos/el-chalten-argentina-alos-prism-21-de-abril-de-2010"
       ]
     }
   ]

@@ -2,7 +2,7 @@ import React, { useState } from 'react';
 import { View, Text, TouchableOpacity, StyleSheet, ScrollView } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import MapaRecorrido3D from '../components/MapaRecorrido3D';
-import { HistoriaInline } from './MapaRecorrido';
+import { HistoriaInline, SelectorCheckpoints } from './MapaRecorrido';
 const { estadoJourney } = require('../services/mapa3d/journeyCore');
 const historia = require('../services/desafios/elChalten');
 const cargar = () => require('../services/mapa3d/pruebaChaltenDatos');
@@ -28,7 +28,7 @@ export default function ElChaltenPruebaScreen({navigation}) {
   </View>
   <Text style={styles.text}>{km.toFixed(1)} / 122 km · {journey.checkpoints.filter(cp=>cp.estadoJourney==='conquistado').length}/14 hitos</Text>
   <TouchableOpacity disabled={!journey.siguiente} style={[styles.button,!journey.siguiente&&styles.active]} onPress={avanzarHito}><Text style={styles.text}>{journey.siguiente?'Simular llegada: '+journey.siguiente.nombre:'¡Travesía completada!'}</Text></TouchableOpacity>
-  <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.hitos}>{journey.checkpoints.map(cp=><TouchableOpacity key={cp.id} style={[styles.button,actual?.id===cp.id&&styles.active]} onPress={()=>setSeleccion(cp)}><Text style={styles.text}>{cp.estadoJourney==='conquistado'?'✓':cp.estadoJourney==='proximo'?'◆':'🔒'} {cp.nombre}</Text><Text style={styles.credito}>{cp.kmJourney.toLocaleString('es-AR',{maximumFractionDigits:3})} km</Text></TouchableOpacity>)}</ScrollView>
+  <SelectorCheckpoints compacto checkpoints={journey.checkpoints} seleccionadoId={actual?.id} desbloqueado={cp=>cp.estadoJourney==='conquistado'} onSelect={setSeleccion}/>
   {actual&&<View style={styles.historia}><ScrollView nestedScrollEnabled><HistoriaInline cp={actual} factor={1} distanciaTotal={122} estaDesbloqueado={actual.estadoJourney==='conquistado'} esInicio={actual.id==='inicio'} esFin={actual.id==='meta'} onCerrar={()=>setSeleccion(null)} compacto precisionKm={3}/></ScrollView></View>}
   <Text style={styles.credito}>OSM © colaboradores · ODbL · DEM Mapzen / Tilezen. 121,274 km geográficos; no navegación.</Text>
   </>}
