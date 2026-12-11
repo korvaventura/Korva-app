@@ -7,8 +7,8 @@ import {
   geometriaTramo, materialesRuta, posicionEnKm
 } from '../../../../mobile/components/mapa3d/construirMundo';
 
-const escena = require('../previewData/escena3d.js');
-const horneado = require('../previewData/horneado3d.js');
+const escena = require('./previewData/escena3d.js');
+const horneado = require('./previewData/horneado3d.js');
 const destino = document.querySelector('#visor');
 const info = document.querySelector('#info');
 const progreso = document.querySelector('#progreso');
