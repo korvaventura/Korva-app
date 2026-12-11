@@ -110,7 +110,7 @@ def generar(data,out):
       "condores":named_view("condor",-49.35,-49.335,-72.90,-72.87),
       "pliegue":poi(1698400060),
       "capri":poi(598214635),
-      "tres":snap((-73.0080556,-49.275),.5),
+      "tres":poi(12644283701),
       "madre":shore(313591918),
       "hija":shore(51755787),
       "torre":poi(4753539121),
@@ -173,3 +173,4 @@ if __name__=="__main__":
     args.out.mkdir(parents=True,exist_ok=True)
     (args.out/"osm-snapshot.json").write_text(json.dumps(data,separators=(",",":")))
     generar(data,args.out)
+
