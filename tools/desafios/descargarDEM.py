@@ -115,12 +115,15 @@ def main():
     parser.add_argument("geojson")
     parser.add_argument("output")
     parser.add_argument("--zoom", type=int, default=11)
+    parser.add_argument("--margen-km", type=float, default=7)
     args = parser.parse_args()
+    if not 7 <= args.margen_km <= 32:
+        parser.error("Margen permitido 7..32 km")
     if args.zoom < 7 or args.zoom > 13:
         raise ValueError("Zoom permitido 7..13")
     with open(args.geojson, encoding="utf-8") as f:
         feature = json.load(f)
-    preparar(feature, args.output, args.zoom)
+    preparar(feature, args.output, args.zoom, margen_km=args.margen_km)
 
 
 if __name__ == "__main__":
