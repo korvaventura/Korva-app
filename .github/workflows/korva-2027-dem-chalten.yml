@@ -1,0 +1,72 @@
+name: Korva 2027 - DEM real de El Chaltén
+on:
+  push:
+    branches: [feat/korva-2027-dem-real-chalten]
+  pull_request:
+    paths:
+      - 'tools/desafios/**'
+permissions:
+  contents: read
+jobs:
+  dem-chalten:
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Instalar lector PNG elevación
+        run: python3 -m pip install --disable-pip-version-check Pillow==11.3.0
+      - name: Ejecutar test de fábrica
+        run: |
+          node --test tools/desafios/compilarGeografia.test.js
+          node --test tools/desafios/prepararEscena3D.test.js
+          python3 -m unittest discover -s tools/desafios -p test_extraerRelacionOSM.py
+      - name: Descargar sendero real desde OpenStreetMap
+        run: python3 tools/desafios/extraerRelacionOSM.py 4485261 /tmp/laguna-traza.geojson
+      - name: Preparar elevaciones reales Mapzen/AWS
+        run: python3 tools/desafios/descargarDEM.py /tmp/laguna-traza.geojson /tmp/chalten.dem.json --zoom 11
+      - name: Hornear el modelo 3D con el motor Korva
+        run: node tools/desafios/hornearDEMPiloto.js /tmp/laguna-traza.geojson /tmp/chalten.dem.json /tmp/chalten-piloto
+      - name: Comprobar resultado
+        run: |
+          node --check /tmp/chalten-piloto/horneado3d.js
+          test -s /tmp/chalten-piloto/reporte_dem_real.json
+      - name: Descargar DEM real Aconcagua (sólo puntos de referencia, SIN ruta GPS)
+        run: python3 tools/desafios/descargarDEM.py tools/desafios/datos/aconcagua_puntos_dem.geojson /tmp/aconcagua.dem.json --zoom 12
+      - name: Verificar cobertura de Aconcagua
+        run: |
+          python3 - <<'PY'
+          import json, math
+          d=json.load(open('/tmp/aconcagua.dem.json'))
+          assert d['nx']>10 and d['nz']>10
+          assert len(d['tiles'])>0
+          assert min(d['heightsM'])>0
+          assert max(d['heightsM'])>6000, "DEM no refleja la alta montaña Aconcagua: revisar cobertura y zoom"
+          print({'tiles':len(d['tiles']),'nx':d['nx'],'nz':d['nz'],
+                 'minM':min(d['heightsM']),'maxM':max(d['heightsM'])})
+          PY
+      - name: Renderizar vistas reales para revisión
+        run: |
+          python3 tools/desafios/renderizarDEM.py /tmp/chalten.dem.json /tmp/chalten-piloto/vista-relieve-chalten.jpg --geojson /tmp/laguna-traza.geojson
+          python3 tools/desafios/renderizarDEM.py /tmp/aconcagua.dem.json /tmp/vista-relieve-aconcagua.jpg --geojson tools/desafios/datos/aconcagua_puntos_dem.geojson
+      - uses: actions/upload-artifact@v4
+        with:
+          name: korva-aconcagua-dem-sin-trazado
+          path: |
+            /tmp/aconcagua.dem.json
+            /tmp/vista-relieve-aconcagua.jpg
+            tools/desafios/datos/aconcagua_puntos_dem.geojson
+          if-no-files-found: error
+      - uses: actions/upload-artifact@v4
+        with:
+          name: korva-el-chalten-dem-real-preview
+          path: |
+            /tmp/laguna-traza.geojson
+            /tmp/chalten.dem.json
+            /tmp/chalten-piloto/
+          if-no-files-found: error
