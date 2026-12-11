@@ -14,7 +14,7 @@ function hornearReal(manifestPath,geoPath,demPath,destino){
  const geografia=exportar(manifest,feature,salida);
  if(Math.abs(geografia.resumen.kmGeograficos-manifest.kmGeograficos)>.05)throw Error('Distancia geográfica inesperada');
  const completo=true;
- const escena=prepararEscena3D(manifest,geografia,{resolucionKm:.16});
+ const escena=prepararEscena3D(manifest,geografia,{resolucionKm:manifest.estilo.resolucionKm??.16});
  escena.pisos={...escena.pisos,...manifest.estilo.pisos};
  escena.paleta={...escena.paleta,...manifest.estilo.paleta};
  escena.exageracion=manifest.estilo.exageracion;
