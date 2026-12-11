@@ -50,6 +50,12 @@ jobs:
           cp /tmp/korva-lab/reporte_dem_real.json /tmp/korva-preview-web/reporte_dem_real.json
           node --check tools/mapa3d/banco/dist/piloto.js
           du -h /tmp/korva-preview-web/dist/piloto.js
+      - name: Verificar y capturar el visor con Chrome
+        run: |
+          python3 -m pip install --disable-pip-version-check playwright==1.56.0
+          CHROME="$(command -v google-chrome || command -v chromium || command -v chromium-browser)"
+          echo "Chrome disponible: $CHROME"
+          CHROME="$CHROME" python3 tools/mapa3d/banco/capturaPiloto.py /tmp/korva-preview-web /tmp/korva-preview-web/capturas
       - uses: actions/upload-artifact@v4
         with:
           name: korva-2027-chalten-visor-web
