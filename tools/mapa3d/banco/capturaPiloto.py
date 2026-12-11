@@ -40,7 +40,7 @@ try:
         assert m["totalHitos"]==int(os.environ.get("HITOS","14")), m
         assert m["kmMax"]==int(os.environ.get("KM","122")), m
         page.screenshot(path=str(OUT/"inicio.png"),full_page=True)
-        page.locator("#progreso").fill(str(float(os.environ.get("KM","122"))/2))
+        page.locator("#progreso").evaluate("(el, v) => { el.value = String(v); el.dispatchEvent(new Event(\'input\', {bubbles:true})); }", float(os.environ.get("KM","122"))/2)
         page.wait_for_function("Math.abs(window.KORVA_PREVIEW_METRICAS?.km - "+str(float(os.environ.get("KM","122"))/2)+")<0.01")
         page.locator("#foco").select_option("hito")
         page.screenshot(path=str(OUT/"mitad.png"),full_page=True)

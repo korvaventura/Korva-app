@@ -25,8 +25,12 @@ jobs:
           node --test tools/desafios/compilarGeografia.test.js
           node --test tools/desafios/prepararEscena3D.test.js
           python3 -m unittest discover -s tools/desafios -p test_extraerRelacionOSM.py
-      - name: Descargar DEM real Alpes
-        run: python3 tools/desafios/descargarDEM.py tools/desafios/dolomitas/recorrido.geojson /tmp/laguna.dem.json --zoom 12 --paso-km .16 --margen-km 24
+      - uses: actions/download-artifact@v4
+        with:
+          name: dolomitas-dem-detallado
+          run-id: 48832886065
+          github-token: ${{ github.token }}
+          path: /tmp
       - name: Hornear relieve de mayor detalle y agua real
         run: |
           cp tools/desafios/dolomitas/recorrido.geojson /tmp/laguna.geojson
