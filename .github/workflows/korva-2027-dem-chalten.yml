@@ -37,7 +37,7 @@ jobs:
           node --check /tmp/chalten-piloto/horneado3d.js
           test -s /tmp/chalten-piloto/reporte_dem_real.json
       - name: Descargar DEM real Aconcagua (sólo puntos de referencia, SIN ruta GPS)
-        run: python3 tools/desafios/descargarDEM.py tools/desafios/datos/aconcagua_puntos_dem.geojson /tmp/aconcagua.dem.json --zoom 10
+        run: python3 tools/desafios/descargarDEM.py tools/desafios/datos/aconcagua_puntos_dem.geojson /tmp/aconcagua.dem.json --zoom 12
       - name: Verificar cobertura de Aconcagua
         run: |
           python3 - <<'PY'
