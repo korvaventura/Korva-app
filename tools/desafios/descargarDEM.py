@@ -76,7 +76,7 @@ def preparar(recorrido, salida, zoom=11, paso_km=0.32, margen_km=7):
     maxz = -(lat_min - lat_centro) * 111.2 + margen_km
     nx = math.ceil((maxx - minx) / paso_km) + 1
     nz = math.ceil((maxz - minz) / paso_km) + 1
-    if nx * nz > 60000:
+    if nx * nz > 100000:
         raise ValueError("Extensión demasiado grande para este piloto")
     xs = [minx + (maxx - minx) * i / (nx - 1) for i in range(nx)]
     zs = [minz + (maxz - minz) * j / (nz - 1) for j in range(nz)]

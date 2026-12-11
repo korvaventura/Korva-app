@@ -9,10 +9,14 @@ const {serializarDiorama,deserializarDiorama}=require('../../mobile/services/map
 
 function hornearReal(geoPath,demPath,destino){
  const salida=path.resolve(destino);
- const manifest=require('./chalten/manifest.json');
  const feature=JSON.parse(fs.readFileSync(geoPath,'utf8'));
- const geografia=exportar(manifest,feature,salida);
- if(Math.abs(geografia.resumen.kmGeograficos-121.274)>.05)throw Error('Distancia geográfica inesperada');
+ const completo=Array.isArray(feature.properties?.visits);
+ const geografia=completo?exportar(require('./chalten/manifest.json'),feature,salida):require('./probarTrazaOSM').compilarMuestra(geoPath,salida);
+ const manifest=completo?require('./chalten/manifest.json'):{
+  clave:'chalten_muestra_osm',nombre:'El Chaltén · prototipo técnico Laguna de los Tres',pais:'Argentina',distanciaKm:127,
+  checkpoints:geografia.hitos.map((a,i)=>({id:a.id,nombre:'Marcador técnico '+i,lat:geografia.trazado.puntos[a.indice][0],lon:geografia.trazado.puntos[a.indice][1],kmFisico:geografia.ruta[a.indice].km}))
+ };
+ if(completo&&Math.abs(geografia.resumen.kmGeograficos-121.274)>.05)throw Error('Distancia geográfica inesperada');
  const escena=prepararEscena3D(manifest,geografia,{resolucionKm:.26});
  // Experimento SOLO para El Chaltén: los colores se hornean, por lo tanto
  // NO alcanza con cambiar la paleta en el visor una vez generado el terreno.
@@ -55,7 +59,7 @@ function hornearReal(geoPath,demPath,destino){
  const pack=serializarDiorama(dibujado);
  const roundtrip=deserializarDiorama(conDEM,pack);
  if(pack.version!==2||roundtrip.ruta.length<2)throw Error('Horneado 3D inválido');
- if(roundtrip.ruta.at(-1).km!==122)throw Error('Meta virtual incorrecta en horneado');
+ if(roundtrip.ruta.at(-1).km!==manifest.distanciaKm)throw Error('Meta virtual incorrecta en horneado');
  fs.writeFileSync(path.join(salida,'horneado3d.js'),
   '// TEST con DEM Mapzen. Sin aprobación visual o de uso comercial.\nmodule.exports = '+JSON.stringify(pack)+';\n');
  // El visor debe usar exactamente los metadatos del horneado, no la escena
@@ -74,7 +78,7 @@ function hornearReal(geoPath,demPath,destino){
   kmMeta:roundtrip.ruta.at(-1).km,
   publicado:false,avisos:[
    'Escena experimental con checkpoints geográficos; solo piloto.',
-   'La ruta OSM mide 121,274 km; objetivo virtual 122 km.',
+   'Ruta OSM: '+geografia.resumen.kmGeograficos+' km; objetivo virtual '+manifest.distanciaKm+' km.',
    'Los datos DEM públicos no sustituyen cartografía de precisión ni navegación.',
    'La aplicación y los usuarios existentes no fueron modificados.'
   ]
