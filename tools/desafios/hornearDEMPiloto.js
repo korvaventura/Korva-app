@@ -61,6 +61,10 @@ function hornearReal(geoPath,demPath,destino){
  if(roundtrip.ruta.at(-1).km!==127)throw Error('Meta virtual incorrecta en horneado');
  fs.writeFileSync(path.join(salida,'horneado3d.js'),
   '// TEST con DEM Mapzen. Sin aprobación visual o de uso comercial.\nmodule.exports = '+JSON.stringify(pack)+';\n');
+ // El visor debe usar exactamente los metadatos del horneado, no la escena
+ // preliminar de compilarMuestra (que tenía cámara, luces y escala distintas).
+ fs.writeFileSync(path.join(salida,'escena3d.js'),
+  '// TEST: metadatos de la escena realmente horneada.\\nmodule.exports = '+JSON.stringify(escena,null,2)+';\\n');
  const reporte={
   geografia:geografia.resumen,relieve:{
    proveedor:data.source,teselas:data.tiles.length,resolucionGrilla:[data.nx,data.nz],
