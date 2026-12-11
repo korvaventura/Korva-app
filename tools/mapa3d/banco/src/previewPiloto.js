@@ -30,11 +30,17 @@ scene.add(mundo.cielo,mundo.grupo);
 crearLuces(escena).forEach(light=>scene.add(light));
 scene.fog=mundo.niebla;
 const camera=new THREE.PerspectiveCamera(escena.camara.fov,1,0.05,200);
+// El target general debe mirar al terreno REAL: un objetivo y=.1 quedaba
+// enterrado entre cumbres de más de 2.000 m y ocultaba todo el diorama.
+const centroM=mundo.datos.campo.muestrear(0,0);
+const objetivoGeneral=[0,mundo.conv.y(centroM)+.15,0];
+escena.elevacionRutaUnidades=.11; // Resalte exclusivo del banco, no de la app.
+
 const rutaGrupo=new THREE.Group();
 scene.add(rutaGrupo);
 let kmActual=0;
 let seleccionado=null;
-let control={zoom:1,azimut:0,elevacion:0,objetivo:[...escena.camara.objetivo]};
+let control={zoom:1,azimut:0,elevacion:0,objetivo:[...objetivoGeneral]};
 const fijar=(geometry,material)=>{
   if(!geometry)return;
   const mesh=new THREE.Mesh(geometry,material);
@@ -75,7 +81,7 @@ function encuadrar(){
     control.objetivo=p.toArray();
     control.zoom=.72;
   }else{
-    control.objetivo=[...escena.camara.objetivo];
+    control.objetivo=[...objetivoGeneral];
     control.zoom=1;
   }
 }
