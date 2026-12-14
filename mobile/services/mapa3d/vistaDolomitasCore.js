@@ -4,8 +4,8 @@
 function vistaDolomitas(escena) {
  if(!escena || escena.id!=='dolomitas')return escena;
  return {...escena, etiquetasCompactas:true, etiquetasSeparadas:true, etiquetaFinal:true, alturaPinUnidades:.045,
-   atmosfera:{...escena.atmosfera,sinNiebla:true,fusionBordeKm:7,horizonte:'#456873',medio:'#78a5c1',cenit:'#437ba9',resplandor:'#dbe5de'},
-   camara:{...escena.camara,elevacionGrados:76,elevacionMinGrados:58,elevacionMaxGrados:82,azimutGrados:180,azimutMaxGrados:32,zoomGeneral:.96,zoomMin:.52,zoomMax:1.02,radioPan:0.85,protegerTerreno:true}
+   atmosfera:{...escena.atmosfera,sinNiebla:true,fusionBordeKm:18,horizonte:'#456873',medio:'#78a5c1',cenit:'#437ba9',resplandor:'#dbe5de'},
+   camara:{...escena.camara,elevacionGrados:68,elevacionMinGrados:42,elevacionMaxGrados:82,azimutGrados:180,azimutMaxGrados:null,zoomGeneral:1,zoomMin:.52,zoomMax:1.12,radioPan:1.45,protegerTerreno:true}
  };
 }
 function idsEtiquetasCompactas(checkpoints,seleccionadoId){

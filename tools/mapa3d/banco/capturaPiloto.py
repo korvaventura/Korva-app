@@ -66,12 +66,16 @@ try:
             if limites:
                 assert limites['zoom']<=1.12 and limites['distanciaAlCorredor']<=1.46 and limites['nieblaNear']>=1000, limites
                 if os.environ.get('LIMITES')=='1':
-                    assert limites['zoom']<=1.02 and limites['distanciaAlCorredor']<=.86 and abs(limites['giro'])<=.56, limites
+                    assert limites['zoom']<=1.12 and limites['distanciaAlCorredor']<=1.46 and abs(limites['giro']-10)<.001 and limites['margen']>2.6, limites
                 print('Límites de cámara aprobados:',limites)
             page.locator('#reset').click()
             page.set_viewport_size({'width':430,'height':932})
             page.wait_for_timeout(500)
             page.locator('#visor').screenshot(path=str(OUT/'movil.png'))
+            if os.environ.get('LIMITES')=='1':
+                for i,angulo in enumerate([0,1.570796,3.141593,4.712389]):
+                    page.evaluate('(a)=>window.KORVA_PRUEBA_ORBITA(a)',angulo)
+                    page.locator('#visor').screenshot(path=str(OUT/f'orbita_movil_{i}.png'))
         assert not errors, errors
         with open(OUT/"metricas.json","w",encoding="utf-8") as f:
             json.dump({"inicio":m,"interacciones":"OK","erroresJS":errors},f,indent=2,ensure_ascii=False)

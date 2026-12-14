@@ -304,7 +304,7 @@
     "exageracion": 2.3,
     "atmosfera": {
       "sinNiebla": true,
-      "fusionBordeKm": 10,
+      "fusionBordeKm": 18,
       "horizonte": "#688d99",
       "medio": "#7ba9ca",
       "cenit": "#427ab0",
@@ -316,6 +316,7 @@
       "zoomMin": 0.62,
       "zoomMax": 1.12,
       "protegerTerreno": true
-    }
+    },
+    "extensionKm": 176
   }
 }

@@ -6,7 +6,7 @@ test('configura vista Dolomitas, sin mutar fuente ni afectar otros mapas',()=>{
  const e={id:'dolomitas',distanciaKm:118,camara:{objetivo:[0,1,0]},atmosfera:{horizonte:'gris'},ruta:[1]};
  const v=vistaDolomitas(e);
  assert.equal(v.distanciaKm,118);assert.equal(v.ruta,e.ruta);assert.equal(v.camara.objetivo,e.camara.objetivo);
- assert.equal(e.atmosfera.horizonte,'gris');assert.equal(v.atmosfera.sinNiebla,true);assert.equal(v.camara.azimutMaxGrados,32);
+ assert.equal(e.atmosfera.horizonte,'gris');assert.equal(v.atmosfera.sinNiebla,true);assert.equal(v.camara.azimutMaxGrados,null);assert.equal(v.camara.elevacionMinGrados,42);
  const n={id:'noruega'};assert.equal(vistaDolomitas(n),n);
 });
 test('al 100% solo quedan inicio, meta y selección, sin perder hitos',()=>{

@@ -3,11 +3,11 @@
 const fs=require('node:fs'),path=require('node:path');
 const {exportar}=require('./compilarGeografia');
 const {prepararEscena3D,adjuntarRelieve}=require('./prepararEscena3D');
-const {cargarDEM}=require('./leerDEM');
+const {cargarDEM,combinarDEM}=require('./leerDEM');
 const {construirDatosDiorama}=require('../../mobile/services/mapa3d/terrenoCore');
 const {serializarDiorama,deserializarDiorama}=require('../../mobile/services/mapa3d/horneadoCore');
 
-function hornearReal(manifestPath,geoPath,demPath,destino){
+function hornearReal(manifestPath,geoPath,demPath,destino,regionalPath){
  const salida=path.resolve(destino);
  const manifest=JSON.parse(fs.readFileSync(manifestPath,'utf8'));
  const feature=JSON.parse(fs.readFileSync(geoPath,'utf8'));
@@ -22,14 +22,16 @@ function hornearReal(manifestPath,geoPath,demPath,destino){
  const data=JSON.parse(fs.readFileSync(demPath,'utf8'));
  // Usar el DEM disponible como contexto real, con reserva para la proyección.
  const l=escena.limitesKm;
- const disponible=Math.min(l.minX-data.minX,data.maxX-l.maxX,l.minZ-data.minZ,data.maxZ-l.maxZ);
+ const regional=regionalPath?JSON.parse(fs.readFileSync(regionalPath,'utf8')):null;
+ const cobertura=regional||data;
+ const disponible=Math.min(l.minX-cobertura.minX,cobertura.maxX-l.maxX,l.minZ-cobertura.minZ,cobertura.maxZ-l.maxZ);
  if(disponible<3)throw Error('DEM sin margen suficiente para el diorama');
  escena.mundo={extensionKm:Math.min(manifest.estilo.extensionKm??27,disponible-2),crecimiento:1.3,
-   pasoContextoKm:completo?.85:1.25,radioContextoKm:completo?42:32};
+   pasoContextoKm:completo?.85:1.25,radioContextoKm:regional?24:completo?42:32,...(regional?{crecimientoLejano:1.22}:{})};
  escena.atmosfera={...escena.atmosfera,bordePorProfundidad:true,cerca:1.1,lejos:2.4,...(completo?{fusionBordeKm:12,horizonte:'#a0b3bc'}:{})};
  if(manifest.estilo.mar){escena.mar=manifest.estilo.mar;escena.agua={...escena.agua,...manifest.estilo.agua};escena.corredor={...escena.corredor,respetarAgua:true};}
  escena.atmosfera={...escena.atmosfera,...manifest.estilo.atmosfera};
- const baseDEM=cargarDEM(demPath,escena.centro);
+ const baseDEM=regional?combinarDEM(data,regional,escena.centro):cargarDEM(demPath,escena.centro);
  const relieve=manifest.estilo.mar ? (x,z)=>{const r=baseDEM(x,z);return r.h<=0 ? {h:Math.min(-1,r.h),agua:0} : r;} : baseDEM;
  const conDEM=adjuntarRelieve(escena,relieve);
  const altura=relieve(0,0).h;
@@ -53,6 +55,7 @@ function hornearReal(manifestPath,geoPath,demPath,destino){
    limMin:data.heightsM.reduce((x,y)=>Math.min(x,y),Infinity),
    limMax:data.heightsM.reduce((x,y)=>Math.max(x,y),-Infinity)
   },
+  ...(regional?{relieveRegional:{teselas:regional.tiles.length,resolucionGrilla:[regional.nx,regional.nz],fuente:regional.source}}:{}),
   escenaHorneada:true,contextoRealKm:escena.mundo.extensionKm,cuadricula3D:[pack.nx,pack.nz],
   vertices3D:roundtrip.ruta.length,
   kmMeta:roundtrip.ruta.at(-1).km,
@@ -67,8 +70,8 @@ function hornearReal(manifestPath,geoPath,demPath,destino){
  return reporte;
 }
 if(require.main===module){
- const [manifest,geo,dem,out]=process.argv.slice(2);
+ const [manifest,geo,dem,out,regional]=process.argv.slice(2);
  if(!manifest||!geo||!dem||!out)throw Error('Uso: node tools/desafios/hornearDEMDesafio.js manifest.json ruta.geojson dem.json carpeta/');
- console.log(JSON.stringify(hornearReal(manifest,geo,dem,out),null,2));
+ console.log(JSON.stringify(hornearReal(manifest,geo,dem,out,regional),null,2));
 }
 module.exports={hornearReal};

@@ -145,12 +145,30 @@ window.addEventListener('resize',pintar);
 try{
   actualizar();
   if(escena.atmosfera.aurora || escena.atmosfera.sinNiebla){
+    if(escena.id==='dolomitas')window.KORVA_PRUEBA_ORBITA=(angulo)=>{control.objetivo=[...objetivoGeneral];control.zoom=1.12;control.azimut=angulo;control.elevacion=-.45;pintar();};
     window.KORVA_PRUEBA_LIMITES=()=>{
       const fuera={zoom:12,azimut:10,elevacion:0,objetivo:[1000,0,-1000]};
       const cam=new THREE.PerspectiveCamera();
       configurarCamara(cam,escena,.65,fuera,mundo);
       const min=Math.min(Math.hypot(fuera.objetivo[0]-escena.camara.objetivo[0],fuera.objetivo[2]-escena.camara.objetivo[2]),...mundo.datos.ruta.map(p=>Math.hypot(fuera.objetivo[0]-mundo.conv.x(p.x),fuera.objetivo[2]-mundo.conv.z(p.z))));
-      return {zoom:fuera.zoom,distanciaAlCorredor:min,nieblaNear:mundo.niebla.near,giro:fuera.azimut};
+      let margen=null;
+      if(escena.id==='dolomitas'){
+        margen=Infinity;
+        const ray=new THREE.Raycaster(), plano=new THREE.Plane(new THREE.Vector3(0,1,0),0);
+        const {minX,maxX,minZ,maxZ}=mundo.limites;
+        const pts=[escena.camara.objetivo,...[0,escena.distanciaKm/2,escena.distanciaKm].map(k=>posicionEnKm(mundo.datos,mundo.conv,k,0).toArray())];
+        for(const objetivo of pts)for(let i=0;i<8;i++){
+          const c={zoom:1.12,azimut:i*Math.PI/4,elevacion:-1,objetivo:[...objetivo]};
+          configurarCamara(cam,escena,.65,c,mundo);
+          for(const x of [-1,1])for(const y of [-1,1]){
+            ray.setFromCamera({x,y},cam);
+            const pt=ray.ray.intersectPlane(plano,new THREE.Vector3());
+            if(!pt){margen=-1000;continue;}
+            margen=Math.min(margen,pt.x-minX,maxX-pt.x,pt.z-minZ,maxZ-pt.z);
+          }
+        }
+      }
+      return {zoom:fuera.zoom,distanciaAlCorredor:min,nieblaNear:mundo.niebla.near,giro:fuera.azimut,margen};
     };
   }
   document.body.dataset.ready='true';

@@ -35,4 +35,22 @@ function crearMuestreadorDEM(data,centro){
 function cargarDEM(archivo,centro){
  return crearMuestreadorDEM(JSON.parse(fs.readFileSync(path.resolve(archivo),'utf8')),centro);
 }
-module.exports={crearMuestreadorDEM,cargarDEM};
+// Malla continua: conservar el DEM fino dentro de su cobertura y transicionar
+// solamente en los últimos kilómetros hacia las elevaciones reales regionales.
+function combinarDEM(fino,regional,centro,anchoKm=4){
+ const a=crearMuestreadorDEM(fino,centro), b=crearMuestreadorDEM(regional,centro);
+ const coef=111.2*Math.cos(fino.centro.lat*Math.PI/180);
+ const coefEscena=111.2*Math.cos(centro.lat*Math.PI/180);
+ return (x,z)=>{
+   const xx=(centro.lon+x/coefEscena-fino.centro.lon)*coef;
+   const zz=-(centro.lat-z/111.2-fino.centro.lat)*111.2;
+   const margen=Math.min(xx-fino.minX,fino.maxX-xx,zz-fino.minZ,fino.maxZ-zz);
+   if(margen<=0)return b(x,z);
+   const det=a(x,z);
+   if(margen>=anchoKm)return det;
+   const t=margen/anchoKm, mezcla=t*t*(3-2*t);
+   const ext=b(x,z);
+   return {h:ext.h+(det.h-ext.h)*mezcla,agua:det.agua};
+ };
+}
+module.exports={crearMuestreadorDEM,cargarDEM,combinarDEM};
