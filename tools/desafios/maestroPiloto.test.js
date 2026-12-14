@@ -1,0 +1,14 @@
+'use strict';
+const test=require('node:test'),assert=require('node:assert/strict');
+const {nuevoBorrador,validarBorrador,exportarManifiesto,PILOTOS}=require('../../mobile/services/desafios/maestroCore');
+const {prepararManifest}=require('./maestroPiloto');
+const fuente='https://example.org/fixture'; // fixture sintética, nunca cartografía real
+const h=(id,km,lon)=>({id,nombre:id,km,lat:0,lon,pista:'Una pista',desc:'Historia de ejemplo escrita para comprobar el contrato de datos.',fuente});
+const b=()=>({...nuevoBorrador(),clave:'fixture',nombre:'Fixture',pais:'Prueba',distanciaKm:3,fuente,licencia:'Fixture únicamente',trazaRevisada:true,checkpoints:[h('inicio',0,0),h('mirador',1.5,.01),h('meta',3,.02)]});
+const geo={type:'LineString',coordinates:[[0,0],[.01,0],[.02,0]]};
+test('Borrador incompleto nunca exporta',()=>{assert.ok(validarBorrador(nuevoBorrador()).length);assert.throws(()=>exportarManifiesto(nuevoBorrador()));});
+test('Contrato: usuario define distancia virtual, traza calcula distancia geográfica',()=>{const m=exportarManifiesto(b());assert.equal(m.publicado,false);const v=prepararManifest(m,geo);assert.equal(v.distanciaKm,3);assert.ok(v.kmGeograficos>2&&v.kmGeograficos<2.3);assert.deepEqual(v.checkpoints.map(c=>c.indice),[0,1,2]);assert.equal(v.checkpoints.at(-1).kmFisico,3);});
+test('Bloquea origen, km desordenados, historia insuficiente y duplicados',()=>{const d=b();d.trazaRevisada=false;d.checkpoints[1].km=4;d.checkpoints[1].desc='Corta';d.checkpoints[1].id='inicio';assert.ok(validarBorrador(d).length>=4);});
+test('Bloquea coordenadas falsas y tramos discontinuos',()=>{const d=b();d.checkpoints[1].lon=5;assert.throws(()=>prepararManifest(exportarManifiesto(d),geo));assert.throws(()=>prepararManifest(exportarManifiesto(b()),{type:'LineString',coordinates:[[0,0],[10,0],[.02,0]]}));});
+test('Fantasía no se convierte en geografía real',()=>{const d=b();d.plantilla='fantasia';const m=exportarManifiesto(d);assert.ok(m.mundoFicticio);assert.ok(m.checkpoints.every(c=>c.ficcion));assert.throws(()=>prepararManifest(m,geo));});
+test('Catálogo local único',()=>{assert.equal(PILOTOS.length,8);assert.equal(new Set(PILOTOS.map(p=>p[2])).size,8);});
