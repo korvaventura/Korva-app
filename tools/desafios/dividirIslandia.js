@@ -2,7 +2,7 @@
 /**
  * Divide los 1.400 km de la historia original de Islandia sin alterarla.
  * Punto compartido: Egilsstaðir (km 633 original).
- * NUEVAS distancias 700/655 km VIRTUALES, provisionales y sin GPX certificado.
+ * Conserva 633/767 km VIRTUALES, provisionales y sin GPX certificado.
  * Las coordenadas y textos originales se reutilizan para revisión; no se publica.
  */
 const fs=require('node:fs');
@@ -10,7 +10,7 @@ const path=require('node:path');
 const fuente=require('../../mobile/services/desafios/islandia');
 const { compilar }=require('./generar');
 const PARTIDA='egilsstadir';
-const nuevosKm={islandia_sur:700,islandia_norte:655};
+const nuevosKm={islandia_sur:633,islandia_norte:767};
 const redondear=v=>Math.round(v*100)/100;
 function dividirIslandia(){
  const cps=fuente.checkpoints,split=cps.findIndex(x=>x.id===PARTIDA);

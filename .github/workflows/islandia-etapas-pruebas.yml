@@ -1,0 +1,22 @@
+name: Islandia - preparación de etapas y canje
+on:
+  push:
+    branches: [feat/islandia-etapas-medallas-preparacion]
+  pull_request:
+    paths:
+      - 'backend/lib/islandia*.js'
+      - 'backend/tests/islandiaMedallas.test.js'
+      - 'mobile/services/desafios/islandiaEtapas.js'
+      - 'mobile/services/mapa3d/escenas/islandiaEtapas.js'
+      - 'mobile/tests/islandiaEtapas.test.js'
+permissions:
+  contents: read
+jobs:
+  simulacion:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: node --test backend/tests/islandiaMedallas.test.js backend/tests/rutasLibres.test.js backend/tests/progresoDesafio.test.js backend/tests/progresoHealthMotor.test.js mobile/tests/islandiaEtapas.test.js tools/desafios/pilotos2027.test.js

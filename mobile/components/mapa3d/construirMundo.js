@@ -13,6 +13,7 @@ import { crearObjetosAppia } from './objetosAppia';
 import * as THREE from 'three';
 import { construirModeloMeshy } from './modeloMeshy';
 import { crearAmbienteIslandia } from './ambienteIslandia';
+import { recortarTrazaEtapa } from '../../services/desafios/islandiaEtapas';
 import { crearRutaVisualModelo } from '../../services/mapa3d/modeloMeshyCore';
 import { construirDatosDiorama, puntoEnKm, indiceCercano } from '../../services/mapa3d/terrenoCore';
 import { deserializarDiorama } from '../../services/mapa3d/horneadoCore';
@@ -254,7 +255,7 @@ function crearAguas(datos, conv, escena) {
 // se funden en una sola línea de horizonte atmosférica.
 function crearCielo(escena) {
   const atm = escena.atmosfera;
-  const R = escena.id === 'islandia' || escena.id === 'san_andres' ? 150 : 90;
+  const R = (escena.modeloMeshyId || escena.id) === 'islandia' || escena.id === 'san_andres' ? 150 : 90;
   const g = new THREE.SphereGeometry(R, 48, 24);
   const p = g.attributes.position;
   const col = new Float32Array(p.count * 3);
@@ -603,10 +604,12 @@ export function construirMundo(escena, horneado) {
   const datos = datosDeEscena(escena, horneado);
   const conv = crearConversor(escena);
   if (escena.modeloMeshy) {
-    const modelo = construirModeloMeshy(datos, conv, escena.id);
-    if (escena.id === 'islandia') modelo.grupo.add(crearAmbienteIslandia());
+    const modeloId=escena.modeloMeshyId || escena.id;
+    const modelo = construirModeloMeshy(datos, conv, modeloId);
+    if (modeloId === 'islandia') modelo.grupo.add(crearAmbienteIslandia());
     // Route and surface heights are calibrated to the active unified source.
     modelo.datos.ruta = modelo.modeloMeshy.meta.visualSurfaceRoute || crearRutaVisualModelo(modelo.modeloMeshy.meta.visualRoute, modelo.datos.campo.muestrear, conv);
+    if(escena.tramoIslandia)modelo.datos.ruta=recortarTrazaEtapa(modelo.datos.ruta,escena.tramoIslandia);
     modelo.datos.visualModeloMeshy = true;
     modelo.datos.largoKm = modelo.datos.ruta.slice(1).reduce((sum, p, i) => sum + Math.hypot(p.x - modelo.datos.ruta[i].x, p.z - modelo.datos.ruta[i].z), 0);
     return { ...modelo, conv, cielo: crearCielo(escena), niebla: new THREE.Fog(escena.atmosfera.horizonte, 5, 30) };

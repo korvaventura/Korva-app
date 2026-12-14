@@ -7,10 +7,10 @@ Este trabajo **no modifica los desafíos activos, la app publicada, Supabase ni 
 `mobile/services/desafios/islandia.js` define un recorrido gratuito de **1.400 km** y 26 checkpoints, desde Reykjavík a Reykjavík. `Egilsstaðir` corresponde al km virtual **633** y separa el sur del norte. El archivo original NO se modifica.
 
 `node tools/desafios/dividirIslandia.js carpeta_salida` crea dos manifiestos a partir de esa fuente:
-- **Islandia Sur** 700 km virtuales propuestos: Reykjavík → Egilsstaðir; 14 checkpoints.
-- **Islandia Norte** 655 km virtuales propuestos: Egilsstaðir → Reykjavík; 13 checkpoints.
+- **Islandia Sur** 633 km virtuales propuestos: Reykjavík → Egilsstaðir; 14 checkpoints.
+- **Islandia Norte** 767 km virtuales propuestos: Egilsstaðir → Reykjavík; 13 checkpoints.
 
-Egilsstaðir pertenece a ambos extremos. Los 45 km de diferencia respecto de 1.400 km se explican por la redefinición de metas virtuales para las medallas. No significan que exista una nueva ruta geográfica GPS medida. El algoritmo recalcula el km virtual proporcionalmente a cada mitad de la ruta original, sin mover coordenadas.
+Egilsstaðir pertenece a ambos extremos. La suma sigue siendo 1.400 km: la propuesta anterior de 700/655 se descarta para conservar la equivalencia 1:1 del progreso gratuito. No existe una nueva ruta geográfica GPS medida. El algoritmo rebasa el kilometraje de cada etapa sin mover coordenadas.
 
 Las narrativas existentes hablan de la vuelta completa y de 1.400 km: `narrativaPorRevisar:true` asegura que **no puedan aprobarse** sin reescribirlas para los desafíos individuales.
 

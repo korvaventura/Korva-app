@@ -10,12 +10,12 @@ test('Islandia permanece intacta y las dos etapas comparten Egilsstaðir',()=>{
  const before=JSON.stringify(original),result=dividirIslandia();
  assert.equal(JSON.stringify(original),before);
  assert.equal(original.distanciaKm,1400);
- assert.deepEqual(result.map(r=>r.distanciaKm),[700,655]);
+ assert.deepEqual(result.map(r=>r.distanciaKm),[633,767]);
  assert.equal(result[0].checkpoints.at(-1).id,'egilsstadir');
  assert.equal(result[1].checkpoints[0].id,'egilsstadir');
- assert.deepEqual(result[0].checkpoints.at(-1).kmFisico,700);
+ assert.deepEqual(result[0].checkpoints.at(-1).kmFisico,633);
  assert.deepEqual(result[1].checkpoints[0].kmFisico,0);
- assert.equal(result[1].checkpoints.at(-1).kmFisico,655);
+ assert.equal(result[1].checkpoints.at(-1).kmFisico,767);
  assert.equal(result[0].checkpoints.length+result[1].checkpoints.length,original.checkpoints.length+1);
  for(const p of result){
   const a=compilar(p);assert.equal(a.analisis.publicable,false);

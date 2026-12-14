@@ -11,6 +11,9 @@ const ESCENAS = {
   default: () => ({ escena: require('./finDelMundo'), horneado: require('./finDelMundo.horneado') }),
   monte_fuji: () => ({ escena: require('./monteFuji'), horneado: require('./monteFuji.horneado') }),
   islandia: () => ({ escena: require('./islandia'), horneado: require('./islandia.horneado') }),
+  // Las etapas solo están disponibles por clave interna; no se incorporan al catálogo.
+  islandia_sur: () => require('./islandiaEtapas').escenaIslandiaEtapa('sur'),
+  islandia_norte: () => require('./islandiaEtapas').escenaIslandiaEtapa('norte'),
 };
 
 function escenaParaConfig(clave) {
