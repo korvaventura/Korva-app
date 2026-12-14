@@ -61,6 +61,10 @@ try:
         page.mouse.up()
         page.screenshot(path=str(OUT/"orbita_exterior.png"),full_page=True)
         if os.environ.get('BOREAL')=='1':
+            limites=page.evaluate('window.KORVA_PRUEBA_LIMITES ? window.KORVA_PRUEBA_LIMITES() : null')
+            if limites:
+                assert limites['zoom']<=1.12 and limites['distanciaAlCorredor']<=1.46 and limites['nieblaNear']>=1000, limites
+                print('Límites boreales aprobados:',limites)
             page.locator('#reset').click()
             page.set_viewport_size({'width':430,'height':932})
             page.wait_for_timeout(500)

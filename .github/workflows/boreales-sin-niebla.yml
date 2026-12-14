@@ -1,0 +1,60 @@
+name: Korva - revisión boreal sin niebla
+on:
+  push:
+    branches: [feat/finlandia-piloto]
+    paths: ['.github/workflows/boreales-sin-niebla.yml']
+permissions:
+  contents: read
+  actions: read
+jobs:
+  verificar:
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    strategy:
+      matrix:
+        include:
+          - nombre: Finlandia
+            clave: finlandia
+            km: 61
+            hitos: 7
+            real: 61,103
+          - nombre: Noruega
+            clave: noruega
+            km: 274
+            hitos: 16
+            real: 274,041
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - uses: actions/download-artifact@v4
+        with:
+          name: korva-boreales-expo-datos
+          run-id: 49387118776
+          github-token: ${{ github.token }}
+          path: /tmp/boreales
+      - name: Reutilizar exactamente el relieve y checkpoints ya aprobados
+        run: |
+          mkdir -p tools/mapa3d/banco/src/previewData
+          node -e "const d=require('/tmp/boreales/prueba${{ matrix.nombre }}Datos.js'),fs=require('fs'),p='tools/mapa3d/banco/src/previewData/'; for(const k of ['escena','horneado'])fs.writeFileSync(p+k+'3d.js','module.exports='+JSON.stringify(d[k]));fs.writeFileSync(p+'manifest.json',JSON.stringify({checkpoints:d.checkpoints}));"
+          cd tools/mapa3d/banco
+          npm install --ignore-scripts --no-package-lock --no-audit --no-fund
+          npm run build:piloto
+      - name: Probar zoom, arrastre extremo y progreso en Chrome
+        run: |
+          mkdir -p /tmp/preview/dist
+          sed -e 's/El Chaltén/${{ matrix.nombre }}/g' -e 's/122/${{ matrix.km }}/g' -e 's/121,274/${{ matrix.real }}/g' -e 's/14 checkpoints/${{ matrix.hitos }} checkpoints/g' tools/mapa3d/banco/piloto.html > /tmp/preview/index.html
+          cp tools/mapa3d/banco/dist/piloto.js /tmp/preview/dist/piloto.js
+          python3 -m pip install --disable-pip-version-check playwright==1.56.0
+          CHROME="$(command -v google-chrome || command -v chromium || command -v chromium-browser)"
+          BOREAL=1 KM=${{ matrix.km }} HITOS=${{ matrix.hitos }} CHROME="$CHROME" python3 tools/mapa3d/banco/capturaPiloto.py /tmp/preview /tmp/preview/capturas
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: boreal-sin-niebla-${{ matrix.clave }}
+          path: /tmp/preview/
+          if-no-files-found: error

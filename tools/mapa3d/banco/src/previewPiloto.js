@@ -143,6 +143,15 @@ renderer.domElement.addEventListener('wheel',e=>{e.preventDefault();control.zoom
 window.addEventListener('resize',pintar);
 try{
   actualizar();
+  if(escena.atmosfera.aurora){
+    window.KORVA_PRUEBA_LIMITES=()=>{
+      const fuera={zoom:12,azimut:0,elevacion:0,objetivo:[1000,0,-1000]};
+      const cam=new THREE.PerspectiveCamera();
+      configurarCamara(cam,escena,.65,fuera,mundo);
+      const min=Math.min(Math.hypot(fuera.objetivo[0]-escena.camara.objetivo[0],fuera.objetivo[2]-escena.camara.objetivo[2]),...mundo.datos.ruta.map(p=>Math.hypot(fuera.objetivo[0]-mundo.conv.x(p.x),fuera.objetivo[2]-mundo.conv.z(p.z))));
+      return {zoom:fuera.zoom,distanciaAlCorredor:min,nieblaNear:mundo.niebla.near};
+    };
+  }
   document.body.dataset.ready='true';
 }catch(err){
   error.textContent=err.stack||String(err);error.hidden=false;

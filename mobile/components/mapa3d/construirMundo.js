@@ -191,10 +191,16 @@ function crearAguas(datos, conv, escena) {
     if (estilo.oceanoContinuo && nivel === 0) {
       // El océano no termina con la grilla: el terreno emerge de este plano.
       // Evita rectángulos de agua y elimina miles de triángulos submarinos.
-      const mar = new THREE.Mesh(new THREE.PlaneGeometry(300, 300), new THREE.MeshStandardMaterial({
+      const materialMar = escena.id==='noruega' && escena.atmosfera.aurora ? new THREE.ShaderMaterial({
+        uniforms:{ cerca:{value:new THREE.Color('#164968')}, horizonte:{value:new THREE.Color('#102940')} },
+        vertexShader:`varying vec3 vWorld; void main(){vWorld=(modelMatrix*vec4(position,1.)).xyz;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}`,
+        fragmentShader:`varying vec3 vWorld; uniform vec3 cerca,horizonte; void main(){float d=length(vWorld-cameraPosition);gl_FragColor=vec4(mix(cerca,horizonte,smoothstep(17.,85.,d)),1.);\n#include <colorspace_fragment>\n}`,
+        depthWrite:true,toneMapped:false,
+      }) : new THREE.MeshStandardMaterial({
         color: estilo.color || '#2B6079', roughness: Math.max(.38, estilo.rugosidad ?? .32),
         metalness: 0, transparent: escena.id !== 'noruega', opacity: estilo.opacidad ?? .88, depthWrite: escena.id === 'noruega',
-      }));
+      });
+      const mar = new THREE.Mesh(new THREE.PlaneGeometry(300, 300), materialMar);
       mar.rotation.x = -Math.PI / 2;
       mar.position.y = conv.y(nivel + (estilo.elevacionM ?? 1.5));
       mar.renderOrder = escena.id === 'noruega' ? -1 : 2;
@@ -262,7 +268,7 @@ function crearCieloBoreal(escena) {
   const atm=escena.atmosfera;
   const g=new THREE.SphereGeometry(90,48,24);
   const m=new THREE.ShaderMaterial({
-    uniforms:{horizonte:{value:new THREE.Color(atm.horizonte)},medio:{value:new THREE.Color(atm.medio)},cenit:{value:new THREE.Color(atm.cenit)},fase:{value:escena.id==='noruega'?1.2:0.0}},
+    uniforms:{horizonte:{value:new THREE.Color('#102940')},medio:{value:new THREE.Color('#102a46')},cenit:{value:new THREE.Color(atm.cenit)},fase:{value:escena.id==='noruega'?1.2:0.0}},
     vertexShader:`varying vec3 vDir;
       void main(){ vDir=position; gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.0);}`,
     fragmentShader:`varying vec3 vDir;
@@ -281,7 +287,8 @@ function crearCieloBoreal(escena) {
       }
       void main(){
         vec3 dir=normalize(vDir); float y=dir.y,az=atan(dir.z,dir.x);
-        vec3 col=mix(horizonte,medio,smoothstep(.0,.10,y));
+        vec3 col=mix(horizonte,medio,smoothstep(-.14,.10,y));
+        col=mix(col,cenit,smoothstep(.0,.65,-y)*.45);
         col=mix(col,cenit,smoothstep(.14,.65,y));
         if(y>0.0){
           vec3 green=vec3(.025,.82,.36); vec3 blue=vec3(.10,.35,.84); vec3 magenta=vec3(.32,.045,.60);
@@ -744,6 +751,11 @@ export function profundidadBordeVisible(mundo, camara) {
 export function actualizarAtmosfera(mundo, escena, camara) {
   const atm = escena.atmosfera;
   mundo.cielo.position.copy(camara.position);
+  if (atm.aurora && ['noruega','finlandia'].includes(escena.id)) {
+    // No se cubre el recorrido con niebla de cámara. Solo fundido espacial
+    // en la periferia de la malla, fuera de la zona útil del desafío.
+    mundo.niebla.near=1000; mundo.niebla.far=1100; return;
+  }
   const d = camara.userData.distanciaObjetivo || 10;
   const adelante = new THREE.Vector3();
   camara.getWorldDirection(adelante);
@@ -835,8 +847,21 @@ export function configurarCamara(camara, escena, aspecto, control = {}, mundo = 
   const el = THREE.MathUtils.clamp(THREE.MathUtils.degToRad(c.elevacionGrados) + (control.elevacion || 0), c.elevacionMinGrados==null?-Infinity:THREE.MathUtils.degToRad(c.elevacionMinGrados), c.elevacionMaxGrados==null?Infinity:THREE.MathUtils.degToRad(c.elevacionMaxGrados));
   const az = THREE.MathUtils.degToRad(c.azimutGrados) + (control.azimut || 0);
   const ajuste = Math.max(1, (c.aspectoReferencia || 1.0) / Math.max(0.3, aspecto));
-  const d = c.distancia * ajuste * THREE.MathUtils.clamp(control.zoom || 1, c.zoomMin ?? 0.5, c.zoomMax ?? 1.7);
-  const [tx, ty, tz] = control.objetivo || c.objetivo;
+  const boreal=!!escena.atmosfera?.aurora && ['noruega','finlandia'].includes(escena.id);
+  const zoom=THREE.MathUtils.clamp(control.zoom || 1,c.zoomMin ?? .5,boreal?Math.min(c.zoomMax??1.7,1.12):(c.zoomMax??1.7));
+  const d = c.distancia * ajuste * zoom;
+  let [tx, ty, tz] = control.objetivo || c.objetivo;
+  if(boreal && mundo){
+    // El centro puede desplazarse por todo el itinerario, nunca escapar al océano.
+    // Incluir el centro general conserva el encuadre inicial incluso en una ruta curva.
+    const candidatos=[{x:c.objetivo[0],z:c.objetivo[2]},...mundo.datos.ruta.map(p=>({x:mundo.conv.x(p.x),z:mundo.conv.z(p.z)}))];
+    let cercano=candidatos[0],min=Infinity;
+    for(const p of candidatos){const delta=(tx-p.x)**2+(tz-p.z)**2;if(delta<min){min=delta;cercano=p;}}
+    const distancia=Math.sqrt(min),radio=escena.id==='noruega'?1.15:1.45;
+    if(distancia>radio){const t=radio/distancia;tx=cercano.x+(tx-cercano.x)*t;tz=cercano.z+(tz-cercano.z)*t;}
+    // Sin acumulación invisible de gestos al alcanzar el límite.
+    control.objetivo=[tx,ty,tz];control.zoom=zoom;
+  }
   camara.position.set(tx + Math.sin(az) * Math.cos(el) * d, ty + Math.sin(el) * d, tz - Math.cos(az) * Math.cos(el) * d);
   if (mundo) {
     const { campo } = mundo.datos; const { conv } = mundo;
