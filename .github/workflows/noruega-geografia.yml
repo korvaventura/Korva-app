@@ -1,0 +1,19 @@
+name: Noruega auditoria GPX oficial
+on:
+  push:
+    branches: [feat/noruega-piloto]
+    paths: ['tools/desafios/auditarNoruega.py','.github/workflows/noruega-geografia.yml']
+permissions:
+  contents: read
+jobs:
+  audit:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - run: python3 tools/desafios/auditarNoruega.py
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: noruega-geografia
+          path: salida-noruega/
