@@ -625,7 +625,7 @@ export default function MapaRecorrido3D({
     const etiquetas = ubicarEtiquetas(
           pinesVisibles.filter((p) => reproduciendo && replayPorHitos
             ? p.cp.id === rotulos.actual?.id
-            : !escena.capitulos?.length || p.cp.id === seleccionadoId
+            : (!escena.capitulos?.length && !escena.atmosfera?.aurora) || p.cp.id === seleccionadoId
             || p.cp.id === journey.checkpoints[0]?.id || p.estadoJourney === 'proximo'
             || (escena.etiquetaFinal && p.cp.id === journey.checkpoints.at(-1)?.id)
             || p.cp.id === journey.checkpoints.filter(cp => cp.estadoJourney === 'conquistado').at(-1)?.id)

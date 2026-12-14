@@ -256,7 +256,51 @@ function crearAguas(datos, conv, escena) {
 // ── Cielo: cúpula que acompaña a la cámara ──────────────────────────────────
 // Su horizonte tiene exactamente el color de la niebla: terreno lejano y cielo
 // se funden en una sola línea de horizonte atmosférica.
+// Esfera procedimental de noche polar: cintas con pliegues, halo y cortina vertical.
+// Sin texturas externas ni animación continua: compatible con el render bajo demanda.
+function crearCieloBoreal(escena) {
+  const atm=escena.atmosfera;
+  const g=new THREE.SphereGeometry(90,48,24);
+  const m=new THREE.ShaderMaterial({
+    uniforms:{horizonte:{value:new THREE.Color(atm.horizonte)},medio:{value:new THREE.Color(atm.medio)},cenit:{value:new THREE.Color(atm.cenit)},fase:{value:escena.id==='noruega'?1.2:0.0}},
+    vertexShader:`varying vec3 vDir;
+      void main(){ vDir=position; gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.0);}`,
+    fragmentShader:`varying vec3 vDir;
+      uniform vec3 horizonte,medio,cenit;
+      uniform float fase;
+      float hash(vec2 v){return fract(sin(dot(v,vec2(127.1,311.7)))*43758.5453);}
+      vec3 curtain(float az,float y,float off,vec3 green,vec3 violet){
+        float b=.025+off+.022*sin(az*3.0+fase)+.012*sin(az*8.0+fase)+.005*sin(az*17.0);
+        float h=y-b;
+        float fade=smoothstep(-.012,.006,h)*(1.0-smoothstep(.10,.22,h));
+        float folds=.50+.50*sin(az*41.0+6.0*sin(az*11.0)+fase);
+        float light=(.38+.62*folds)*(.7+.3*sin(az*5.0+fase));
+        float beam=exp(-abs(h-.012)*20.0);
+        vec3 c=mix(green,violet,smoothstep(.045,.16,h));
+        return c*fade*(.27+.75*beam)*light;
+      }
+      void main(){
+        vec3 dir=normalize(vDir); float y=dir.y,az=atan(dir.z,dir.x);
+        vec3 col=mix(horizonte,medio,smoothstep(.0,.14,y));
+        col=mix(col,cenit,smoothstep(.14,.65,y));
+        if(y>0.0){
+          vec3 green=vec3(.025,.82,.36); vec3 blue=vec3(.10,.35,.84); vec3 magenta=vec3(.32,.045,.60);
+          col+=curtain(az,y,0.0,green,blue)*.94;
+          col+=curtain(az+1.3,y,.067,vec3(.025,.62,.49),magenta)*.60;
+          vec2 grid=vec2((az+3.14159)*180.0,y*460.0);
+          float star=step(.994,hash(floor(grid)))*(1.0-smoothstep(.05,.33,length(fract(grid)-.5)));
+          col+=vec3(.45,.57,.78)*star*smoothstep(.05,.18,y);
+        }
+        gl_FragColor=vec4(col,1.0);
+        #include <colorspace_fragment>
+      }`,
+    side:THREE.BackSide,depthWrite:false,depthTest:false,toneMapped:false,
+  });
+  const mesh=new THREE.Mesh(g,m);mesh.renderOrder=-10;mesh.frustumCulled=false;return mesh;
+}
+
 function crearCielo(escena) {
+  if (escena.atmosfera.aurora) return crearCieloBoreal(escena);
   const atm = escena.atmosfera;
   const R = escena.id === 'islandia' || escena.id === 'san_andres' ? 150 : 90;
   const g = new THREE.SphereGeometry(R, 48, 24);

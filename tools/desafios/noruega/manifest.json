@@ -318,10 +318,33 @@
     },
     "atmosfera": {
       "fusionBordeKm": 12,
-      "horizonte": "#758fa4",
-      "medio": "#334e70",
-      "cenit": "#122438",
-      "resplandor": "#6b9b9f"
+      "horizonte": "#344d67",
+      "medio": "#102a46",
+      "cenit": "#07142d",
+      "resplandor": "#567e9e",
+      "aurora": true,
+      "cerca": 1.3,
+      "lejos": 2.6
+    },
+    "camara": {
+      "elevacionGrados": 18,
+      "elevacionMinGrados": 12,
+      "elevacionMaxGrados": 72,
+      "fov": 58,
+      "distancia": 14,
+      "zoomMin": 0.67,
+      "zoomMax": 1.2,
+      "azimutGrados": 165,
+      "protegerTerreno": true
+    },
+    "luz": {
+      "colorSol": "#D9E7FF",
+      "colorCielo": "#A7C8F2",
+      "colorRelleno": "#87C8CE",
+      "intensidadSol": 1.25,
+      "intensidadHemi": 1.6,
+      "intensidadRelleno": 0.85,
+      "colorSuelo": "#5d7282"
     }
   }
 }

@@ -2,7 +2,7 @@ name: Korva 2027 - visor 3D de piloto
 on:
   push:
     branches: [feat/finlandia-piloto]
-    paths: ['tools/desafios/finlandia/**', '.github/workflows/finlandia-visor.yml']
+    paths: ['.github/workflows/finlandia-visor.yml']
 permissions:
   contents: read
   actions: read

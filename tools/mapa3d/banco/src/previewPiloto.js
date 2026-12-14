@@ -38,7 +38,7 @@ const camera=new THREE.PerspectiveCamera(escena.camara.fov,1,0.05,200);
 
 
 const centroM=mundo.datos.campo.muestrear(0,0);
-const objetivoGeneral=[0,mundo.conv.y(centroM)+.15,0];
+const objetivoGeneral=escena.atmosfera.aurora?[...escena.camara.objetivo]:[0,mundo.conv.y(centroM)+.15,0];
 escena.elevacionRutaUnidades=.11; // Resalte exclusivo del banco, no de la app.
 
 const rutaGrupo=new THREE.Group();
@@ -106,7 +106,7 @@ function pintar(){
 function actualizar(){
   progreso.value=String(kmActual);
   avance.textContent=kmActual.toFixed(1)+' / '+kmMax+' km virtuales';
-  info.textContent=(escena.id==='finlandia'?'GPX Bikeland: trazado auditado':'OSM: trazado auditado')+' · '+kmMax+' km virtuales de prueba · Terreno Mapzen';
+  info.textContent=(escena.id==='finlandia'?'GPX Bikeland: trazado auditado':escena.id==='noruega'?'GPX Statens vegvesen: trazado auditado':'OSM: trazado auditado')+' · '+kmMax+' km virtuales de prueba · Terreno Mapzen';
   encuadrar();actualizarRuta();pintar();
   window.KORVA_PREVIEW_METRICAS={
     listo:true,km:kmActual,kmMax,

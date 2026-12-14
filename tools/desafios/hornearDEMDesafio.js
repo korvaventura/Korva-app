@@ -18,7 +18,7 @@ function hornearReal(manifestPath,geoPath,demPath,destino){
  escena.pisos={...escena.pisos,...manifest.estilo.pisos};
  escena.paleta={...escena.paleta,...manifest.estilo.paleta};
  escena.exageracion=manifest.estilo.exageracion;
- escena.luz={...escena.luz,solDir:[.45,1,.35],sombraMin:.94,alcanceSombraKm:2,radioOclusionKm:.55,intensidadSol:1.5,intensidadHemi:1.8,intensidadRelleno:1.0,colorSuelo:'#788a83'};
+ escena.luz={...escena.luz,solDir:[.45,1,.35],sombraMin:.94,alcanceSombraKm:2,radioOclusionKm:.55,intensidadSol:1.5,intensidadHemi:1.8,intensidadRelleno:1.0,colorSuelo:'#788a83',...manifest.estilo.luz};
  const data=JSON.parse(fs.readFileSync(demPath,'utf8'));
  // Usar el DEM disponible como contexto real, con reserva para la proyección.
  const l=escena.limitesKm;
@@ -34,7 +34,8 @@ function hornearReal(manifestPath,geoPath,demPath,destino){
  const conDEM=adjuntarRelieve(escena,relieve);
  const altura=relieve(0,0).h;
  escena.camara={...escena.camara,elevacionGrados:completo?65:58,distancia:completo?15:10.5,...(completo?{azimutGrados:180,elevacionMinGrados:42,elevacionMaxGrados:82,zoomMin:.62,zoomMax:1.23,protegerTerreno:true}:{}),objetivo:[0,altura/1000*escena.exageracion/escena.kmPorUnidad+.15,0],...manifest.estilo.camara};
- const dibujado=construirDatosDiorama(conDEM);
+ if(escena.atmosfera.aurora){escena.etiquetasSeparadas=true;escena.etiquetaFinal=true;}
+ const dibujado=construirDatosDiorama({...conDEM,luz:escena.luz,paleta:escena.paleta});
  const pack=serializarDiorama(dibujado);
  const roundtrip=deserializarDiorama(conDEM,pack);
  if(pack.version!==2||roundtrip.ruta.length<2)throw Error('Horneado 3D inválido');

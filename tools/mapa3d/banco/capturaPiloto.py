@@ -60,6 +60,11 @@ try:
         page.mouse.move(box["x"]+box["width"]*.85,box["y"]+box["height"]*.18,steps=12)
         page.mouse.up()
         page.screenshot(path=str(OUT/"orbita_exterior.png"),full_page=True)
+        if os.environ.get('BOREAL')=='1':
+            page.locator('#reset').click()
+            page.set_viewport_size({'width':430,'height':932})
+            page.wait_for_timeout(500)
+            page.locator('#visor').screenshot(path=str(OUT/'movil.png'))
         assert not errors, errors
         with open(OUT/"metricas.json","w",encoding="utf-8") as f:
             json.dump({"inicio":m,"interacciones":"OK","erroresJS":errors},f,indent=2,ensure_ascii=False)

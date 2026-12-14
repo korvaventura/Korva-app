@@ -143,28 +143,45 @@
       "nieveBajaHaciaSurM": 0
     },
     "paleta": {
-      "estepa": "#bccbd5",
-      "turba": "#aabecb",
-      "bosque": "#667d86",
-      "bosqueClaro": "#c4d0d7",
-      "pedrero": "#b8c7d1",
-      "roca": "#71838e",
-      "nieve": "#f1f7fc",
-      "sombra": "#d6e5f1"
+      "estepa": "#c5d4e1",
+      "turba": "#b5c6d3",
+      "bosque": "#849da9",
+      "bosqueClaro": "#becfda",
+      "pedrero": "#b7c9d5",
+      "roca": "#8799af",
+      "nieve": "#f0f7fb",
+      "sombra": "#bccddd"
     },
     "exageracion": 4.5,
     "atmosfera": {
       "fusionBordeKm": 16,
-      "horizonte": "#8296ad",
-      "medio": "#345476",
-      "cenit": "#122438",
-      "resplandor": "#78a0b0"
+      "horizonte": "#344d67",
+      "medio": "#102a46",
+      "cenit": "#07142d",
+      "resplandor": "#567e9e",
+      "aurora": true,
+      "cerca": 1.3,
+      "lejos": 2.6
     },
     "camara": {
       "zoomMin": 0.67,
-      "zoomMax": 1.23,
-      "elevacionMinGrados": 42,
-      "elevacionMaxGrados": 78
+      "zoomMax": 1.2,
+      "elevacionMinGrados": 12,
+      "elevacionMaxGrados": 72,
+      "elevacionGrados": 18,
+      "fov": 58,
+      "distancia": 14,
+      "azimutGrados": 165,
+      "protegerTerreno": true
+    },
+    "luz": {
+      "colorSol": "#D9E7FF",
+      "colorCielo": "#A7C8F2",
+      "colorRelleno": "#87C8CE",
+      "intensidadSol": 1.25,
+      "intensidadHemi": 1.6,
+      "intensidadRelleno": 0.85,
+      "colorSuelo": "#5d7282"
     }
   }
 }

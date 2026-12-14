@@ -1,0 +1,188 @@
+name: Korva - colección boreal piloto
+on:
+  push:
+    branches: [feat/finlandia-piloto]
+    paths: ['.github/workflows/boreales-visor.yml']
+permissions:
+  contents: read
+  actions: read
+jobs:
+  finlandia:
+    runs-on: ubuntu-latest
+    timeout-minutes: 22
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Preparar dependencias para relieve real
+        run: python3 -m pip install --disable-pip-version-check Pillow==11.3.0
+      - name: Tests básicos de geografía y horneado
+        run: |
+          node --test tools/desafios/compilarGeografia.test.js
+          node --test tools/desafios/prepararEscena3D.test.js
+          python3 -m unittest discover -s tools/desafios -p test_extraerRelacionOSM.py
+      - uses: actions/download-artifact@v4
+        with:
+          name: finlandia-geografia
+          run-id: 49383827359
+          github-token: ${{ github.token }}
+          path: /tmp/finlandia
+      - name: Recortar GPX en Äkäslompolo y descargar relieve real
+        run: |
+          python3 -c "import json; p=json.load(open('/tmp/finlandia/recorrido.geojson')); p['geometry']['coordinates']=p['geometry']['coordinates'][1985:][::-1]; json.dump(p,open('tools/desafios/finlandia/recorrido.geojson','w'))"
+      - uses: actions/download-artifact@v4
+        with:
+          name: finlandia-dem-detallado
+          run-id: 49384737860
+          github-token: ${{ github.token }}
+          path: /tmp
+      - name: Hornear relieve y paisaje invernal
+        run: |
+          cp tools/desafios/finlandia/recorrido.geojson /tmp/laguna.geojson
+          test -s /tmp/laguna.dem.json
+          node tools/desafios/hornearDEMDesafio.js tools/desafios/finlandia/manifest.json /tmp/laguna.geojson /tmp/laguna.dem.json /tmp/korva-lab
+          mkdir -p /tmp/korva-expo
+          node -e "const fs=require('fs');const escena=require('/tmp/korva-lab/escena3d.js');const horneado=require('/tmp/korva-lab/horneado3d.js');fs.writeFileSync('/tmp/korva-expo/pruebaFinlandiaDatos.js','module.exports = '+JSON.stringify({escena,horneado,checkpoints:require('./tools/desafios/finlandia/manifest.json').checkpoints})+';')"
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: finlandia-dem-detallado
+          path: /tmp/laguna.dem.json
+          if-no-files-found: warn
+      - uses: actions/upload-artifact@v4
+        with:
+          name: korva-finlandia-expo-datos
+          path: /tmp/korva-expo/pruebaFinlandiaDatos.js
+          if-no-files-found: error
+      - name: Construir visor con motor compartido
+        run: |
+          mkdir -p tools/mapa3d/banco/src/previewData
+          cp /tmp/korva-lab/escena3d.js tools/mapa3d/banco/src/previewData/escena3d.js
+          cp tools/desafios/finlandia/manifest.json tools/mapa3d/banco/src/previewData/manifest.json
+          cp /tmp/korva-lab/horneado3d.js tools/mapa3d/banco/src/previewData/horneado3d.js
+          cd tools/mapa3d/banco
+          npm install --ignore-scripts --no-package-lock --no-audit --no-fund
+          npm run build:piloto
+          test -s dist/piloto.js
+      - name: Preparar vista web portable
+        run: |
+          mkdir -p /tmp/korva-preview-web/dist
+          sed -e 's/Travesía de El Chaltén/Finlandia · Bajo las auroras/g' -e 's/El Chaltén/Finlandia/g' -e 's/122/61/g' -e 's/121,274/61,103/g' -e 's/14 checkpoints/7 checkpoints/g' -e 's/sendero OSM/GPX Bikeland/g' -e 's/OSM: trazado auditado/GPX Bikeland: trazado auditado/g' tools/mapa3d/banco/piloto.html > /tmp/korva-preview-web/index.html
+          cp tools/mapa3d/banco/dist/piloto.js /tmp/korva-preview-web/dist/piloto.js
+          cp /tmp/korva-lab/reporte_dem_real.json /tmp/korva-preview-web/reporte_dem_real.json
+          node --check tools/mapa3d/banco/dist/piloto.js
+          du -h /tmp/korva-preview-web/dist/piloto.js
+      - name: Verificar y capturar el visor con Chrome
+        run: |
+          python3 -m pip install --disable-pip-version-check playwright==1.56.0
+          CHROME="$(command -v google-chrome || command -v chromium || command -v chromium-browser)"
+          echo "Chrome disponible: $CHROME"
+          BOREAL=1 KM=61 HITOS=7 CHROME="$CHROME" python3 tools/mapa3d/banco/capturaPiloto.py /tmp/korva-preview-web /tmp/korva-preview-web/capturas
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: korva-2027-finlandia-visor-web
+          path: /tmp/korva-preview-web/
+          if-no-files-found: error
+  noruega:
+    runs-on: ubuntu-latest
+    timeout-minutes: 22
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Preparar dependencias para relieve real
+        run: python3 -m pip install --disable-pip-version-check Pillow==11.3.0
+      - name: Tests básicos de geografía y horneado
+        run: |
+          node --test tools/desafios/compilarGeografia.test.js
+          node --test tools/desafios/prepararEscena3D.test.js
+          python3 -m unittest discover -s tools/desafios -p test_extraerRelacionOSM.py
+      - uses: actions/download-artifact@v4
+        with:
+          name: noruega-geografia
+          run-id: 49381051253
+          github-token: ${{ github.token }}
+          path: /tmp/noruega
+      - name: Preparar traza auditada y DEM
+        run: |
+          python3 -c "import json; p=json.load(open('/tmp/noruega/segmentos.json')); assert len(p)==1; json.dump(dict(type='Feature',geometry=dict(type='LineString',coordinates=p[0]),properties={}),open('tools/desafios/noruega/recorrido.geojson','w'))"
+      - uses: actions/download-artifact@v4
+        with:
+          name: noruega-dem-detallado
+          run-id: 49381545129
+          github-token: ${{ github.token }}
+          path: /tmp
+      - name: Hornear relieve de mayor detalle y agua real
+        run: |
+          cp tools/desafios/noruega/recorrido.geojson /tmp/laguna.geojson
+          test -s /tmp/laguna.dem.json
+          node tools/desafios/hornearDEMDesafio.js tools/desafios/noruega/manifest.json /tmp/laguna.geojson /tmp/laguna.dem.json /tmp/korva-lab
+          mkdir -p /tmp/korva-expo
+          node -e "const fs=require('fs');const escena=require('/tmp/korva-lab/escena3d.js');const horneado=require('/tmp/korva-lab/horneado3d.js');fs.writeFileSync('/tmp/korva-expo/pruebaNoruegaDatos.js','module.exports = '+JSON.stringify({escena,horneado,checkpoints:require('./tools/desafios/noruega/manifest.json').checkpoints})+';')"
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: noruega-dem-detallado
+          path: /tmp/laguna.dem.json
+          if-no-files-found: warn
+      - uses: actions/upload-artifact@v4
+        with:
+          name: korva-noruega-expo-datos
+          path: /tmp/korva-expo/pruebaNoruegaDatos.js
+          if-no-files-found: error
+      - name: Construir visor con motor compartido
+        run: |
+          mkdir -p tools/mapa3d/banco/src/previewData
+          cp /tmp/korva-lab/escena3d.js tools/mapa3d/banco/src/previewData/escena3d.js
+          cp tools/desafios/noruega/manifest.json tools/mapa3d/banco/src/previewData/manifest.json
+          cp /tmp/korva-lab/horneado3d.js tools/mapa3d/banco/src/previewData/horneado3d.js
+          cd tools/mapa3d/banco
+          npm install --ignore-scripts --no-package-lock --no-audit --no-fund
+          npm run build:piloto
+          test -s dist/piloto.js
+      - name: Preparar vista web portable
+        run: |
+          mkdir -p /tmp/korva-preview-web/dist
+          sed -e 's/Travesía de El Chaltén/Noruega · Lofoten bajo las auroras/g' -e 's/El Chaltén/Noruega/g' -e 's/122/274/g' -e 's/121,274/274,041/g' -e 's/14 checkpoints/16 checkpoints/g' -e 's/sendero OSM/GPX Statens vegvesen/g' -e 's/OSM: trazado auditado/GPX oficial: trazado auditado/g' tools/mapa3d/banco/piloto.html > /tmp/korva-preview-web/index.html
+          cp tools/mapa3d/banco/dist/piloto.js /tmp/korva-preview-web/dist/piloto.js
+          cp /tmp/korva-lab/reporte_dem_real.json /tmp/korva-preview-web/reporte_dem_real.json
+          node --check tools/mapa3d/banco/dist/piloto.js
+          du -h /tmp/korva-preview-web/dist/piloto.js
+      - name: Verificar y capturar el visor con Chrome
+        run: |
+          python3 -m pip install --disable-pip-version-check playwright==1.56.0
+          CHROME="$(command -v google-chrome || command -v chromium || command -v chromium-browser)"
+          echo "Chrome disponible: $CHROME"
+          BOREAL=1 KM=274 HITOS=16 CHROME="$CHROME" python3 tools/mapa3d/banco/capturaPiloto.py /tmp/korva-preview-web /tmp/korva-preview-web/capturas
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: korva-2027-noruega-visor-web
+          path: /tmp/korva-preview-web/
+          if-no-files-found: error
+  empaquetar:
+    needs: [finlandia,noruega]
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: korva-*-expo-datos
+          merge-multiple: true
+          path: /tmp/boreales
+      - run: |
+          test -s /tmp/boreales/pruebaFinlandiaDatos.js
+          test -s /tmp/boreales/pruebaNoruegaDatos.js
+      - uses: actions/upload-artifact@v4
+        with:
+          name: korva-boreales-expo-datos
+          path: /tmp/boreales/
+          if-no-files-found: error
