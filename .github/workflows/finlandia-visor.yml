@@ -33,8 +33,8 @@ jobs:
           path: /tmp/finlandia
       - name: Recortar GPX en Äkäslompolo y descargar relieve real
         run: |
-          python3 -c "import json; p=json.load(open('/tmp/finlandia/recorrido.geojson')); p['geometry']['coordinates']=p['geometry']['coordinates'][:1986]; json.dump(p,open('tools/desafios/finlandia/recorrido.geojson','w'))"
-          python3 tools/desafios/descargarDEM.py tools/desafios/finlandia/recorrido.geojson /tmp/laguna.dem.json --zoom 10 --paso-km .32 --margen-km 32
+          python3 -c "import json; p=json.load(open('/tmp/finlandia/recorrido.geojson')); p['geometry']['coordinates']=p['geometry']['coordinates'][1985:][::-1]; json.dump(p,open('tools/desafios/finlandia/recorrido.geojson','w'))"
+          python3 tools/desafios/descargarDEM.py tools/desafios/finlandia/recorrido.geojson /tmp/laguna.dem.json --zoom 11 --paso-km .16 --margen-km 32
       - name: Hornear relieve y paisaje invernal
         run: |
           cp tools/desafios/finlandia/recorrido.geojson /tmp/laguna.geojson
@@ -66,7 +66,7 @@ jobs:
       - name: Preparar vista web portable
         run: |
           mkdir -p /tmp/korva-preview-web/dist
-          sed -e 's/Travesía de El Chaltén/Finlandia · Bajo las auroras/g' -e 's/El Chaltén/Finlandia/g' -e 's/122/216/g' -e 's/121,274/216,485/g' -e 's/14 checkpoints/10 checkpoints/g' -e 's/sendero OSM/GPX Bikeland/g' -e 's/OSM: trazado auditado/GPX Bikeland: trazado auditado/g' tools/mapa3d/banco/piloto.html > /tmp/korva-preview-web/index.html
+          sed -e 's/Travesía de El Chaltén/Finlandia · Bajo las auroras/g' -e 's/El Chaltén/Finlandia/g' -e 's/122/61/g' -e 's/121,274/61,103/g' -e 's/14 checkpoints/7 checkpoints/g' -e 's/sendero OSM/GPX Bikeland/g' -e 's/OSM: trazado auditado/GPX Bikeland: trazado auditado/g' tools/mapa3d/banco/piloto.html > /tmp/korva-preview-web/index.html
           cp tools/mapa3d/banco/dist/piloto.js /tmp/korva-preview-web/dist/piloto.js
           cp /tmp/korva-lab/reporte_dem_real.json /tmp/korva-preview-web/reporte_dem_real.json
           node --check tools/mapa3d/banco/dist/piloto.js
@@ -76,7 +76,7 @@ jobs:
           python3 -m pip install --disable-pip-version-check playwright==1.56.0
           CHROME="$(command -v google-chrome || command -v chromium || command -v chromium-browser)"
           echo "Chrome disponible: $CHROME"
-          KM=216 HITOS=10 CHROME="$CHROME" python3 tools/mapa3d/banco/capturaPiloto.py /tmp/korva-preview-web /tmp/korva-preview-web/capturas
+          KM=61 HITOS=7 CHROME="$CHROME" python3 tools/mapa3d/banco/capturaPiloto.py /tmp/korva-preview-web /tmp/korva-preview-web/capturas
       - uses: actions/upload-artifact@v4
         if: always()
         with:

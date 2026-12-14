@@ -13,10 +13,10 @@ export default function FinlandiaPruebaScreen({navigation}) {
  const [progreso,setProgreso]=useState(0);
  const [seleccion,setSeleccion]=useState(null);
  const [altura,setAltura]=useState(0);
- const km=216*progreso;
- const journey=datos?estadoJourney({checkpoints:historia.checkpoints,kmProgreso:km,distanciaKm:216,completado:progreso===1}):{checkpoints:[],siguiente:null};
+ const km=61*progreso;
+ const journey=datos?estadoJourney({checkpoints:historia.checkpoints,kmProgreso:km,distanciaKm:61,completado:progreso===1}):{checkpoints:[],siguiente:null};
  const actual=journey.checkpoints.find(cp=>cp.id===seleccion?.id);
- const avanzarHito=()=>{if(journey.siguiente){setProgreso(journey.siguiente.kmJourney/216);setSeleccion(journey.siguiente)}};
+ const avanzarHito=()=>{if(journey.siguiente){setProgreso(journey.siguiente.kmJourney/61);setSeleccion(journey.siguiente)}};
  if(!__DEV__)return null;
  return <View style={[styles.root,{paddingTop:insets.top+8,paddingBottom:Math.max(12,insets.bottom)}]}>
   <TouchableOpacity onPress={()=>navigation.goBack()} style={styles.button}><Text style={styles.text}>‹ Volver</Text></TouchableOpacity>
@@ -25,13 +25,13 @@ export default function FinlandiaPruebaScreen({navigation}) {
   {!datos ? <Text style={styles.text}>Falta el paquete de datos del workflow Expo. Instalalo antes de iniciar Metro.</Text> : <>
   <View style={styles.controls}>{[0,.25,.5,.75,1].map(p=><TouchableOpacity key={p} onPress={()=>{setProgreso(p);setSeleccion(null)}} style={[styles.button,p===progreso&&styles.active]}><Text style={styles.text}>{p*100}%</Text></TouchableOpacity>)}</View>
   <View style={{flex:1}} onLayout={e=>setAltura(e.nativeEvent.layout.height)}>
-   {altura>0&&<MapaRecorrido3D escena={datos.escena} horneado={datos.horneado} checkpoints={historia.checkpoints} progreso={progreso} completado={progreso===1} kmUsuario={216*progreso} kmTotalUsuario={216} altura={altura} seleccionadoId={seleccion?.id} onSelect={setSeleccion}/>}
+   {altura>0&&<MapaRecorrido3D escena={datos.escena} horneado={datos.horneado} checkpoints={historia.checkpoints} progreso={progreso} completado={progreso===1} kmUsuario={61*progreso} kmTotalUsuario={61} altura={altura} seleccionadoId={seleccion?.id} onSelect={setSeleccion}/>}
   </View>
-  <Text style={styles.text}>{km.toFixed(1)} / 216 km · {journey.checkpoints.filter(cp=>cp.estadoJourney==='conquistado').length}/10 hitos</Text>
+  <Text style={styles.text}>{km.toFixed(1)} / 61 km · {journey.checkpoints.filter(cp=>cp.estadoJourney==='conquistado').length}/7 hitos</Text>
   <TouchableOpacity disabled={!journey.siguiente} style={[styles.button,!journey.siguiente&&styles.active]} onPress={avanzarHito}><Text style={styles.text}>{journey.siguiente?'Simular llegada: '+journey.siguiente.nombre:'¡Expedición completada!'}</Text></TouchableOpacity>
   <SelectorCheckpoints compacto checkpoints={journey.checkpoints} seleccionadoId={actual?.id} desbloqueado={cp=>cp.estadoJourney==='conquistado'} onSelect={setSeleccion}/>
-  {actual&&<View style={styles.historia}><ScrollView nestedScrollEnabled><HistoriaInline cp={actual} factor={1} distanciaTotal={216} estaDesbloqueado={actual.estadoJourney==='conquistado'} esInicio={actual.id==='inicio'} esFin={actual.id==='meta'} onCerrar={()=>setSeleccion(null)} compacto precisionKm={3}/></ScrollView></View>}
-  <Text style={styles.credito}>GPX Bikeland · DEM Mapzen / Tilezen. 216,485 km geográficos; no navegación.</Text>
+  {actual&&<View style={styles.historia}><ScrollView nestedScrollEnabled><HistoriaInline cp={actual} factor={1} distanciaTotal={61} estaDesbloqueado={actual.estadoJourney==='conquistado'} esInicio={actual.id==='inicio'} esFin={actual.id==='meta'} onCerrar={()=>setSeleccion(null)} compacto precisionKm={3}/></ScrollView></View>}
+  <Text style={styles.credito}>GPX Bikeland · DEM Mapzen / Tilezen. 61,103 km geográficos; no navegación.</Text>
   </>}
  </View>;
 }

@@ -2,174 +2,123 @@
   "clave": "finlandia",
   "nombre": "Finlandia · Bajo las auroras",
   "pais": "Finlandia",
-  "distanciaKm": 216,
-  "kmGeograficos": 216.48468691782435,
+  "distanciaKm": 61,
+  "kmGeograficos": 61.10252652113388,
   "checkpoints": [
     {
       "indice": 0,
-      "lon": 24.81216,
-      "lat": 67.80534,
+      "lon": 24.8086,
+      "lat": 67.80437,
       "km": 0,
       "kmFisico": 0,
       "id": "inicio",
       "nombre": "Levi · Sirkka",
       "emoji": "🏁",
-      "pista": "El comienzo del invierno",
-      "desc": "Tu aventura nace en Sirkka, donde el centro de Levi combina bosques, colinas y deportes de invierno. En la ficción de Korva, una viajera te entrega una linterna y un viejo mapa: al otro lado de Laponia te espera el cielo iluminado.",
-      "datoRaro": "El circuito de referencia comienza en Sirkka, en el entorno de Levi.",
+      "pista": "La linterna del norte",
+      "desc": "Comenzás en Levi, uno de los centros de deportes de invierno de Laponia. En la ficción de Korva, encontrás una linterna en una cabaña de madera y una nota: seguí las huellas hasta donde el cielo se ilumine.",
+      "datoRaro": "La guía de Bikeland describe Levi como uno de los puntos naturales de partida.",
       "fuentes": [
         "https://www.bikeland.fi/en/arctic-by-cycle-pallas-yllastunturi-national-park-gravel-loop/",
         "https://www.bikeland.fi/en/arctic-by-cycle-pallas-yllastunturi-national-park-gravel-loop/"
       ]
     },
     {
-      "indice": 125,
-      "lon": 24.78851,
-      "lat": 67.9584,
-      "km": 19.887,
-      "kmFisico": 19.887,
-      "id": "ounas",
-      "nombre": "Valle del Ounas",
-      "emoji": "🌲",
-      "pista": "El corazón de la taiga",
-      "desc": "Al dejar Levi, la ruta sigue caminos del valle del río Ounas. Los bosques boreales forman una transición entre los ecosistemas templados y el norte sin árboles. Imaginá huellas que se pierden entre pinos cubiertos de nieve.",
-      "datoRaro": "El trazado publicado transita caminos de grava junto al río Ounas.",
-      "fuentes": [
-        "https://www.bikeland.fi/en/arctic-by-cycle-pallas-yllastunturi-national-park-gravel-loop/",
-        "https://www.bikeland.fi/en/arctic-by-cycle-pallas-yllastunturi-national-park-gravel-loop/"
-      ]
-    },
-    {
-      "indice": 438,
-      "lon": 24.43998,
-      "lat": 67.98707,
-      "km": 59.797,
-      "kmFisico": 59.797,
+      "indice": 110,
+      "lon": 24.61141,
+      "lat": 67.77681,
+      "km": 9.972,
+      "kmFisico": 9.972,
       "id": "taiga",
-      "nombre": "Bosques de Laponia",
+      "nombre": "Senderos de Levi",
+      "emoji": "🌲",
+      "pista": "El silencio blanco",
+      "desc": "El tramo de montaña entre Levi e Ylläs atraviesa bosques y senderos donde aparecen refugios. La nieve transforma el sonido del paisaje. En el relato de Korva, el silencio solo se interrumpe por las ramas y tus propios pasos.",
+      "datoRaro": "El camino publicado aprovecha parte de la ruta de bicicleta de montaña Ylläs–Levi.",
+      "fuentes": [
+        "https://www.bikeland.fi/en/arctic-by-cycle-pallas-yllastunturi-national-park-gravel-loop/",
+        "https://www.bikeland.fi/en/arctic-by-cycle-pallas-yllastunturi-national-park-gravel-loop/"
+      ]
+    },
+    {
+      "indice": 244,
+      "lon": 24.6449,
+      "lat": 67.70747,
+      "km": 20.092,
+      "kmFisico": 20.092,
+      "id": "refugios",
+      "nombre": "Bosque boreal",
       "emoji": "🦌",
       "pista": "Huellas en la nieve",
-      "desc": "Los renos son parte de la historia y la vida contemporánea del norte. Durante miles de años, los pueblos indígenas sámi han mantenido vínculos profundos con este paisaje; sus culturas siguen vivas y diversas. En nuestra historia ficticia, un reno aparece junto al sendero antes de desaparecer entre los árboles.",
-      "datoRaro": "La zona del parque es una transición ecológica donde el abeto alcanza su límite septentrional.",
+      "desc": "La taiga de Laponia alberga una mezcla de especies adaptadas al frío. Los renos forman parte de la historia y la vida actual del norte, especialmente de las culturas sámi. En la ficción de Korva, un reno cruza el sendero y desaparece antes de que puedas seguirlo.",
+      "datoRaro": "En el parque, el abeto llega cerca de su límite de distribución septentrional.",
       "fuentes": [
         "https://www.metsa.fi/wp-content/uploads/2021/04/Pallas_Yllastunturi-National-Park-description-EN.pdf",
         "https://www.bikeland.fi/en/arctic-by-cycle-pallas-yllastunturi-national-park-gravel-loop/"
       ]
     },
     {
-      "indice": 668,
-      "lon": 24.1762,
-      "lat": 68.01719,
-      "km": 82.966,
-      "kmFisico": 82.966,
-      "id": "pallasjarvi",
-      "nombre": "Entorno de Pallasjärvi",
-      "emoji": "❄️",
-      "pista": "El espejo dormido",
-      "desc": "El lago Pallas ofrece vistas de las elevaciones del parque nacional. En invierno, el paisaje puede transformarse por completo: la nieve amortigua el sonido y los lagos se congelan. En el relato de Korva, la linterna se refleja en un cristal de hielo.",
-      "datoRaro": "La ruta publicada pasa junto al lago Pallas.",
-      "fuentes": [
-        "https://www.bikeland.fi/en/arctic-by-cycle-pallas-yllastunturi-national-park-gravel-loop/",
-        "https://www.bikeland.fi/en/arctic-by-cycle-pallas-yllastunturi-national-park-gravel-loop/"
-      ]
-    },
-    {
-      "indice": 764,
-      "lon": 24.06468,
-      "lat": 68.04571,
-      "km": 93.669,
-      "kmFisico": 93.669,
+      "indice": 288,
+      "lon": 24.44398,
+      "lat": 67.72628,
+      "km": 31.537,
+      "kmFisico": 31.537,
       "id": "pallas",
-      "nombre": "Pallastunturi",
+      "nombre": "Camino de Ylläs",
       "emoji": "🏔️",
-      "pista": "El refugio de 1938",
-      "desc": "Las primeras iniciativas para proteger las colinas de Pallas se concretaron en 1938, cuando se creó uno de los primeros parques nacionales finlandeses. La protección se amplió en 2005. Estás cerca del centro de Pallastunturi, con un paisaje de cumbres redondeadas y bosques antiguos.",
-      "datoRaro": "El parque original de Pallas-Ounastunturi nació en 1938.",
+      "pista": "Guardianes del bosque",
+      "desc": "Las colinas de Pallas y Ylläs inspiraron iniciativas de conservación hace más de un siglo. En 1938 nació el parque de Pallas-Ounastunturi, que más tarde se amplió. En estos caminos, cada kilómetro te acerca a un paisaje que generaciones buscaron preservar.",
+      "datoRaro": "El parque original fue uno de los primeros de Finlandia.",
       "fuentes": [
         "https://www.luontoon.fi/en/articles/the-history-of-pallas-yllastunturi-national-park",
         "https://www.bikeland.fi/en/arctic-by-cycle-pallas-yllastunturi-national-park-gravel-loop/"
       ]
     },
     {
-      "indice": 939,
-      "lon": 24.0467,
-      "lat": 67.94427,
-      "km": 109.944,
-      "kmFisico": 109.944,
-      "id": "mustavaara",
-      "nombre": "Camino de Mustavaara",
-      "emoji": "📯",
-      "pista": "El correo del norte",
-      "desc": "El antiguo camino postal cruza Mustavaara hacia la región del lago Jerisjärvi. Imaginá a un mensajero de otra época, llevando noticias entre aldeas aisladas y atravesando el bosque cuando la luz del día era escasa. Tu propio mensaje es la distancia que vas dejando atrás.",
-      "datoRaro": "La ruta publicada utiliza el antiguo camino postal de Mustavaara.",
-      "fuentes": [
-        "https://www.bikeland.fi/en/arctic-by-cycle-pallas-yllastunturi-national-park-gravel-loop/",
-        "https://www.bikeland.fi/en/arctic-by-cycle-pallas-yllastunturi-national-park-gravel-loop/"
-      ]
-    },
-    {
-      "indice": 1186,
-      "lon": 23.67753,
-      "lat": 67.95789,
-      "km": 132.323,
-      "kmFisico": 132.323,
-      "id": "muonio",
-      "nombre": "Muonio",
-      "emoji": "🌉",
-      "pista": "La frontera del río",
-      "desc": "Llegás al entorno de Muonio, población situada en la frontera con Suecia. Los ríos del norte han sido vías de comunicación y patrimonio compartido entre comunidades. Después de tantos kilómetros, el pueblo representa un descanso simbólico antes del tramo más remoto.",
-      "datoRaro": "Muonio está junto a la frontera finlandesa-sueca.",
-      "fuentes": [
-        "https://www.bikeland.fi/en/arctic-by-cycle-pallas-yllastunturi-national-park-gravel-loop/",
-        "https://www.bikeland.fi/en/arctic-by-cycle-pallas-yllastunturi-national-park-gravel-loop/"
-      ]
-    },
-    {
-      "indice": 1357,
-      "lon": 23.67516,
-      "lat": 67.81881,
-      "km": 152.273,
-      "kmFisico": 152.273,
-      "id": "kangos",
-      "nombre": "Kangosjärvi",
+      "indice": 354,
+      "lon": 24.1617,
+      "lat": 67.70965,
+      "km": 45.601,
+      "kmFisico": 45.601,
+      "id": "peura",
+      "nombre": "Peurakaltio",
       "emoji": "🛖",
-      "pista": "La luz del refugio",
-      "desc": "El circuito atraviesa Kangosjärvi, donde la asociación local ha ofrecido alojamiento en una antigua escuela. En la historia inventada de Korva, el refugio guarda un cuaderno lleno de relatos de viajeros y una nota que dice: el norte premia a quien continúa.",
-      "datoRaro": "La guía del circuito menciona la antigua escuela como alojamiento.",
+      "pista": "El refugio cálido",
+      "desc": "Cerca de los bosques de Äkäskero, Peurakaltio conserva una tradición de alojamiento y descanso ligada a la vida forestal. En el capítulo ficticio de Korva, una taza caliente espera junto a la ventana y alguien te cuenta una historia del norte.",
+      "datoRaro": "En este lugar existe un café y un alojamiento de antiguos leñadores.",
       "fuentes": [
-        "https://www.bikeland.fi/en/arctic-by-cycle-pallas-yllastunturi-national-park-gravel-loop/",
+        "https://discovermuonio.fi/en/sight/peurakaltio/",
         "https://www.bikeland.fi/en/arctic-by-cycle-pallas-yllastunturi-national-park-gravel-loop/"
       ]
     },
     {
-      "indice": 1660,
-      "lon": 23.866588,
-      "lat": 67.659575,
-      "km": 184.497,
-      "kmFisico": 184.497,
-      "id": "renos",
-      "nombre": "Bosques de cría de renos",
-      "emoji": "🦌",
+      "indice": 405,
+      "lon": 24.16543,
+      "lat": 67.65885,
+      "km": 53.935,
+      "kmFisico": 53.935,
+      "id": "zorro",
+      "nombre": "Bosques de Kukas",
+      "emoji": "🦊",
       "pista": "El zorro de fuego",
-      "desc": "Los caminos entre Muonio e Ylläs atraviesan áreas de cría de renos. La tradición popular finlandesa relaciona el nombre de las auroras, revontulet, con el zorro de fuego. En el cuento de Korva, el zorro corre por el horizonte y su cola parece dibujar luces en el cielo.",
-      "datoRaro": "La leyenda del zorro pertenece al folclore finlandés; las auroras son un fenómeno físico.",
+      "desc": "En la tradición popular finlandesa, las auroras se asocian con un zorro mítico. Su cola parece lanzar destellos al cielo. En nuestro relato, el zorro te acompaña en los últimos kilómetros y desaparece justo cuando comienza a brillar la noche.",
+      "datoRaro": "Revontulet, el nombre finlandés de las auroras, se vincula con relatos del zorro de fuego.",
       "fuentes": [
         "https://www.ilmatieteenlaitos.fi/tulikettutarinoita",
         "https://www.bikeland.fi/en/arctic-by-cycle-pallas-yllastunturi-national-park-gravel-loop/"
       ]
     },
     {
-      "indice": 1985,
+      "indice": 456,
       "lon": 24.1567,
       "lat": 67.60384,
-      "km": 216,
-      "kmFisico": 216,
+      "km": 61,
+      "kmFisico": 61,
       "id": "meta",
       "nombre": "Äkäslompolo · Ylläs",
       "emoji": "🏅",
       "pista": "Bajo las auroras",
-      "desc": "Terminás al pie de Ylläs, cerca del pueblo de Äkäslompolo. La expedición reúne 216 kilómetros virtuales en un corredor real de Laponia. En el último capítulo ficticio, la linterna se apaga y el cielo se enciende. La llegada marca el final de tu viaje, no un regreso obligatorio a Levi.",
-      "datoRaro": "En Levi e Ylläs, el Instituto Meteorológico de Finlandia estima auroras en cerca de la mitad de las noches oscuras y despejadas.",
+      "desc": "Llegaste al entorno de Äkäslompolo, al pie de Ylläs. Después de 61 kilómetros virtuales, el paisaje se abre hacia las colinas de Laponia. En el último capítulo ficticio, apagás la linterna y contemplás un cielo verde que celebra tu llegada.",
+      "datoRaro": "El Instituto Meteorológico de Finlandia estima auroras en aproximadamente la mitad de las noches oscuras y despejadas de Ylläs.",
       "fuentes": [
         "https://en.ilmatieteenlaitos.fi/auroras-in-finland",
         "https://www.bikeland.fi/en/arctic-by-cycle-pallas-yllastunturi-national-park-gravel-loop/"
@@ -180,10 +129,10 @@
     "verificado": true,
     "fuenteGpxGeojson": "https://www.bikeland.fi/en/arctic-by-cycle-pallas-yllastunturi-national-park-gravel-loop/",
     "licencia": "GPX público para descarga; autorización comercial y redistribución no confirmadas. Piloto privado.",
-    "tipo": "Primer tramo del circuito Arctic by Cycle publicado: Sirkka a Äkäslompolo; no navegación"
+    "tipo": "Última etapa del circuito Arctic by Cycle, invertida: Levi a Äkäslompolo. No navegación."
   },
   "estilo": {
-    "resolucionKm": 0.32,
+    "resolucionKm": 0.16,
     "extensionKm": 22,
     "pisos": {
       "inicioBosqueM": 0,
@@ -205,7 +154,7 @@
     },
     "exageracion": 4.5,
     "atmosfera": {
-      "fusionBordeKm": 18,
+      "fusionBordeKm": 16,
       "horizonte": "#8296ad",
       "medio": "#345476",
       "cenit": "#122438",
