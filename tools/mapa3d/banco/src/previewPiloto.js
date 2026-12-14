@@ -106,7 +106,7 @@ function pintar(){
 function actualizar(){
   progreso.value=String(kmActual);
   avance.textContent=kmActual.toFixed(1)+' / '+kmMax+' km virtuales';
-  info.textContent='OSM: trazado auditado · '+kmMax+' km virtuales de prueba · Terreno Mapzen';
+  info.textContent=(escena.id==='finlandia'?'GPX Bikeland: trazado auditado':'OSM: trazado auditado')+' · '+kmMax+' km virtuales de prueba · Terreno Mapzen';
   encuadrar();actualizarRuta();pintar();
   window.KORVA_PREVIEW_METRICAS={
     listo:true,km:kmActual,kmMax,

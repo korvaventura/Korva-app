@@ -620,7 +620,8 @@ export function construirMundo(escena, horneado) {
   const terrenoMaterial = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.94, metalness: 0 });
   if (escena.atmosfera.fusionBordeKm) {
     const fundir = ['noruega','finlandia'].includes(escena.id);
-    if (fundir) { terrenoMaterial.transparent = true; terrenoMaterial.depthWrite = true; }
+    // Disolver con cobertura de píxeles sin pasar el terreno a la cola transparente.
+    // Así el progreso opaco se dibuja encima, también en la vista de prueba.
     // Niebla espacial: deja intacto el corredor y oculta el perímetro incluso
     // mirando desde arriba, independientemente de la profundidad de cámara.
     const c = datos.campo;
@@ -631,10 +632,10 @@ export function construirMundo(escena, horneado) {
       shader.fragmentShader = 'varying vec2 korvaXZ;\nuniform vec4 korvaLimites;\nuniform float korvaBruma;\n'+shader.fragmentShader.replace('#include <fog_fragment>',`#include <fog_fragment>
         #ifdef USE_FOG
         float margen = min(min(korvaXZ.x-korvaLimites.x,korvaLimites.y-korvaXZ.x),min(korvaXZ.y-korvaLimites.z,korvaLimites.w-korvaXZ.y));
-        ${fundir ? 'gl_FragColor.a *= smoothstep(0.0,korvaBruma,margen);' : 'gl_FragColor.rgb = mix(fogColor,gl_FragColor.rgb,smoothstep(0.0,korvaBruma,margen));'}
+        ${fundir ? 'float cobertura=smoothstep(0.0,korvaBruma,margen); float grano=fract(52.9829189*fract(dot(gl_FragCoord.xy,vec2(0.06711056,0.00583715)))); if(grano>cobertura) discard;' : 'gl_FragColor.rgb = mix(fogColor,gl_FragColor.rgb,smoothstep(0.0,korvaBruma,margen));'}
         #endif`);
     };
-    terrenoMaterial.customProgramCacheKey = () => fundir ? 'korva-bruma-alpha-v2' : 'korva-bruma-perimetral-v1';
+    terrenoMaterial.customProgramCacheKey = () => fundir ? 'korva-bruma-dither-v3' : 'korva-bruma-perimetral-v1';
   }
   grupo.add(new THREE.Mesh(geometriaTerreno(datos, conv, escena), terrenoMaterial));
   grupo.add(crearAguas(datos, conv, escena));

@@ -34,7 +34,12 @@ jobs:
       - name: Recortar GPX en Äkäslompolo y descargar relieve real
         run: |
           python3 -c "import json; p=json.load(open('/tmp/finlandia/recorrido.geojson')); p['geometry']['coordinates']=p['geometry']['coordinates'][1985:][::-1]; json.dump(p,open('tools/desafios/finlandia/recorrido.geojson','w'))"
-          python3 tools/desafios/descargarDEM.py tools/desafios/finlandia/recorrido.geojson /tmp/laguna.dem.json --zoom 11 --paso-km .16 --margen-km 32
+      - uses: actions/download-artifact@v4
+        with:
+          name: finlandia-dem-detallado
+          run-id: 49384737860
+          github-token: ${{ github.token }}
+          path: /tmp
       - name: Hornear relieve y paisaje invernal
         run: |
           cp tools/desafios/finlandia/recorrido.geojson /tmp/laguna.geojson
