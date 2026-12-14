@@ -21,6 +21,7 @@ import ViaAppiaPruebaScreen from './screens/ViaAppiaPruebaScreen';
 import DolomitasPruebaScreen from './screens/DolomitasPruebaScreen';
 import UyuniPruebaScreen from './screens/UyuniPruebaScreen';
 import MedellinPruebaScreen from './screens/MedellinPruebaScreen';
+import NoruegaPruebaScreen from './screens/NoruegaPruebaScreen';
 import AconcaguaPruebaScreen from './screens/AconcaguaPruebaScreen';
 import ElChaltenPruebaScreen from './screens/ElChaltenPruebaScreen';
 import LoginScreen from './screens/LoginScreen';
@@ -251,6 +252,7 @@ export default function App() {
         {esAdmin && __DEV__ && <Stack.Screen name="DolomitasPrueba" component={DolomitasPruebaScreen} />}
         {esAdmin && __DEV__ && <Stack.Screen name="UyuniPrueba" component={UyuniPruebaScreen} />}
         {esAdmin && __DEV__ && <Stack.Screen name="MedellinPrueba" component={MedellinPruebaScreen} />}
+        {esAdmin && __DEV__ && <Stack.Screen name="NoruegaPrueba" component={NoruegaPruebaScreen} />}
         {esAdmin && __DEV__ && <Stack.Screen name="AconcaguaPrueba" component={AconcaguaPruebaScreen} />}
         {esAdmin && __DEV__ && <Stack.Screen name="ElChaltenPrueba" component={ElChaltenPruebaScreen} />}
         {esAdmin && __DEV__ && <Stack.Screen name="SaludDiagnostico" component={SaludDiagnosticoScreen} />}

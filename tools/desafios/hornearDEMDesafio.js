@@ -27,6 +27,8 @@ function hornearReal(manifestPath,geoPath,demPath,destino){
  escena.mundo={extensionKm:Math.min(27,disponible-2),crecimiento:1.3,
    pasoContextoKm:completo?.85:1.25,radioContextoKm:completo?42:32};
  escena.atmosfera={...escena.atmosfera,bordePorProfundidad:true,cerca:1.1,lejos:2.4,...(completo?{fusionBordeKm:12,horizonte:'#a0b3bc'}:{})};
+ if(manifest.estilo.mar){escena.mar=manifest.estilo.mar;escena.agua={...escena.agua,...manifest.estilo.agua};escena.corredor={...escena.corredor,respetarAgua:true};}
+ escena.atmosfera={...escena.atmosfera,...manifest.estilo.atmosfera};
  const baseDEM=cargarDEM(demPath,escena.centro);
  const relieve=baseDEM;
  const conDEM=adjuntarRelieve(escena,relieve);
