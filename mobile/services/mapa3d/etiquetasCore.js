@@ -21,7 +21,7 @@ function seSuperponen(a, b) {
 
 // items: [{ id, x, y, texto, prioridad }] con (x, y) = centro del pin en px.
 // Devuelve { [id]: { lado, x, y, w, h } } con la caja de la etiqueta.
-function ubicarEtiquetas(items, ancho, alto, { radioPin = 9, ocupados = [], ocultarSiNoCabe = false, preferidas = {} } = {}) {
+function ubicarEtiquetas(items, ancho, alto, { radioPin = 9, ocupados = [], ocultarSiNoCabe = false, preferidas = {}, distanciaMaxima = Infinity } = {}) {
   const cajas = [...ocupados];
   items.forEach((it) => cajas.push({ x: it.x - radioPin, y: it.y - radioPin, w: radioPin * 2, h: radioPin * 2 }));
   const orden = [...items].sort((a, b) => (b.prioridad || 0) - (a.prioridad || 0));
@@ -59,7 +59,8 @@ function ubicarEtiquetas(items, ancho, alto, { radioPin = 9, ocupados = [], ocul
       );
     }
     const dentro = (c) => c.x >= MARGEN && c.y >= MARGEN && c.x + w <= ancho - MARGEN && c.y + h <= alto - MARGEN;
-    const libre = (c) => !cajas.some((o) => seSuperponen({ ...c, w, h }, o));
+    const cerca = (c) => Math.hypot(it.x-Math.max(c.x,Math.min(c.x+w,it.x)),it.y-Math.max(c.y,Math.min(c.y+h,it.y))) <= distanciaMaxima;
+    const libre = (c) => cerca(c) && !cajas.some((o) => seSuperponen({ ...c, w, h }, o));
     let elegido = candidatos.find((c) => dentro(c) && libre(c));
     if (!elegido && ocultarSiNoCabe) {
       // Última opción: buscar un hueco cercano entre controles y otros nombres.

@@ -7,7 +7,8 @@ import {
   geometriaTramo, materialesRuta, posicionEnKm
 } from '../../../../mobile/components/mapa3d/construirMundo';
 
-const escena = require('./previewData/escena3d.js');
+const { vistaDolomitas } = require('../../../../mobile/services/mapa3d/vistaDolomitasCore');
+const escena = vistaDolomitas(require('./previewData/escena3d.js'));
 const horneado = require('./previewData/horneado3d.js');
 const destino = document.querySelector('#visor');
 const info = document.querySelector('#info');
@@ -45,7 +46,7 @@ const rutaGrupo=new THREE.Group();
 scene.add(rutaGrupo);
 let kmActual=0;
 let seleccionado=null;
-let control={zoom:1,azimut:0,elevacion:0,objetivo:[...objetivoGeneral]};
+let control={zoom:escena.camara.zoomGeneral ?? 1,azimut:0,elevacion:0,objetivo:[...objetivoGeneral]};
 const fijar=(geometry,material)=>{
   if(!geometry)return;
   // Superponer la línea solo en la PREVISUALIZACIÓN para detectar saltos
@@ -89,7 +90,7 @@ function encuadrar(){
     control.zoom=.65;
   }else{
     control.objetivo=[...objetivoGeneral];
-    control.zoom=1;
+    control.zoom=escena.camara.zoomGeneral ?? 1;
   }
 }
 function pintar(){
@@ -145,11 +146,11 @@ try{
   actualizar();
   if(escena.atmosfera.aurora || escena.atmosfera.sinNiebla){
     window.KORVA_PRUEBA_LIMITES=()=>{
-      const fuera={zoom:12,azimut:0,elevacion:0,objetivo:[1000,0,-1000]};
+      const fuera={zoom:12,azimut:10,elevacion:0,objetivo:[1000,0,-1000]};
       const cam=new THREE.PerspectiveCamera();
       configurarCamara(cam,escena,.65,fuera,mundo);
       const min=Math.min(Math.hypot(fuera.objetivo[0]-escena.camara.objetivo[0],fuera.objetivo[2]-escena.camara.objetivo[2]),...mundo.datos.ruta.map(p=>Math.hypot(fuera.objetivo[0]-mundo.conv.x(p.x),fuera.objetivo[2]-mundo.conv.z(p.z))));
-      return {zoom:fuera.zoom,distanciaAlCorredor:min,nieblaNear:mundo.niebla.near};
+      return {zoom:fuera.zoom,distanciaAlCorredor:min,nieblaNear:mundo.niebla.near,giro:fuera.azimut};
     };
   }
   document.body.dataset.ready='true';

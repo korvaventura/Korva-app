@@ -5,7 +5,8 @@ import MapaRecorrido3D from '../components/MapaRecorrido3D';
 import { HistoriaInline, SelectorCheckpoints } from './MapaRecorrido';
 const { estadoJourney } = require('../services/mapa3d/journeyCore');
 const historia = require('../services/desafios/dolomitas');
-const cargar = () => require('../services/mapa3d/pruebaDolomitasDatos');
+const { vistaDolomitas } = require('../services/mapa3d/vistaDolomitasCore');
+const cargar = () => { const datos=require('../services/mapa3d/pruebaDolomitasDatos'); return datos ? {...datos,escena:vistaDolomitas(datos.escena)} : null; };
 export default function DolomitasPruebaScreen({navigation}) {
  const insets=useSafeAreaInsets();
  const [datos]=useState(()=>__DEV__?cargar():null);

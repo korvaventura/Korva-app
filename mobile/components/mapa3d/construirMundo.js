@@ -845,7 +845,10 @@ export const materialesRuta = {
 export function configurarCamara(camara, escena, aspecto, control = {}, mundo = null) {
   const c = escena.camara;
   const el = THREE.MathUtils.clamp(THREE.MathUtils.degToRad(c.elevacionGrados) + (control.elevacion || 0), c.elevacionMinGrados==null?-Infinity:THREE.MathUtils.degToRad(c.elevacionMinGrados), c.elevacionMaxGrados==null?Infinity:THREE.MathUtils.degToRad(c.elevacionMaxGrados));
-  const az = THREE.MathUtils.degToRad(c.azimutGrados) + (control.azimut || 0);
+  const limiteAz = c.azimutMaxGrados == null ? Infinity : THREE.MathUtils.degToRad(c.azimutMaxGrados);
+  const giro = THREE.MathUtils.clamp(control.azimut || 0,-limiteAz,limiteAz);
+  if (c.azimutMaxGrados != null) control.azimut = giro;
+  const az = THREE.MathUtils.degToRad(c.azimutGrados) + giro;
   const ajuste = Math.max(1, (c.aspectoReferencia || 1.0) / Math.max(0.3, aspecto));
   const limitarCorredor=!!escena.atmosfera?.sinNiebla || (!!escena.atmosfera?.aurora && ['noruega','finlandia'].includes(escena.id));
   const zoom=THREE.MathUtils.clamp(control.zoom || 1,c.zoomMin ?? .5,limitarCorredor?Math.min(c.zoomMax??1.7,1.12):(c.zoomMax??1.7));
@@ -857,7 +860,7 @@ export function configurarCamara(camara, escena, aspecto, control = {}, mundo = 
     const candidatos=[{x:c.objetivo[0],z:c.objetivo[2]},...mundo.datos.ruta.map(p=>({x:mundo.conv.x(p.x),z:mundo.conv.z(p.z)}))];
     let cercano=candidatos[0],min=Infinity;
     for(const p of candidatos){const delta=(tx-p.x)**2+(tz-p.z)**2;if(delta<min){min=delta;cercano=p;}}
-    const distancia=Math.sqrt(min),radio=escena.id==='noruega'?1.15:1.45;
+    const distancia=Math.sqrt(min),radio=c.radioPan ?? (escena.id==='noruega'?1.15:1.45);
     if(distancia>radio){const t=radio/distancia;tx=cercano.x+(tx-cercano.x)*t;tz=cercano.z+(tz-cercano.z)*t;}
     // Sin acumulación invisible de gestos al alcanzar el límite.
     control.objetivo=[tx,ty,tz];control.zoom=zoom;

@@ -65,6 +65,8 @@ try:
             assert limites is not None, 'Falta la prueba de límites de cámara'
             if limites:
                 assert limites['zoom']<=1.12 and limites['distanciaAlCorredor']<=1.46 and limites['nieblaNear']>=1000, limites
+                if os.environ.get('LIMITES')=='1':
+                    assert limites['zoom']<=1.02 and limites['distanciaAlCorredor']<=.86 and abs(limites['giro'])<=.56, limites
                 print('Límites de cámara aprobados:',limites)
             page.locator('#reset').click()
             page.set_viewport_size({'width':430,'height':932})

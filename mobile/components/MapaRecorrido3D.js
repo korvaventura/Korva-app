@@ -20,6 +20,7 @@ import { buscarAncla, anclaLlegada, controlAncla, interpolarLlegada, tituloAncla
 import { crearCorteRuta, crearFraccionRuta } from '../services/mapa3d/rutaPlaybackCore';
 import { AJUSTES_MAPA } from '../services/mapa3d/ajustesInteraccion';
 import { duracionReplay, controlInicialReplay, seguirReplay } from '../services/mapa3d/replayCamaraCore';
+import { idsEtiquetasCompactas } from '../services/mapa3d/vistaDolomitasCore';
 import { ubicarEtiquetas, seSuperponen, separarPinesCercanos, cajasDePines, guiaEtiqueta } from '../services/mapa3d/etiquetasCore';
 import {
   actualizarAtmosfera,
@@ -624,17 +625,18 @@ export default function MapaRecorrido3D({
     // Durante el playback la cámara se mueve cada frame. Recalcular el
     // algoritmo de colisiones hace que una etiqueta salte entre dos posiciones
     // y visualmente "titile". En replay usamos un anclaje determinista.
+    const idsCompactos = escena.etiquetasCompactas ? idsEtiquetasCompactas(journey.checkpoints, seleccionadoId) : null;
     const etiquetas = ubicarEtiquetas(
           pinesVisibles.filter((p) => reproduciendo && replayPorHitos
             ? p.cp.id === rotulos.actual?.id
-            : (!escena.capitulos?.length && !escena.atmosfera?.aurora) || p.cp.id === seleccionadoId
+            : idsCompactos ? idsCompactos.has(p.cp.id) : (!escena.capitulos?.length && !escena.atmosfera?.aurora) || p.cp.id === seleccionadoId
             || p.cp.id === journey.checkpoints[0]?.id || p.estadoJourney === 'proximo'
             || (escena.etiquetaFinal && p.cp.id === journey.checkpoints.at(-1)?.id)
             || p.cp.id === journey.checkpoints.filter(cp => cp.estadoJourney === 'conquistado').at(-1)?.id)
             .map((p) => ({ id: p.cp.id, x: p.cabeza.x, y: p.cabeza.y, texto: p.cp.nombre?.toUpperCase(), prioridad: p.cp.id === seleccionadoId ? 4 : p.estadoJourney === 'proximo' ? 3 : p.desbloqueado ? 2 : 1 })),
           tam.w,
           tam.h,
-          { ocupados, ocultarSiNoCabe: true, preferidas:etiquetasPreviasRef.current },
+          { ocupados, ocultarSiNoCabe: true, preferidas:etiquetasPreviasRef.current, ...(idsCompactos ? { distanciaMaxima:34 } : {}) },
         );
     const preferidas={};
     for(const p of pinesVisibles) {
@@ -922,6 +924,7 @@ export default function MapaRecorrido3D({
           {overlay.pines.map(({ cp, km, cabeza, base, desbloqueado, estadoJourney }) => {
             const sel = cp.id === seleccionadoId;
             const caja = overlay.etiquetas[cp.id];
+            const mini = escena.etiquetasCompactas && !caja && !sel && estadoJourney !== 'proximo';
             const presionar = () => seleccionarCheckpoint(cp);
             return (
               <View key={cp.id} pointerEvents="box-none" style={StyleSheet.absoluteFill}>
@@ -931,11 +934,11 @@ export default function MapaRecorrido3D({
                   onPress={presionar}
                   accessibilityRole="button" accessibilityLabel={`Checkpoint ${cp.nombre}`}
                   hitSlop={{ top: 14, bottom: 14, left: 14, right: 14 }}
-                  style={[styles.pin, sel && styles.pinSel, desbloqueado ? styles.pinActivo : styles.pinBloqueado, estadoJourney === 'proximo' && styles.pinProximo, { left: cabeza.x - (sel ? 11 : 8), top: cabeza.y - (sel ? 11 : 8) }]}
+                  style={[styles.pin, sel && styles.pinSel, desbloqueado ? styles.pinActivo : styles.pinBloqueado, estadoJourney === 'proximo' && styles.pinProximo, mini && styles.pinMini, { left: cabeza.x - (sel ? 11 : mini ? 5 : 8), top: cabeza.y - (sel ? 11 : mini ? 5 : 8) }]}
                 >
                   {sel && <View style={styles.pinNucleo} />}
                 </TouchableOpacity>
-                {escena.etiquetasSeparadas && caja && !overlay.zonasHud.some((zona) => seSuperponen(caja, zona)) && (() => {
+                {escena.etiquetasSeparadas && !escena.etiquetasCompactas && caja && !overlay.zonasHud.some((zona) => seSuperponen(caja, zona)) && (() => {
                   const guia = guiaEtiqueta(cabeza, caja);
                   return guia && (
                     <View pointerEvents="none" style={[styles.guiaEtiqueta, { left: guia.x, top: guia.y, width: guia.largo, transform: [{ translateX: -guia.largo / 2 }, { rotate: `${guia.angulo}rad` }, { translateX: guia.largo / 2 }] }]} />
@@ -1089,6 +1092,7 @@ const styles = StyleSheet.create({
   pinActivo: { backgroundColor: colors.brandOrange, borderWidth: 2, borderColor: '#FFFFFF' },
   pinBloqueado: { backgroundColor: '#13283D', borderWidth: 1.5, borderColor: '#8DA4B8' },
   pinProximo: { borderColor: colors.brandOrangeSoft, borderWidth: 2, shadowColor: colors.brandOrange, shadowOpacity: 0.8, shadowRadius: 7 },
+  pinMini: { width: 10, height: 10, borderRadius: 5, borderWidth: 1 },
   pinSel: { width: 22, height: 22, borderRadius: 11, borderWidth: 3, borderColor: '#FFFFFF', shadowColor: colors.brandOrange, shadowOpacity: 0.9, shadowRadius: 8 },
   pinNucleo: { width: 6, height: 6, borderRadius: 3, backgroundColor: '#FFFFFF' },
 
