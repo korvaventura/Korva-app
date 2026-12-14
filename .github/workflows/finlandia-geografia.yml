@@ -1,0 +1,45 @@
+name: Korva Finlandia - auditoría geográfica
+on:
+  push:
+    branches: [feat/finlandia-piloto]
+    paths: ['.github/workflows/finlandia-geografia.yml']
+permissions:
+  contents: read
+jobs:
+  geografia:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Obtener y medir GPX publicado
+        run: |
+          mkdir -p /tmp/finlandia
+          python3 - <<'PY'
+          import urllib.request, xml.etree.ElementTree as ET, math, json, pathlib
+          base='https://www.bikeland.fi/wp-admin/admin-ajax.php?action=loadGPXFile&id=11265'
+          for url in [base+'&lang=en',base+'&lang=fi',base]:
+            try:
+              req=urllib.request.Request(url,headers={'User-Agent':'Mozilla/5.0','Referer':'https://www.bikeland.fi/en/arctic-by-cycle-pallas-yllastunturi-national-park-gravel-loop/'})
+              raw=urllib.request.urlopen(req,timeout=25).read()
+              root=ET.fromstring(raw)
+              assert root.tag.split('}')[-1]=='gpx'
+              segs=[[ [float(p.attrib['lon']),float(p.attrib['lat'])] for p in s if p.tag.split('}')[-1]=='trkpt'] for s in root.iter() if s.tag.split('}')[-1]=='trkseg']
+              pts=[p for s in segs for p in s]
+              def dist(a,b):
+                x,y=map(math.radians,a); X,Y=map(math.radians,b)
+                return 12742.0176*math.asin(min(1,math.sqrt(math.sin((Y-y)/2)**2+math.cos(y)*math.cos(Y)*math.sin((X-x)/2)**2)))
+              ds=[dist(a,b) for a,b in zip(pts,pts[1:])]
+              assert len(pts)>100 and 240<sum(ds)<310 and max(ds)<2.5 and dist(pts[0],pts[-1])<2
+              assert all(66<y<70 and 20<x<27 for x,y in pts)
+              pathlib.Path('/tmp/finlandia/original.gpx').write_bytes(raw)
+              pathlib.Path('/tmp/finlandia/recorrido.geojson').write_text(json.dumps({'type':'Feature','geometry':{'type':'LineString','coordinates':pts},'properties':{'source':url}}))
+              report={'km':sum(ds),'points':len(pts),'segments':len(segs),'maxGapKm':max(ds),'start':pts[0],'end':pts[-1],'source':url}
+              pathlib.Path('/tmp/finlandia/reporte.json').write_text(json.dumps(report))
+              print(report);break
+            except Exception as ex: print(url,type(ex).__name__,str(ex))
+          else: raise SystemExit('GPX no verificable; no se fabricará un trazado')
+          PY
+      - uses: actions/upload-artifact@v4
+        with:
+          name: finlandia-geografia
+          path: /tmp/finlandia/
+          if-no-files-found: error
