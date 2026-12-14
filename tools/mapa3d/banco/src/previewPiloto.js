@@ -50,7 +50,7 @@ const fijar=(geometry,material)=>{
   if(!geometry)return;
   // Superponer la línea solo en la PREVISUALIZACIÓN para detectar saltos
   // y que el terreno tosco no oculte el recorrido durante revisión.
-  if(escena.atmosfera.aurora) material.transparent=true;
+  if(escena.atmosfera.aurora || escena.atmosfera.sinNiebla) material.transparent=true;
   material.depthTest=false;
   material.depthWrite=false;
   const mesh=new THREE.Mesh(geometry,material);
@@ -143,7 +143,7 @@ renderer.domElement.addEventListener('wheel',e=>{e.preventDefault();control.zoom
 window.addEventListener('resize',pintar);
 try{
   actualizar();
-  if(escena.atmosfera.aurora){
+  if(escena.atmosfera.aurora || escena.atmosfera.sinNiebla){
     window.KORVA_PRUEBA_LIMITES=()=>{
       const fuera={zoom:12,azimut:0,elevacion:0,objetivo:[1000,0,-1000]};
       const cam=new THREE.PerspectiveCamera();

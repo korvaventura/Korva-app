@@ -118,7 +118,7 @@ function Ruta({ mundo, escena, progresoRef, detalle = false }) {
     brillo: materialesRuta.brillo(escena.colorRuta || (escena.id === 'dubrovnik' ? '#44F2DC' : colors.brandOrange)),
   }), []);
   // La malla boreal se funde por alpha; las cintas siguen encima con depthTest.
-  if (escena.atmosfera?.aurora) mats.hecho.transparent = true;
+  if (escena.atmosfera?.aurora || escena.atmosfera?.sinNiebla) mats.hecho.transparent = true;
   const avanceContinuo = useMemo(() => ({ value: 0 }), []);
   if (escena.rutaContinua) {
     configurarRutaContinua(mats.pendiente, avanceContinuo, false);

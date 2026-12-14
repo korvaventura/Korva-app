@@ -670,7 +670,7 @@ export function construirMundo(escena, horneado) {
   const grupo = new THREE.Group();
   const terrenoMaterial = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.94, metalness: 0 });
   if (escena.atmosfera.fusionBordeKm) {
-    const fundir = ['noruega','finlandia'].includes(escena.id);
+    const fundir = escena.atmosfera.sinNiebla || ['noruega','finlandia'].includes(escena.id);
     if (fundir) { terrenoMaterial.transparent = true; terrenoMaterial.depthWrite = true; }
     // Niebla espacial: deja intacto el corredor y oculta el perímetro incluso
     // mirando desde arriba, independientemente de la profundidad de cámara.
@@ -751,7 +751,7 @@ export function profundidadBordeVisible(mundo, camara) {
 export function actualizarAtmosfera(mundo, escena, camara) {
   const atm = escena.atmosfera;
   mundo.cielo.position.copy(camara.position);
-  if (atm.aurora && ['noruega','finlandia'].includes(escena.id)) {
+  if (atm.sinNiebla || (atm.aurora && ['noruega','finlandia'].includes(escena.id))) {
     // No se cubre el recorrido con niebla de cámara. Solo fundido espacial
     // en la periferia de la malla, fuera de la zona útil del desafío.
     mundo.niebla.near=1000; mundo.niebla.far=1100; return;
@@ -847,11 +847,11 @@ export function configurarCamara(camara, escena, aspecto, control = {}, mundo = 
   const el = THREE.MathUtils.clamp(THREE.MathUtils.degToRad(c.elevacionGrados) + (control.elevacion || 0), c.elevacionMinGrados==null?-Infinity:THREE.MathUtils.degToRad(c.elevacionMinGrados), c.elevacionMaxGrados==null?Infinity:THREE.MathUtils.degToRad(c.elevacionMaxGrados));
   const az = THREE.MathUtils.degToRad(c.azimutGrados) + (control.azimut || 0);
   const ajuste = Math.max(1, (c.aspectoReferencia || 1.0) / Math.max(0.3, aspecto));
-  const boreal=!!escena.atmosfera?.aurora && ['noruega','finlandia'].includes(escena.id);
-  const zoom=THREE.MathUtils.clamp(control.zoom || 1,c.zoomMin ?? .5,boreal?Math.min(c.zoomMax??1.7,1.12):(c.zoomMax??1.7));
+  const limitarCorredor=!!escena.atmosfera?.sinNiebla || (!!escena.atmosfera?.aurora && ['noruega','finlandia'].includes(escena.id));
+  const zoom=THREE.MathUtils.clamp(control.zoom || 1,c.zoomMin ?? .5,limitarCorredor?Math.min(c.zoomMax??1.7,1.12):(c.zoomMax??1.7));
   const d = c.distancia * ajuste * zoom;
   let [tx, ty, tz] = control.objetivo || c.objetivo;
-  if(boreal && mundo){
+  if(limitarCorredor && mundo){
     // El centro puede desplazarse por todo el itinerario, nunca escapar al océano.
     // Incluir el centro general conserva el encuadre inicial incluso en una ruta curva.
     const candidatos=[{x:c.objetivo[0],z:c.objetivo[2]},...mundo.datos.ruta.map(p=>({x:mundo.conv.x(p.x),z:mundo.conv.z(p.z)}))];

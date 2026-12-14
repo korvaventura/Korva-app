@@ -60,11 +60,12 @@ try:
         page.mouse.move(box["x"]+box["width"]*.85,box["y"]+box["height"]*.18,steps=12)
         page.mouse.up()
         page.screenshot(path=str(OUT/"orbita_exterior.png"),full_page=True)
-        if os.environ.get('BOREAL')=='1':
+        if os.environ.get('BOREAL')=='1' or os.environ.get('LIMITES')=='1':
             limites=page.evaluate('window.KORVA_PRUEBA_LIMITES ? window.KORVA_PRUEBA_LIMITES() : null')
+            assert limites is not None, 'Falta la prueba de límites de cámara'
             if limites:
                 assert limites['zoom']<=1.12 and limites['distanciaAlCorredor']<=1.46 and limites['nieblaNear']>=1000, limites
-                print('Límites boreales aprobados:',limites)
+                print('Límites de cámara aprobados:',limites)
             page.locator('#reset').click()
             page.set_viewport_size({'width':430,'height':932})
             page.wait_for_timeout(500)

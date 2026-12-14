@@ -301,6 +301,21 @@
       "nieve": "#edf1f5",
       "sombra": "#dce3e6"
     },
-    "exageracion": 2.3
+    "exageracion": 2.3,
+    "atmosfera": {
+      "sinNiebla": true,
+      "fusionBordeKm": 10,
+      "horizonte": "#688d99",
+      "medio": "#7ba9ca",
+      "cenit": "#427ab0",
+      "resplandor": "#e2e9df"
+    },
+    "camara": {
+      "elevacionMinGrados": 44,
+      "elevacionMaxGrados": 82,
+      "zoomMin": 0.62,
+      "zoomMax": 1.12,
+      "protegerTerreno": true
+    }
   }
 }
