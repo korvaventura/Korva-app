@@ -270,9 +270,9 @@ function crearCieloBoreal(escena) {
       uniform float fase;
       float hash(vec2 v){return fract(sin(dot(v,vec2(127.1,311.7)))*43758.5453);}
       vec3 curtain(float az,float y,float off,vec3 green,vec3 violet){
-        float b=.025+off+.022*sin(az*3.0+fase)+.012*sin(az*8.0+fase)+.005*sin(az*17.0);
+        float b=.006+off+.018*sin(az*3.0+fase)+.009*sin(az*8.0+fase)+.005*sin(az*17.0);
         float h=y-b;
-        float fade=smoothstep(-.012,.006,h)*(1.0-smoothstep(.10,.22,h));
+        float fade=smoothstep(-.012,.006,h)*(1.0-smoothstep(.060,.15,h));
         float folds=.50+.50*sin(az*41.0+6.0*sin(az*11.0)+fase);
         float light=(.38+.62*folds)*(.7+.3*sin(az*5.0+fase));
         float beam=exp(-abs(h-.012)*20.0);
@@ -281,12 +281,12 @@ function crearCieloBoreal(escena) {
       }
       void main(){
         vec3 dir=normalize(vDir); float y=dir.y,az=atan(dir.z,dir.x);
-        vec3 col=mix(horizonte,medio,smoothstep(.0,.14,y));
+        vec3 col=mix(horizonte,medio,smoothstep(.0,.10,y));
         col=mix(col,cenit,smoothstep(.14,.65,y));
         if(y>0.0){
           vec3 green=vec3(.025,.82,.36); vec3 blue=vec3(.10,.35,.84); vec3 magenta=vec3(.32,.045,.60);
           col+=curtain(az,y,0.0,green,blue)*.94;
-          col+=curtain(az+1.3,y,.067,vec3(.025,.62,.49),magenta)*.60;
+          col+=curtain(az+1.3,y,.032,vec3(.025,.62,.49),magenta)*.60;
           vec2 grid=vec2((az+3.14159)*180.0,y*460.0);
           float star=step(.994,hash(floor(grid)))*(1.0-smoothstep(.05,.33,length(fract(grid)-.5)));
           col+=vec3(.45,.57,.78)*star*smoothstep(.05,.18,y);
@@ -664,8 +664,7 @@ export function construirMundo(escena, horneado) {
   const terrenoMaterial = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.94, metalness: 0 });
   if (escena.atmosfera.fusionBordeKm) {
     const fundir = ['noruega','finlandia'].includes(escena.id);
-    // Disolver con cobertura de píxeles sin pasar el terreno a la cola transparente.
-    // Así el progreso opaco se dibuja encima, también en la vista de prueba.
+    if (fundir) { terrenoMaterial.transparent = true; terrenoMaterial.depthWrite = true; }
     // Niebla espacial: deja intacto el corredor y oculta el perímetro incluso
     // mirando desde arriba, independientemente de la profundidad de cámara.
     const c = datos.campo;
@@ -676,10 +675,10 @@ export function construirMundo(escena, horneado) {
       shader.fragmentShader = 'varying vec2 korvaXZ;\nuniform vec4 korvaLimites;\nuniform float korvaBruma;\n'+shader.fragmentShader.replace('#include <fog_fragment>',`#include <fog_fragment>
         #ifdef USE_FOG
         float margen = min(min(korvaXZ.x-korvaLimites.x,korvaLimites.y-korvaXZ.x),min(korvaXZ.y-korvaLimites.z,korvaLimites.w-korvaXZ.y));
-        ${fundir ? 'float cobertura=smoothstep(0.0,korvaBruma,margen); float grano=fract(52.9829189*fract(dot(gl_FragCoord.xy,vec2(0.06711056,0.00583715)))); if(grano>cobertura) discard;' : 'gl_FragColor.rgb = mix(fogColor,gl_FragColor.rgb,smoothstep(0.0,korvaBruma,margen));'}
+        ${fundir ? 'gl_FragColor.a *= smoothstep(0.0,korvaBruma,margen);' : 'gl_FragColor.rgb = mix(fogColor,gl_FragColor.rgb,smoothstep(0.0,korvaBruma,margen));'}
         #endif`);
     };
-    terrenoMaterial.customProgramCacheKey = () => fundir ? 'korva-bruma-dither-v3' : 'korva-bruma-perimetral-v1';
+    terrenoMaterial.customProgramCacheKey = () => fundir ? 'korva-bruma-alpha-v4' : 'korva-bruma-perimetral-v1';
   }
   grupo.add(new THREE.Mesh(geometriaTerreno(datos, conv, escena), terrenoMaterial));
   grupo.add(crearAguas(datos, conv, escena));

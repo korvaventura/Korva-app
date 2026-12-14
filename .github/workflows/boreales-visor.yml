@@ -1,4 +1,5 @@
 name: Korva - colección boreal piloto
+# Revisión de encuadre vertical; mismos DEM auditados.
 on:
   push:
     branches: [feat/finlandia-piloto]

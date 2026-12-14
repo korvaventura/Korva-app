@@ -50,6 +50,7 @@ const fijar=(geometry,material)=>{
   if(!geometry)return;
   // Superponer la línea solo en la PREVISUALIZACIÓN para detectar saltos
   // y que el terreno tosco no oculte el recorrido durante revisión.
+  if(escena.atmosfera.aurora) material.transparent=true;
   material.depthTest=false;
   material.depthWrite=false;
   const mesh=new THREE.Mesh(geometry,material);
