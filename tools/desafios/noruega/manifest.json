@@ -314,7 +314,7 @@
       "oceanoContinuo": true,
       "color": "#286178",
       "opacidad": 1,
-      "elevacionM": 0.2
+      "elevacionM": 1.5
     },
     "atmosfera": {
       "fusionBordeKm": 12,

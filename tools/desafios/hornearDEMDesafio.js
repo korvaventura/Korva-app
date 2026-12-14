@@ -30,7 +30,7 @@ function hornearReal(manifestPath,geoPath,demPath,destino){
  if(manifest.estilo.mar){escena.mar=manifest.estilo.mar;escena.agua={...escena.agua,...manifest.estilo.agua};escena.corredor={...escena.corredor,respetarAgua:true};}
  escena.atmosfera={...escena.atmosfera,...manifest.estilo.atmosfera};
  const baseDEM=cargarDEM(demPath,escena.centro);
- const relieve=baseDEM;
+ const relieve=manifest.estilo.mar ? (x,z)=>{const r=baseDEM(x,z);return r.h<=0 ? {h:Math.min(-1,r.h),agua:0} : r;} : baseDEM;
  const conDEM=adjuntarRelieve(escena,relieve);
  const altura=relieve(0,0).h;
  escena.camara={...escena.camara,elevacionGrados:completo?65:58,distancia:completo?15:10.5,...(completo?{azimutGrados:180,elevacionMinGrados:42,elevacionMaxGrados:82,zoomMin:.62,zoomMax:1.23,protegerTerreno:true}:{}),objetivo:[0,altura/1000*escena.exageracion/escena.kmPorUnidad+.15,0]};
@@ -57,7 +57,7 @@ function hornearReal(manifestPath,geoPath,demPath,destino){
   kmMeta:roundtrip.ruta.at(-1).km,
   publicado:false,avisos:[
    'Escena experimental con checkpoints geográficos; solo piloto.',
-   'Ruta OSM: '+geografia.resumen.kmGeograficos+' km; objetivo virtual '+manifest.distanciaKm+' km.',
+   'Ruta cartográfica: '+geografia.resumen.kmGeograficos+' km; objetivo virtual '+manifest.distanciaKm+' km.',
    'Los datos DEM públicos no sustituyen cartografía de precisión ni navegación.',
    'La aplicación y los usuarios existentes no fueron modificados.'
   ]

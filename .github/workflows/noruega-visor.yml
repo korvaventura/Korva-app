@@ -34,7 +34,12 @@ jobs:
       - name: Preparar traza auditada y DEM
         run: |
           python3 -c "import json; p=json.load(open('/tmp/noruega/segmentos.json')); assert len(p)==1; json.dump(dict(type='Feature',geometry=dict(type='LineString',coordinates=p[0]),properties={}),open('tools/desafios/noruega/recorrido.geojson','w'))"
-          python3 tools/desafios/descargarDEM.py tools/desafios/noruega/recorrido.geojson /tmp/laguna.dem.json --zoom 10 --paso-km .32 --margen-km 30
+      - uses: actions/download-artifact@v4
+        with:
+          name: noruega-dem-detallado
+          run-id: 49381545129
+          github-token: ${{ github.token }}
+          path: /tmp
       - name: Hornear relieve de mayor detalle y agua real
         run: |
           cp tools/desafios/noruega/recorrido.geojson /tmp/laguna.geojson
@@ -66,7 +71,7 @@ jobs:
       - name: Preparar vista web portable
         run: |
           mkdir -p /tmp/korva-preview-web/dist
-          sed -e 's/Travesía de El Chaltén/Noruega · Lofoten bajo las auroras/g' -e 's/El Chaltén/Noruega/g' -e 's/122/274/g' -e 's/121,274/274,041/g' -e 's/14 checkpoints/16 checkpoints/g' tools/mapa3d/banco/piloto.html > /tmp/korva-preview-web/index.html
+          sed -e 's/Travesía de El Chaltén/Noruega · Lofoten bajo las auroras/g' -e 's/El Chaltén/Noruega/g' -e 's/122/274/g' -e 's/121,274/274,041/g' -e 's/14 checkpoints/16 checkpoints/g' -e 's/sendero OSM/GPX Statens vegvesen/g' -e 's/OSM: trazado auditado/GPX oficial: trazado auditado/g' tools/mapa3d/banco/piloto.html > /tmp/korva-preview-web/index.html
           cp tools/mapa3d/banco/dist/piloto.js /tmp/korva-preview-web/dist/piloto.js
           cp /tmp/korva-lab/reporte_dem_real.json /tmp/korva-preview-web/reporte_dem_real.json
           node --check tools/mapa3d/banco/dist/piloto.js

@@ -1,3 +1,4 @@
+import { crearLofoten } from './ambienteLofoten';
 import { colorearMedellin, crearMedellin } from './ambienteMedellin';
 import { crearObjetosCamino } from './objetosCamino';
 import { crearObjetosAppia } from './objetosAppia';
@@ -276,6 +277,7 @@ function crearCielo(escena) {
     const haciaSol = Math.max(0, dir.dot(sol));
     const banda = Math.max(0, 1 - Math.abs(y - 0.03) / 0.16);
     if (!atm.fusionBordeKm || y > 0) c.lerp(resplandor, Math.pow(haciaSol, 2.5) * banda * 0.6);
+    if(escena.id==='noruega' && y>0){const az=Math.atan2(p.getZ(i),p.getX(i));const banda=.24+.065*Math.sin(az*3)+.035*Math.sin(az*7);const luz=Math.exp(-Math.pow((y-banda)/.055,2))*.8; c.lerp(new THREE.Color('#48d6ad'),luz);}
     col[i * 3] = c.r; col[i * 3 + 1] = c.g; col[i * 3 + 2] = c.b;
   }
   g.setAttribute('color', new THREE.BufferAttribute(col, 3));
@@ -634,6 +636,7 @@ export function construirMundo(escena, horneado) {
   grupo.add(new THREE.Mesh(geometriaTerreno(datos, conv, escena), terrenoMaterial));
   grupo.add(crearAguas(datos, conv, escena));
   if (escena.id === 'medellin') grupo.add(crearMedellin(datos,conv));
+  if (escena.id === 'noruega') grupo.add(crearLofoten(datos,conv));
   const arquitectura = crearArquitectura(datos, conv, escena);
   if (arquitectura) grupo.add(arquitectura);
   const objetos = escena.id === 'camino_santiago' ? crearObjetosCamino(km => posicionEnKm(datos, conv, km, 0))
