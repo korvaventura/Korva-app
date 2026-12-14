@@ -1,3 +1,4 @@
+import { crearAmbienteBrujula } from './ambienteBrujula';
 import { crearLaponia } from './ambienteLaponia';
 import { crearLofoten } from './ambienteLofoten';
 import { colorearMedellin, crearMedellin } from './ambienteMedellin';
@@ -689,6 +690,7 @@ export function construirMundo(escena, horneado) {
   }
   grupo.add(new THREE.Mesh(geometriaTerreno(datos, conv, escena), terrenoMaterial));
   grupo.add(crearAguas(datos, conv, escena));
+  if (escena.id === 'brujula') grupo.add(crearAmbienteBrujula(datos,conv));
   if (escena.id === 'medellin') grupo.add(crearMedellin(datos,conv));
   if (escena.id === 'noruega') grupo.add(crearLofoten(datos,conv));
   if (escena.id === 'finlandia') grupo.add(crearLaponia(datos,conv,escena));

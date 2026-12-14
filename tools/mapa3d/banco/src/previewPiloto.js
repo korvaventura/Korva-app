@@ -108,7 +108,7 @@ function pintar(){
 function actualizar(){
   progreso.value=String(kmActual);
   avance.textContent=kmActual.toFixed(1)+' / '+kmMax+' km virtuales';
-  info.textContent=(escena.id==='finlandia'?'GPX Bikeland: trazado auditado':escena.id==='noruega'?'GPX Statens vegvesen: trazado auditado':'OSM: trazado auditado')+' · '+kmMax+' km virtuales de prueba · Terreno Mapzen';
+  info.textContent=escena.id==='brujula'?'Mundo ficticio original de Korva · 51 km virtuales':(escena.id==='finlandia'?'GPX Bikeland: trazado auditado':escena.id==='noruega'?'GPX Statens vegvesen: trazado auditado':'OSM: trazado auditado')+' · '+kmMax+' km virtuales de prueba · Terreno Mapzen';
   encuadrar();actualizarRuta();pintar();
   window.KORVA_PREVIEW_METRICAS={
     listo:true,km:kmActual,kmMax,
