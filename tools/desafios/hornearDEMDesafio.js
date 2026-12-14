@@ -24,7 +24,7 @@ function hornearReal(manifestPath,geoPath,demPath,destino){
  const l=escena.limitesKm;
  const disponible=Math.min(l.minX-data.minX,data.maxX-l.maxX,l.minZ-data.minZ,data.maxZ-l.maxZ);
  if(disponible<3)throw Error('DEM sin margen suficiente para el diorama');
- escena.mundo={extensionKm:Math.min(27,disponible-2),crecimiento:1.3,
+ escena.mundo={extensionKm:Math.min(manifest.estilo.extensionKm??27,disponible-2),crecimiento:1.3,
    pasoContextoKm:completo?.85:1.25,radioContextoKm:completo?42:32};
  escena.atmosfera={...escena.atmosfera,bordePorProfundidad:true,cerca:1.1,lejos:2.4,...(completo?{fusionBordeKm:12,horizonte:'#a0b3bc'}:{})};
  if(manifest.estilo.mar){escena.mar=manifest.estilo.mar;escena.agua={...escena.agua,...manifest.estilo.agua};escena.corredor={...escena.corredor,respetarAgua:true};}
@@ -33,7 +33,7 @@ function hornearReal(manifestPath,geoPath,demPath,destino){
  const relieve=manifest.estilo.mar ? (x,z)=>{const r=baseDEM(x,z);return r.h<=0 ? {h:Math.min(-1,r.h),agua:0} : r;} : baseDEM;
  const conDEM=adjuntarRelieve(escena,relieve);
  const altura=relieve(0,0).h;
- escena.camara={...escena.camara,elevacionGrados:completo?65:58,distancia:completo?15:10.5,...(completo?{azimutGrados:180,elevacionMinGrados:42,elevacionMaxGrados:82,zoomMin:.62,zoomMax:1.23,protegerTerreno:true}:{}),objetivo:[0,altura/1000*escena.exageracion/escena.kmPorUnidad+.15,0]};
+ escena.camara={...escena.camara,elevacionGrados:completo?65:58,distancia:completo?15:10.5,...(completo?{azimutGrados:180,elevacionMinGrados:42,elevacionMaxGrados:82,zoomMin:.62,zoomMax:1.23,protegerTerreno:true}:{}),objetivo:[0,altura/1000*escena.exageracion/escena.kmPorUnidad+.15,0],...manifest.estilo.camara};
  const dibujado=construirDatosDiorama(conDEM);
  const pack=serializarDiorama(dibujado);
  const roundtrip=deserializarDiorama(conDEM,pack);

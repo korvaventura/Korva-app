@@ -1,3 +1,4 @@
+import { crearLaponia } from './ambienteLaponia';
 import { crearLofoten } from './ambienteLofoten';
 import { colorearMedellin, crearMedellin } from './ambienteMedellin';
 import { crearObjetosCamino } from './objetosCamino';
@@ -192,11 +193,11 @@ function crearAguas(datos, conv, escena) {
       // Evita rectángulos de agua y elimina miles de triángulos submarinos.
       const mar = new THREE.Mesh(new THREE.PlaneGeometry(300, 300), new THREE.MeshStandardMaterial({
         color: estilo.color || '#2B6079', roughness: Math.max(.38, estilo.rugosidad ?? .32),
-        metalness: 0, transparent: true, opacity: estilo.opacidad ?? .88, depthWrite: false,
+        metalness: 0, transparent: escena.id !== 'noruega', opacity: estilo.opacidad ?? .88, depthWrite: escena.id === 'noruega',
       }));
       mar.rotation.x = -Math.PI / 2;
       mar.position.y = conv.y(nivel + (estilo.elevacionM ?? 1.5));
-      mar.renderOrder = 2;
+      mar.renderOrder = escena.id === 'noruega' ? -1 : 2;
       grupo.add(mar);
       return;
     }
@@ -277,7 +278,7 @@ function crearCielo(escena) {
     const haciaSol = Math.max(0, dir.dot(sol));
     const banda = Math.max(0, 1 - Math.abs(y - 0.03) / 0.16);
     if (!atm.fusionBordeKm || y > 0) c.lerp(resplandor, Math.pow(haciaSol, 2.5) * banda * 0.6);
-    if(escena.id==='noruega' && y>0){const az=Math.atan2(p.getZ(i),p.getX(i));const banda=.24+.065*Math.sin(az*3)+.035*Math.sin(az*7);const luz=Math.exp(-Math.pow((y-banda)/.055,2))*.8; c.lerp(new THREE.Color('#48d6ad'),luz);}
+    if(['noruega','finlandia'].includes(escena.id) && y>0){const az=Math.atan2(p.getZ(i),p.getX(i));const banda=.24+.065*Math.sin(az*3)+.035*Math.sin(az*7);const luz=Math.exp(-Math.pow((y-banda)/.055,2))*.8; c.lerp(new THREE.Color('#48d6ad'),luz);}
     col[i * 3] = c.r; col[i * 3 + 1] = c.g; col[i * 3 + 2] = c.b;
   }
   g.setAttribute('color', new THREE.BufferAttribute(col, 3));
@@ -618,6 +619,8 @@ export function construirMundo(escena, horneado) {
   const grupo = new THREE.Group();
   const terrenoMaterial = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.94, metalness: 0 });
   if (escena.atmosfera.fusionBordeKm) {
+    const fundir = ['noruega','finlandia'].includes(escena.id);
+    if (fundir) { terrenoMaterial.transparent = true; terrenoMaterial.depthWrite = true; }
     // Niebla espacial: deja intacto el corredor y oculta el perímetro incluso
     // mirando desde arriba, independientemente de la profundidad de cámara.
     const c = datos.campo;
@@ -628,15 +631,16 @@ export function construirMundo(escena, horneado) {
       shader.fragmentShader = 'varying vec2 korvaXZ;\nuniform vec4 korvaLimites;\nuniform float korvaBruma;\n'+shader.fragmentShader.replace('#include <fog_fragment>',`#include <fog_fragment>
         #ifdef USE_FOG
         float margen = min(min(korvaXZ.x-korvaLimites.x,korvaLimites.y-korvaXZ.x),min(korvaXZ.y-korvaLimites.z,korvaLimites.w-korvaXZ.y));
-        gl_FragColor.rgb = mix(fogColor,gl_FragColor.rgb,smoothstep(0.0,korvaBruma,margen));
+        ${fundir ? 'gl_FragColor.a *= smoothstep(0.0,korvaBruma,margen);' : 'gl_FragColor.rgb = mix(fogColor,gl_FragColor.rgb,smoothstep(0.0,korvaBruma,margen));'}
         #endif`);
     };
-    terrenoMaterial.customProgramCacheKey = () => 'korva-bruma-perimetral-v1';
+    terrenoMaterial.customProgramCacheKey = () => fundir ? 'korva-bruma-alpha-v2' : 'korva-bruma-perimetral-v1';
   }
   grupo.add(new THREE.Mesh(geometriaTerreno(datos, conv, escena), terrenoMaterial));
   grupo.add(crearAguas(datos, conv, escena));
   if (escena.id === 'medellin') grupo.add(crearMedellin(datos,conv));
   if (escena.id === 'noruega') grupo.add(crearLofoten(datos,conv));
+  if (escena.id === 'finlandia') grupo.add(crearLaponia(datos,conv,escena));
   const arquitectura = crearArquitectura(datos, conv, escena);
   if (arquitectura) grupo.add(arquitectura);
   const objetos = escena.id === 'camino_santiago' ? crearObjetosCamino(km => posicionEnKm(datos, conv, km, 0))
