@@ -35,3 +35,6 @@ Primero probar el Maestro en Expo y crear un desafío real nuevo pequeño con ma
 
 ## Criterios aprendidos
 Relieve real sin inventos, entorno más amplio sin borde gris, sin niebla que oculte hitos, cámara orbital completa con pan/zoom acotado. En zonas reales incorporar identidad local (flores, tren, arquitectura, agua), no todo verde. En ficción diferenciar sendero de elementos luminosos, crear historias etiquetadas. Checkpoints: pista antes de conquistar, historia más larga después, fuentes verificables para hechos; no inventar historia real. No añadir fotos todavía. Verificar Chrome, después Expo y recién ahí aprobación visual. Priorizar una sola pasada y una sola descarga. No afirmar que una prueba técnica certifica calidad visual.
+
+## Actualización 15/12/2026
+Fabricio **no instaló el Maestro V1**. Se decidió que el flujo creativo sigue en GPT, no en un formulario del celular. Leer primero [FLUJO-GPT-DESAFIOS-KORVA.md](FLUJO-GPT-DESAFIOS-KORVA.md). El editor existente queda opcional; la rama DEV almacena el compilador, workflow y visor genérico. Sin merge a master ni publicación.

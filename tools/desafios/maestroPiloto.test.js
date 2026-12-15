@@ -12,3 +12,5 @@ test('Bloquea origen, km desordenados, historia insuficiente y duplicados',()=>{
 test('Bloquea coordenadas falsas y tramos discontinuos',()=>{const d=b();d.checkpoints[1].lon=5;assert.throws(()=>prepararManifest(exportarManifiesto(d),geo));assert.throws(()=>prepararManifest(exportarManifiesto(b()),{type:'LineString',coordinates:[[0,0],[10,0],[.02,0]]}));});
 test('Fantasía no se convierte en geografía real',()=>{const d=b();d.plantilla='fantasia';const m=exportarManifiesto(d);assert.ok(m.mundoFicticio);assert.ok(m.checkpoints.every(c=>c.ficcion));assert.throws(()=>prepararManifest(m,geo));});
 test('Catálogo local único',()=>{assert.equal(PILOTOS.length,8);assert.equal(new Set(PILOTOS.map(p=>p[2])).size,8);});
+
+test('Plan DEM calcula contexto regional y normaliza LineString',()=>{const {planificar}=require('./maestroPlanDEM');const p=planificar(exportarManifiesto(b()),geo);assert.equal(p.feature.type,'Feature');assert.ok(p.regional.margen>p.fino.margen);assert.ok([.16,.32,.64,1].includes(p.fino.paso));assert.throws(()=>planificar(exportarManifiesto(b()),{type:'FeatureCollection',features:[p.feature,p.feature]}));});

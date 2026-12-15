@@ -1,30 +1,67 @@
-name: Korva - Maestro DEV
+name: Korva - Maestro GPT DEV
 on:
   push:
-    branches: [feat/maestro-desafios-piloto]
+    branches: [feat/maestro-desafios-piloto, 'feat/maestro-*']
 permissions:
   contents: read
 jobs:
   validar:
     runs-on: ubuntu-latest
-    timeout-minutes: 8
+    timeout-minutes: 25
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
         with:
           node-version: '22'
-      - name: Contratos de borrador, trazado y horneado
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Contratos
+        run: node --test tools/desafios/maestroPiloto.test.js tools/desafios/compilarGeografia.test.js tools/desafios/prepararEscena3D.test.js tools/desafios/hornearBrujula.test.js
+      - name: Banco comprobado o nueva ruta real
         run: |
-          node --test tools/desafios/maestroPiloto.test.js tools/desafios/compilarGeografia.test.js tools/desafios/prepararEscena3D.test.js tools/desafios/hornearBrujula.test.js
-          node tools/desafios/maestroPiloto.js --banco /tmp/korva-maestro
-          node --check /tmp/korva-maestro/pruebaMaestroDatos.js
-      - name: Comprobar sintaxis JSX del editor y visor
+          set -euo pipefail
+          ENT=tools/desafios/maestro/entrada
+          OUT=/tmp/korva-maestro
+          if [ -f "$ENT/manifest.json" ] || [ -f "$ENT/recorrido.geojson" ]; then
+            test -s "$ENT/manifest.json"
+            test -s "$ENT/recorrido.geojson"
+            node tools/desafios/maestroPlanDEM.js "$ENT/manifest.json" "$ENT/recorrido.geojson" /tmp/maestro-plan
+            python3 -m pip install --disable-pip-version-check Pillow==11.3.0
+            for nivel in fino regional; do
+              read -r zoom paso margen < <(node -e "let p=require('/tmp/maestro-plan/plan.json')['$nivel'];console.log(p.zoom,p.paso,p.margen)")
+              python3 tools/desafios/descargarDEM.py /tmp/maestro-plan/recorrido.geojson "/tmp/maestro-$nivel.dem.json" --zoom "$zoom" --paso-km "$paso" --margen-km "$margen"
+            done
+            node tools/desafios/maestroPiloto.js "$ENT/manifest.json" /tmp/maestro-plan/recorrido.geojson /tmp/maestro-fino.dem.json "$OUT" /tmp/maestro-regional.dem.json
+          else
+            node tools/desafios/maestroPiloto.js --banco "$OUT"
+          fi
+          node --check "$OUT/pruebaMaestroDatos.js"
+      - name: Preparar visor compartido y comprobar JSX
         run: |
+          mkdir -p tools/mapa3d/banco/src/previewData
+          node -e "const fs=require('fs'),p='tools/mapa3d/banco/src/previewData/';const d=require('/tmp/korva-maestro/pruebaMaestroDatos.js');for(const k of ['escena','horneado'])fs.writeFileSync(p+(k==='escena'?'escena3d':'horneado3d')+'.js','module.exports='+JSON.stringify(d[k]));fs.writeFileSync(p+'manifest.json',JSON.stringify({checkpoints:d.checkpoints}));"
           cd tools/mapa3d/banco
           npm install --ignore-scripts --no-package-lock --no-audit --no-fund
-          node -e "const fs=require('fs'),esbuild=require('esbuild'); for(const p of ['../../../mobile/screens/MaestroDesafiosScreen.js','../../../mobile/screens/MaestroVistaScreen.js','../../../mobile/App.js','../../../mobile/screens/AdminScreen.js']) esbuild.transformSync(fs.readFileSync(p,'utf8'),{loader:'jsx'});"
+          node -e "const fs=require('fs'),esbuild=require('esbuild');for(const p of ['../../../mobile/screens/MaestroDesafiosScreen.js','../../../mobile/screens/MaestroVistaScreen.js','../../../mobile/App.js','../../../mobile/screens/AdminScreen.js'])esbuild.transformSync(fs.readFileSync(p,'utf8'),{loader:'jsx'});"
+          npm run build:piloto
+      - name: Chrome, progreso y cámara
+        run: |
+          mkdir -p /tmp/korva-maestro-web/dist
+          node tools/desafios/maestroVistaWeb.js /tmp/korva-maestro /tmp/korva-maestro-web tools/mapa3d/banco/piloto.html
+          cp tools/mapa3d/banco/dist/piloto.js /tmp/korva-maestro-web/dist/
+          python3 -m pip install --disable-pip-version-check playwright==1.56.0
+          CHROME="$(command -v google-chrome || command -v chromium || command -v chromium-browser)"
+          read -r KM HITOS < <(node -e "const d=require('/tmp/korva-maestro/pruebaMaestroDatos.js');console.log(d.escena.distanciaKm,d.checkpoints.length)")
+          KM="$KM" HITOS="$HITOS" BOREAL=1 CHROME="$CHROME" python3 tools/mapa3d/banco/capturaPiloto.py /tmp/korva-maestro-web /tmp/korva-maestro-web/capturas
       - uses: actions/upload-artifact@v4
         with:
           name: korva-maestro-expo-datos
           path: /tmp/korva-maestro/pruebaMaestroDatos.js
           if-no-files-found: error
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: korva-maestro-visor-web
+          path: /tmp/korva-maestro-web/
+          if-no-files-found: warn
