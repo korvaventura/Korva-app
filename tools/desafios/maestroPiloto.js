@@ -19,7 +19,7 @@ function prepararManifest(m,geo){
    const allowed=seccion==='paleta'?null:seccion==='pisos'?['inicioBosqueM','bosqueAlSurZ','lineaArbolesM','lineaNieveM','intensidadOtono','nieveBajaHaciaSurM']:seccion==='atmosfera'?['horizonte','medio','cenit','resplandor']:['colorSol','colorCielo','colorSuelo','colorRelleno','intensidadSol','intensidadHemi','intensidadRelleno','sombraMin'];
    for(const [k,value] of Object.entries(v)){
     if(allowed && !allowed.includes(k))continue;
-    if(seccion==='paleta'&&!Object.prototype.hasOwnProperty.call(clean.estilo.paleta,k))continue;
+    if(seccion==='paleta'&&!['estepa','turba','bosque','bosqueClaro','roca','pedrero','nieve','sombra','vega','lengaOtono','costa','fondoSomero','fondoProfundo'].includes(k))continue;
     if((seccion==='paleta'||seccion==='atmosfera'||k.startsWith('color'))?hex(value):(typeof value==='number'&&Number.isFinite(value)&&Math.abs(value)<100000)){
      clean.estilo[seccion]={...clean.estilo[seccion],[k]:value};
     }
