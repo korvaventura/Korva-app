@@ -14,3 +14,12 @@ test('Fantasía no se convierte en geografía real',()=>{const d=b();d.plantilla
 test('Catálogo local único',()=>{assert.equal(PILOTOS.length,8);assert.equal(new Set(PILOTOS.map(p=>p[2])).size,8);});
 
 test('Plan DEM calcula contexto regional y normaliza LineString',()=>{const {planificar}=require('./maestroPlanDEM');const p=planificar(exportarManifiesto(b()),geo);assert.equal(p.feature.type,'Feature');assert.ok(p.regional.margen>p.fino.margen);assert.ok([.16,.32,.64,1].includes(p.fino.paso));assert.throws(()=>planificar(exportarManifiesto(b()),{type:'FeatureCollection',features:[p.feature,p.feature]}));});
+
+test('Estilo Santorini conserva mar y paleta sin cambiar kilómetros ni cámara',()=>{
+ const m=exportarManifiesto(b());m.estilo.mar={nivelM:0};m.estilo.agua={oceanoContinuo:true};m.estilo.paleta.estepa='#B8A18B';
+ m.estilo.pisos.inicioBosqueM=9000;m.estilo.atmosfera.horizonte='#86AFC5';
+ const camera={...exportarManifiesto(b()).estilo.camara};m.estilo.camara.zoomMin=.01;
+ const v=prepararManifest(m,geo);assert.equal(v.estilo.paleta.estepa,'#B8A18B');assert.equal(v.estilo.mar.nivelM,0);
+ assert.equal(v.estilo.pisos.inicioBosqueM,9000);assert.equal(v.estilo.atmosfera.horizonte,'#86AFC5');
+ assert.deepEqual(v.estilo.camara,camera);assert.equal(v.distanciaKm,3);
+});

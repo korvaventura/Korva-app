@@ -10,7 +10,26 @@ function prepararManifest(m,geo){
  if(m?.versionMaestro!==1||m.mundoFicticio||m.plantilla==='fantasia')throw Error('El compilador real exige un manifiesto real v1. La ficción requiere escena propia.');
  const b={version:1,clave:m.clave,nombre:m.nombre,pais:m.pais,distanciaKm:m.distanciaKm,plantilla:m.plantilla,fuente:m.recorrido?.fuenteGpxGeojson,licencia:m.recorrido?.licencia,trazaRevisada:m.recorrido?.verificado,checkpoints:m.checkpoints?.map(cp=>({...cp,fuente:cp.fuentes?.[0]}))};
  const errores=validarBorrador(b);if(errores.length)throw Error(errores.join('\n'));
- const clean=exportarManifiesto(b); // no acepta estilos arbitrarios, permisos o flags de producción
+ const clean=exportarManifiesto(b);
+ // Preservar ajustes visuales acotados del manifiesto; nunca importar publicación/ruta/cámara.
+ if(m.estilo && typeof m.estilo==='object'){
+  const hex=v=>typeof v==='string'&&/^#[0-9a-fA-F]{6}$/.test(v);
+  for(const seccion of ['paleta','pisos','atmosfera','luz']){
+   const v=m.estilo[seccion];if(!v||typeof v!=='object'||Array.isArray(v))continue;
+   const allowed=seccion==='paleta'?null:seccion==='pisos'?['inicioBosqueM','bosqueAlSurZ','lineaArbolesM','lineaNieveM','intensidadOtono','nieveBajaHaciaSurM']:seccion==='atmosfera'?['horizonte','medio','cenit','resplandor']:['colorSol','colorCielo','colorSuelo','colorRelleno','intensidadSol','intensidadHemi','intensidadRelleno','sombraMin'];
+   for(const [k,value] of Object.entries(v)){
+    if(allowed && !allowed.includes(k))continue;
+    if(seccion==='paleta'&&!Object.prototype.hasOwnProperty.call(clean.estilo.paleta,k))continue;
+    if((seccion==='paleta'||seccion==='atmosfera'||k.startsWith('color'))?hex(value):(typeof value==='number'&&Number.isFinite(value)&&Math.abs(value)<100000)){
+     clean.estilo[seccion]={...clean.estilo[seccion],[k]:value};
+    }
+   }
+  }
+  if(m.estilo.mar?.nivelM===0)clean.estilo.mar={nivelM:0};
+  if(m.estilo.agua?.oceanoContinuo===true)clean.estilo.agua={oceanoContinuo:true,color:'#1A6C9A',opacidad:1,elevacionM:1.5};
+  if(typeof m.estilo.exageracion==='number'&&m.estilo.exageracion>=1&&m.estilo.exageracion<=5)clean.estilo.exageracion=m.estilo.exageracion;
+  if(typeof m.estilo.extensionKm==='number'&&m.estilo.extensionKm>=20&&m.estilo.extensionKm<=100)clean.estilo.extensionKm=m.estilo.extensionKm;
+ }
  const g=compilarGeografia(clean,geo);
  const pts=g.trazado.puntos;let minLat=90,maxLat=-90,minLon=180,maxLon=-180;
  for(const [lat,lon] of pts){minLat=Math.min(minLat,lat);maxLat=Math.max(maxLat,lat);minLon=Math.min(minLon,lon);maxLon=Math.max(maxLon,lon);}

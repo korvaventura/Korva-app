@@ -18,6 +18,9 @@ jobs:
           python-version: '3.12'
       - name: Contratos
         run: node --test tools/desafios/maestroPiloto.test.js tools/desafios/compilarGeografia.test.js tools/desafios/prepararEscena3D.test.js tools/desafios/hornearBrujula.test.js
+      - name: Preparar Santorini · ruta OSM para piloto DEV
+        if: github.ref == 'refs/heads/feat/maestro-santorini'
+        run: python3 tools/desafios/maestro/prepararSantorini.py
       - name: Banco comprobado o nueva ruta real
         run: |
           set -euo pipefail
