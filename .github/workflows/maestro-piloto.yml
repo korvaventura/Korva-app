@@ -18,6 +18,9 @@ jobs:
           python-version: '3.12'
       - name: Contratos
         run: node --test tools/desafios/maestroPiloto.test.js tools/desafios/compilarGeografia.test.js tools/desafios/prepararEscena3D.test.js tools/desafios/hornearBrujula.test.js
+      - name: Preparar Capadocia SOLO piloto DEV
+        if: github.ref == 'refs/heads/feat/maestro-capadocia'
+        run: node tools/desafios/maestro/prepararCapadocia.js
       - name: Banco comprobado o nueva ruta real
         run: |
           set -euo pipefail
