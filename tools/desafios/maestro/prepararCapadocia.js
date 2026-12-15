@@ -3,8 +3,8 @@
 const https=require('node:https'),fs=require('node:fs'),path=require('node:path');
 const {gpxPuntos,distancias}=require('../compilarGeografia');
 const {nuevoBorrador,exportarManifiesto}=require('../../../mobile/services/desafios/maestroCore');
-const FUENTE='https://micro.cappadociaultratrail.com/go/gpx-cut?lang=en';
-const PAGINA='https://micro.cappadociaultratrail.com/en';
+const FUENTE='https://2016.cappadociaultratrail.com/media/courses/cappadocia-ultra-trail.kml';
+const PAGINA='https://2016.cappadociaultratrail.com/';
 const UNESCO='https://whc.unesco.org/en/list/357';
 function descargar(u,redirs=0){
  if(redirs>3) return Promise.reject(Error('Exceso de redirecciones'));
@@ -19,8 +19,15 @@ function descargar(u,redirs=0){
 }
 async function main(){
  const xml=await descargar(FUENTE);
- if(!/<gpx\b/i.test(xml))throw Error('Fuente 119K no entregó un archivo GPX; no suplantar con recorrido corto');
- const bruto=gpxPuntos(xml);
+ if(!/<kml[\\s>]/i.test(xml))throw Error('Fuente histórica no entregó KML; no reemplazar por circuito corto');
+ const segmentos=[...xml.matchAll(/<LineString\\b[^>]*>[\\s\\S]*?<coordinates>([\\s\\S]*?)<\\/coordinates>[\\s\\S]*?<\\/LineString>/gi)];
+ const rutas=segmentos.map(m=>m[1].trim().split(/\\s+/).map(v=>{
+   const [lon,lat]=v.split(',').map(Number);return [lat,lon];
+ })).filter(p=>p.length>40);
+ if(!rutas.length)throw Error('KML sin LineString larga y continua');
+ if(rutas.length!==1)throw Error('KML con varias LineString: requiere auditoría de continuidad');
+ const bruto=rutas[0];
+ if(bruto.some(p=>!Number.isFinite(p[0])||!Number.isFinite(p[1])||Math.abs(p[0])>90||Math.abs(p[1])>180))throw Error('KML con coordenadas inválidas');
  const puntos=bruto.filter((p,i)=>i===0||p[0]!==bruto[i-1][0]||p[1]!==bruto[i-1][1]);
  const {acumulado,totalKm,saltos}=distancias(puntos);
  if(puntos.length<80||totalKm<95||totalKm>135||saltos.length)throw Error('GPX no apto: '+JSON.stringify({vertices:puntos.length,totalKm,saltos:saltos.slice(0,3)}));
@@ -60,14 +67,14 @@ async function main(){
  'Cerca del final, recordá todo lo atravesado: tobas volcánicas, valles, formaciones erosionadas y huellas de comunidades antiguas. La ruta representa un desafío acumulativo, no una carrera organizada ni un itinerario de navegación.',
  'Llegaste a la meta virtual de Ürgüp. Completaste una gran travesía por el paisaje de Capadocia y sus historias geológicas y culturales. Cada kilómetro acumulado cuenta: el logro es tuyo, sin reloj ni fecha límite.'
  ];
- const kmVirtual=119;
+ const kmVirtual=114;
  const borrador=nuevoBorrador('montana');
- Object.assign(borrador,{clave:'capadocia',nombre:'Capadocia · prueba 3D local',pais:'Turquía',distanciaKm:kmVirtual,fuente:FUENTE,licencia:'Uso interno DEV de referencia: licencia comercial/redistribución no acreditada, NO publicar. Fuente: '+PAGINA,trazaRevisada:true});
+ Object.assign(borrador,{clave:'capadocia',nombre:'Capadocia · prueba 3D local',pais:'Turquía',distanciaKm:kmVirtual,fuente:FUENTE,licencia:'Uso interno DEV de referencia: licencia comercial/redistribución no acreditada, NO publicar. Fuente histórica 2016: '+PAGINA,trazaRevisada:true});
  borrador.checkpoints=indices.map((j,i)=>({id:i===0?'inicio':i===n-1?'meta':'etapa_'+i,nombre:nombres[i],km:i===0?0:i===n-1?kmVirtual:+(kmVirtual*acumulado[j]/totalKm).toFixed(3),lat:puntos[j][0],lon:puntos[j][1],pista:pistas[i],desc:relatos[i],fuente:UNESCO,ficcion:false}));
  // Hitos temáticos: los nombres intermedios NO pretenden geolocalizar POIs. Revisar posiciones antes de uso público.
  const manifesto=exportarManifiesto(borrador),dir='tools/desafios/maestro/entrada';
  // Capadocia DEV: sustrato de toba volcánica y valles erosionados. No DEM sintético.
- // Ruta más extensa: requiere fuente GPX 119K válida y DEM real; cámara genérica sin cambios.
+ // Ruta histórica de 114 km: KML real y DEM, sujeto a licencia comercial; cámara genérica sin cambios.
  manifesto.estilo.exageracion=2.3;
  manifesto.estilo.pisos={
   ...manifesto.estilo.pisos,
