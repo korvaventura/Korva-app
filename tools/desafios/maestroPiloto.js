@@ -10,7 +10,31 @@ function prepararManifest(m,geo){
  if(m?.versionMaestro!==1||m.mundoFicticio||m.plantilla==='fantasia')throw Error('El compilador real exige un manifiesto real v1. La ficción requiere escena propia.');
  const b={version:1,clave:m.clave,nombre:m.nombre,pais:m.pais,distanciaKm:m.distanciaKm,plantilla:m.plantilla,fuente:m.recorrido?.fuenteGpxGeojson,licencia:m.recorrido?.licencia,trazaRevisada:m.recorrido?.verificado,checkpoints:m.checkpoints?.map(cp=>({...cp,fuente:cp.fuentes?.[0]}))};
  const errores=validarBorrador(b);if(errores.length)throw Error(errores.join('\n'));
- const clean=exportarManifiesto(b); // no acepta estilos arbitrarios, permisos o flags de producción
+ const clean=exportarManifiesto(b);
+ // Conservar exclusivamente los ajustes visuales declarativos permitidos.
+ // Nunca importar flags de publicación, geometría, ruta, checkpoints ni cámara:
+ // la cámara validada mantiene los controles del visor genérico.
+ if(m.estilo && typeof m.estilo==='object'){
+  const esHex=v=>typeof v==='string'&&/^#[0-9a-fA-F]{6}$/.test(v);
+  for(const seccion of ['paleta','pisos','luz','atmosfera']){
+   const extras=m.estilo[seccion];
+   if(!extras||typeof extras!=='object'||Array.isArray(extras))continue;
+   if(seccion==='paleta'){
+    for(const [k,v] of Object.entries(extras))if(esHex(v)&&Object.prototype.hasOwnProperty.call(clean.estilo.paleta,k))clean.estilo.paleta[k]=v;
+   } else if(seccion==='pisos'){
+    for(const [k,v] of Object.entries(extras))if(typeof v==='number'&&Number.isFinite(v)&&Math.abs(v)<100000)clean.estilo.pisos[k]=v;
+   } else if(seccion==='luz'){
+    const vals={};
+    for(const [k,v] of Object.entries(extras))if(['colorSol','colorCielo','colorSuelo','colorRelleno'].includes(k)&&esHex(v))vals[k]=v;
+    else if(['intensidadSol','intensidadHemi','intensidadRelleno','sombraMin'].includes(k)&&typeof v==='number'&&Number.isFinite(v)&&v>=0&&v<=5)vals[k]=v;
+    clean.estilo.luz={...(clean.estilo.luz||{}),...vals};
+   } else {
+    for(const [k,v] of Object.entries(extras))if(['horizonte','medio','cenit','resplandor'].includes(k)&&esHex(v))clean.estilo.atmosfera[k]=v;
+   }
+  }
+ }
+ // Exageración del relieve: límite deliberado, sin cambiar km ni DEM.
+ if(typeof m.estilo?.exageracion==='number'&&m.estilo.exageracion>=1&&m.estilo.exageracion<=5)clean.estilo.exageracion=m.estilo.exageracion;
  const g=compilarGeografia(clean,geo);
  const pts=g.trazado.puntos;let minLat=90,maxLat=-90,minLon=180,maxLon=-180;
  for(const [lat,lon] of pts){minLat=Math.min(minLat,lat);maxLat=Math.max(maxLat,lat);minLon=Math.min(minLon,lon);maxLon=Math.max(maxLon,lon);}

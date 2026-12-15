@@ -14,3 +14,19 @@ test('Fantasía no se convierte en geografía real',()=>{const d=b();d.plantilla
 test('Catálogo local único',()=>{assert.equal(PILOTOS.length,8);assert.equal(new Set(PILOTOS.map(p=>p[2])).size,8);});
 
 test('Plan DEM calcula contexto regional y normaliza LineString',()=>{const {planificar}=require('./maestroPlanDEM');const p=planificar(exportarManifiesto(b()),geo);assert.equal(p.feature.type,'Feature');assert.ok(p.regional.margen>p.fino.margen);assert.ok([.16,.32,.64,1].includes(p.fino.paso));assert.throws(()=>planificar(exportarManifiesto(b()),{type:'FeatureCollection',features:[p.feature,p.feature]}));});
+
+test('Manifiesto preserva paleta, pisos y atmósfera seguros sin permitir alterar cámara ni trazado',()=>{
+ const m=exportarManifiesto(b());const camara={...m.estilo.camara};
+ m.estilo.paleta.estepa='#C4A080';m.estilo.paleta.roca='#AE7968';
+ m.estilo.pisos.inicioBosqueM=9500;
+ m.estilo.atmosfera.horizonte='#B9A394';
+ m.estilo.camara={...m.estilo.camara,zoomMin:0.01};
+ m.estilo.exageracion=2.3;
+ const v=prepararManifest(m,geo);
+ assert.equal(v.estilo.paleta.estepa,'#C4A080');
+ assert.equal(v.estilo.paleta.roca,'#AE7968');
+ assert.equal(v.estilo.pisos.inicioBosqueM,9500);
+ assert.equal(v.estilo.atmosfera.horizonte,'#B9A394');
+ assert.deepEqual(v.estilo.camara,camara);
+ assert.equal(v.distanciaKm,3);assert.equal(v.checkpoints.length,3);
+});

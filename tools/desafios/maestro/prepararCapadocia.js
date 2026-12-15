@@ -46,10 +46,29 @@ async function main(){
  ];
  const kmVirtual=Math.max(5,Math.round(totalKm));
  const borrador=nuevoBorrador('montana');
- Object.assign(borrador,{clave:'capadocia',nombre:'Capadocia · Entre valles y gigantes',pais:'Turquía',distanciaKm:kmVirtual,fuente:FUENTE,licencia:'Uso solo para evaluación interna DEV. Descarga accesible; permiso de reutilización comercial y redistribución NO acreditado. Fuente: '+PAGINA,trazaRevisada:true});
+ Object.assign(borrador,{clave:'capadocia',nombre:'Capadocia · prueba 3D local',pais:'Turquía',distanciaKm:kmVirtual,fuente:FUENTE,licencia:'Uso solo para evaluación interna DEV. Descarga accesible; permiso de reutilización comercial y redistribución NO acreditado. Fuente: '+PAGINA,trazaRevisada:true});
  borrador.checkpoints=indices.map((j,i)=>({id:i===0?'inicio':i===n-1?'meta':'etapa_'+i,nombre:nombres[i],km:i===0?0:i===n-1?kmVirtual:+(kmVirtual*acumulado[j]/totalKm).toFixed(3),lat:puntos[j][0],lon:puntos[j][1],pista:pistas[i],desc:relatos[i],fuente:PAGINA,ficcion:false}));
  // Hitos temáticos: los nombres intermedios NO pretenden geolocalizar POIs. Revisar posiciones antes de uso público.
  const manifesto=exportarManifiesto(borrador),dir='tools/desafios/maestro/entrada';
+ // Capadocia DEV: sustrato de toba volcánica y valles erosionados. No DEM sintético.
+ // Se preservan cámara, rutas, anclas y distancias del primer piloto aprobado.
+ manifesto.estilo.exageracion=2.3;
+ manifesto.estilo.pisos={
+  ...manifesto.estilo.pisos,
+  inicioBosqueM:9500,bosqueAlSurZ:9500,lineaArbolesM:9500,
+  lineaNieveM:12500,nieveBajaHaciaSurM:0,intensidadOtono:0
+ };
+ manifesto.estilo.paleta={
+  ...manifesto.estilo.paleta,
+  estepa:'#C4A080',turba:'#AD846B',bosque:'#B99B7D',bosqueClaro:'#C6A788',
+  lengaOtono:'#BB8E71',vega:'#B5A083',pedrero:'#D3AE92',roca:'#AE7968',
+  nieve:'#E2C9B2',costa:'#C8A48B',sombra:'#8C766F'
+ };
+ manifesto.estilo.atmosfera={...manifesto.estilo.atmosfera,
+  horizonte:'#B9A394',medio:'#BDA49A',cenit:'#8EA3B9',resplandor:'#EAC6A2'};
+ manifesto.estilo.luz={colorSuelo:'#B68D78',colorSol:'#FFE1BE',
+  colorCielo:'#D9C7B9',intensidadSol:1.7,intensidadHemi:1.5,
+  intensidadRelleno:1.1,sombraMin:.94};
  fs.mkdirSync(dir,{recursive:true});
  fs.writeFileSync(path.join(dir,'manifest.json'),JSON.stringify(manifesto,null,2)+'\n');
  fs.writeFileSync(path.join(dir,'recorrido.geojson'),JSON.stringify({type:'Feature',properties:{fuente:FUENTE,uso:'Piloto DEV interno; no publicar',attribution:'Discover Cappadocia / Ahiler Development Agency'},geometry:{type:'LineString',coordinates:puntos.map(([lat,lon])=>[lon,lat])}}));
