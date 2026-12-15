@@ -19,9 +19,9 @@ function descargar(u,redirs=0){
 }
 async function main(){
  const xml=await descargar(FUENTE);
- if(!/<kml[\\s>]/i.test(xml))throw Error('Fuente histórica no entregó KML; no reemplazar por circuito corto');
- const segmentos=[...xml.matchAll(/<LineString\\b[^>]*>[\\s\\S]*?<coordinates>([\\s\\S]*?)<\\/coordinates>[\\s\\S]*?<\\/LineString>/gi)];
- const rutas=segmentos.map(m=>m[1].trim().split(/\\s+/).map(v=>{
+ if(!/<kml[\s>]/i.test(xml))throw Error('Fuente histórica no entregó KML; no reemplazar por circuito corto');
+ const segmentos=[...xml.matchAll(/<LineString\b[^>]*>[\s\S]*?<coordinates>([\s\S]*?)<\/coordinates>[\s\S]*?<\/LineString>/gi)];
+ const rutas=segmentos.map(m=>m[1].trim().split(/\s+/).map(v=>{
    const [lon,lat]=v.split(',').map(Number);return [lat,lon];
  })).filter(p=>p.length>40);
  if(!rutas.length)throw Error('KML sin LineString larga y continua');
