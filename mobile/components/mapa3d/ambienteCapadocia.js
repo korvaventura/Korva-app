@@ -1,79 +1,75 @@
 import * as THREE from 'three';
-// Esculturas estilizadas de toba: objetos interpretativos, NO accidentes geográficos DEM.
-export function crearCapadocia(datos,conv){
- const group=new THREE.Group(),ruta=datos.ruta||[];
- if(ruta.length<20)return group;
- const piedra=['#c1a18d','#d2b29b','#b88c7a','#cdb6a1'];
- const mats=piedra.map(color=>new THREE.MeshStandardMaterial({color,roughness:1,flatShading:true}));
- const sombrero=new THREE.MeshStandardMaterial({color:'#9c796c',roughness:1,flatShading:true});
- let seed=20824;const rnd=()=>{seed=(Math.imul(seed,1664525)+1013904223)>>>0;return seed/4294967296};
- // Silueta estrecha e irregular: base ancha, cuello desigual y remate desgastado.
- const crearGeo=(variant)=>{
-  const rings=7, sides=9, vertices=[],indices=[];
-  for(let r=0;r<rings;r++){
-   const t=r/(rings-1),radius=[.10,.104,.086,.076,.071,.066,.054][r]*(1+variant*.13);
-   for(let k=0;k<sides;k++){
-    const a=k/sides*Math.PI*2;
-    const irr=1+.13*Math.sin(k*3.1+r*1.8+variant*4)+.08*Math.cos(k*5.3-r*2.1);
-    vertices.push(Math.cos(a)*radius*irr + .013*t*t*Math.sin(variant*4),
-      t*.34,Math.sin(a)*radius*irr);
-   }
+// Capadocia DEV: columnas de toba estilizadas, distribuidas en pequeñas familias.
+// Decoración artística NO georreferenciada: el relieve y la ruta siguen viniendo del DEM/GPX.
+export function crearCapadocia(datos,conv) {
+ const grupo=new THREE.Group(),ruta=datos.ruta||[];
+ if(ruta.length<20)return grupo;
+ let seed=20261215;
+ const rnd=()=>{seed=(Math.imul(seed,1664525)+1013904223)>>>0;return seed/4294967296;};
+ const piedras=['#D1AB92','#C49C85','#B98A77','#D8BCA5'];
+ const materiales=piedras.map(color=>new THREE.MeshStandardMaterial({color,roughness:.98,flatShading:true,side:THREE.DoubleSide}));
+ const coronas=['#9D7566','#A88372','#B48B77'].map(color=>new THREE.MeshStandardMaterial({color,roughness:1,flatShading:true,side:THREE.DoubleSide}));
+ const dentro=(x,z)=>x>datos.campo.minX+1&&x<datos.campo.maxX-1&&z>datos.campo.minZ+1&&z<datos.campo.maxZ-1;
+ // Un único cuerpo con hombros erosionados, sin piezas apiladas ni tapas cónicas.
+ // La silueta cambia entre variantes; distintas capas se unen sin dejar huecos.
+ const forma=(tipo)=>{
+  const lados=11,radios=tipo===0?[.15,.16,.135,.11,.084,.077,.088,.091,.075,.038,.005]
+    :tipo===1?[.17,.155,.13,.105,.092,.078,.084,.089,.072,.035,.005]
+    :[.13,.145,.12,.10,.083,.07,.072,.082,.07,.039,.005];
+  const y=[0,.055,.12,.19,.27,.34,.385,.425,.465,.5,.515];
+  const pos=[],ind=[];
+  for(let r=0;r<radios.length;r++)for(let k=0;k<lados;k++){
+   const a=Math.PI*2*k/lados;
+   const variacion=1+.085*Math.sin(k*2.7+r*.6+tipo*3)+.065*Math.sin(k*4.8+r*1.7);
+   const radio=radios[r]*variacion;
+   pos.push(Math.cos(a)*radio+Math.sin(r*.55+tipo)*r*.003,y[r],Math.sin(a)*radio+Math.cos(r*.43)*r*.002);
   }
-  for(let r=0;r<rings-1;r++)for(let k=0;k<sides;k++){
-   const a=r*sides+k,b=r*sides+(k+1)%sides,c=(r+1)*sides+k,d=(r+1)*sides+(k+1)%sides;
-   indices.push(a,b,c,b,d,c);
+  for(let r=0;r<radios.length-1;r++)for(let k=0;k<lados;k++){
+   const a=r*lados+k,b=r*lados+(k+1)%lados,c=(r+1)*lados+k,d=(r+1)*lados+(k+1)%lados;
+   ind.push(a,b,c,b,d,c);
   }
-  const geo=new THREE.BufferGeometry();geo.setAttribute('position',new THREE.Float32BufferAttribute(vertices,3));
-  geo.setIndex(indices);geo.computeVertexNormals();return geo;
+  const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(pos,3));g.setIndex(ind);
+  g.computeVertexNormals();return g;
  };
- const geos=[crearGeo(.1),crearGeo(.6),crearGeo(1.2)];
- const cap=new THREE.DodecahedronGeometry(.085,0);
- const spots=[.11,.23,.39,.55,.72,.86];
- const candidate=[];
- for(const t of spots){
-  const i=Math.floor(t*(ruta.length-1)),p=ruta[i],q=ruta[Math.min(i+7,ruta.length-1)];
-  const dx=q.x-p.x,dz=q.z-p.z,mag=Math.hypot(dx,dz)||1;
-  // conjuntos de tamaños distintos, mayor separación entre grupos
-  for(let n=0;n<4;n++){
-   const side=n%2===0?1:-1;
-   const d=side*(.65+rnd()*.75),along=(rnd()-.5)*.75;
-   const x=p.x-dz/mag*d+dx/mag*along,z=p.z+dx/mag*d+dz/mag*along;
-   if(x<datos.campo.minX+1||x>datos.campo.maxX-1||z<datos.campo.minZ+1||z>datos.campo.maxZ-1)continue;
-   if(ruta.some(pt=>Math.hypot(pt.x-x,pt.z-z)<.26))continue;
+ const geos=[forma(0),forma(1),forma(2)];
+ const families=[.16,.33,.51,.67,.84];
+ const instancias=[];
+ for(let grupoIdx=0;grupoIdx<families.length;grupoIdx++){
+  const i=Math.floor(families[grupoIdx]*(ruta.length-1)),p=ruta[i],q=ruta[Math.min(ruta.length-1,i+8)];
+  const dx=q.x-p.x,dz=q.z-p.z,l=Math.hypot(dx,dz)||1;
+  const lado=grupoIdx%2?1:-1;
+  const origen={x:p.x-dz/l*(1.0+grupoIdx*.11)*lado,z:p.z+dx/l*(1.0+grupoIdx*.11)*lado};
+  for(let n=0;n<5;n++){
+   const x=origen.x+(rnd()-.5)*.8,z=origen.z+(rnd()-.5)*.8;
+   if(!dentro(x,z)||ruta.some(r=>Math.hypot(r.x-x,r.z-z)<.33))continue;
    const h=datos.campo.muestrear(x,z);if(!Number.isFinite(h))continue;
-   candidate.push({x,z,h,scale:.6+rnd()*.9,rot:rnd()*6.28,kind:n%3,color:n%4,cap:rnd()>.6});
+   instancias.push({x,z,h,rot:rnd()*Math.PI*2,escala:.50+rnd()*.65,tipo:(n+grupoIdx)%3,color:(n+grupoIdx)%4});
   }
  }
  const obj=new THREE.Object3D();
- for(let kind=0;kind<3;kind++)for(let color=0;color<4;color++){
-  const items=candidate.filter(c=>c.kind===kind&&c.color===color);
-  if(!items.length)continue;
-  const mesh=new THREE.InstancedMesh(geos[kind],mats[color],items.length);
-  items.forEach((c,j)=>{
-   obj.position.set(conv.x(c.x),conv.y(c.h),conv.z(c.z));
-   obj.rotation.set(0,c.rot,0);obj.scale.setScalar(c.scale);
-   obj.updateMatrix();mesh.setMatrixAt(j,obj.matrix);
+ for(let t=0;t<3;t++)for(let c=0;c<4;c++){
+  const items=instancias.filter(i=>i.tipo===t&&i.color===c);if(!items.length)continue;
+  const mesh=new THREE.InstancedMesh(geos[t],materiales[c],items.length);
+  items.forEach((p,i)=>{
+   obj.position.set(conv.x(p.x),conv.y(p.h)-.02,conv.z(p.z));
+   obj.rotation.set(0,p.rot,0);obj.scale.set(p.escala*.8,p.escala,p.escala*.8);
+   obj.updateMatrix();mesh.setMatrixAt(i,obj.matrix);
   });
-  mesh.instanceMatrix.needsUpdate=true;mesh.frustumCulled=false;group.add(mesh);
+  mesh.instanceMatrix.needsUpdate=true;mesh.frustumCulled=false;grupo.add(mesh);
  }
- const caps=candidate.filter(c=>c.cap);
- const capMesh=new THREE.InstancedMesh(cap,sombrero,caps.length);
- caps.forEach((c,i)=>{
-  obj.position.set(conv.x(c.x),conv.y(c.h)+c.scale*.35,conv.z(c.z));
-  obj.rotation.set(.09,c.rot,.09);obj.scale.set(c.scale*.95,c.scale*.32,c.scale*.78);
-  obj.updateMatrix();capMesh.setMatrixAt(i,obj.matrix);
- });
- capMesh.instanceMatrix.needsUpdate=true;capMesh.frustumCulled=false;group.add(capMesh);
- // Globos de dos tamaños, secundarios y lejos de la ruta.
- const colors=['#c57552','#e7c5a0'];const basket=new THREE.MeshStandardMaterial({color:'#796253',roughness:1});
+ // Dos globos pequeños, no deben competir con ruta o paisaje.
+ const tejidos=['#C47B54','#D5BA98'];
+ const cesta=new THREE.MeshStandardMaterial({color:'#705646',roughness:1});
  for(let k=0;k<2;k++){
-  const p=ruta[Math.floor([.19,.74][k]*(ruta.length-1))],x=p.x+[1.9,-1.6][k],z=p.z+[1.15,-.8][k];
-  if(x<datos.campo.minX+1||x>datos.campo.maxX-1||z<datos.campo.minZ+1||z>datos.campo.maxZ-1)continue;
-  const y=conv.y(datos.campo.muestrear(x,z))+.53+k*.13;
-  const balloon=new THREE.Group();const sphere=new THREE.Mesh(new THREE.SphereGeometry(.12,12,10),new THREE.MeshStandardMaterial({color:colors[k],roughness:.82}));
-  sphere.scale.set(.9,1.16,.9);sphere.position.y=.11;balloon.add(sphere);
-  const cup=new THREE.Mesh(new THREE.BoxGeometry(.055,.046,.05),basket);cup.position.y=-.08;balloon.add(cup);
-  balloon.position.set(conv.x(x),y,conv.z(z));group.add(balloon);
+  const p=ruta[Math.floor([.26,.78][k]*(ruta.length-1))];
+  const x=p.x+[1.7,-1.9][k],z=p.z+[.8,-1.2][k];
+  if(!dentro(x,z))continue;
+  const h=datos.campo.muestrear(x,z);if(!Number.isFinite(h))continue;
+  const g=new THREE.Group(),tela=new THREE.MeshStandardMaterial({color:tejidos[k],roughness:.9});
+  const globo=new THREE.Mesh(new THREE.SphereGeometry(.09,12,10),tela);
+  globo.scale.set(.9,1.25,.9);globo.position.y=.16;g.add(globo);
+  const canasta=new THREE.Mesh(new THREE.BoxGeometry(.045,.045,.043),cesta);canasta.position.y=-.065;g.add(canasta);
+  g.position.set(conv.x(x),conv.y(h)+.5+k*.11,conv.z(z));grupo.add(g);
  }
- return group;
+ return grupo;
 }

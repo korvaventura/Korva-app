@@ -89,7 +89,7 @@ async function main(){
   intensidadRelleno:1.1,sombraMin:.94};
  fs.mkdirSync(dir,{recursive:true});
  fs.writeFileSync(path.join(dir,'manifest.json'),JSON.stringify(manifesto,null,2)+'\n');
- fs.writeFileSync(path.join(dir,'recorrido.geojson'),JSON.stringify({type:'Feature',properties:{fuente:FUENTE,uso:'Piloto DEV interno; no publicar',attribution:'Discover Cappadocia / Ahiler Development Agency'},geometry:{type:'LineString',coordinates:puntos.map(([lat,lon])=>[lon,lat])}}));
+ fs.writeFileSync(path.join(dir,'recorrido.geojson'),JSON.stringify({type:'Feature',properties:{fuente:FUENTE,uso:'Piloto DEV interno; no publicar',attribution:'Cappadocia Magic Trails · GPX ULTRA (uso únicamente DEV, licencia comercial pendiente)'},geometry:{type:'LineString',coordinates:puntos.map(([lat,lon])=>[lon,lat])}}));
  console.log(JSON.stringify({kmGeograficos:totalKm,kmVirtuales:kmVirtual,vertices:puntos.length,hitos:n,fuente:FUENTE,uso:'SOLO DEV, licencia comercial pendiente'}));
 }
 main().catch(e=>{console.error(e);process.exitCode=1});
