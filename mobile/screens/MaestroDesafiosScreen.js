@@ -4,6 +4,8 @@ import AsyncStorage from '@react-native-async-storage/async-storage';
 import {useSafeAreaInsets} from 'react-native-safe-area-context';
 const {PLANTILLAS,PILOTOS,cpVacio,nuevoBorrador,validarBorrador,exportarManifiesto}=require('../services/desafios/maestroCore');
 const KEY='korva:maestro:dev:borrador:v1';
+// El piloto nuevo se reconoce desde el ZIP instalado; no requiere crear una pantalla por desafío.
+const obtenerPilotoInstalado=()=>{try{const d=require('../services/mapa3d/pruebaMaestroDatos');return d?.escena?.distanciaKm>0?d:null;}catch{return null;}};
 const Button=({title,onPress,primary=false,disabled=false})=><TouchableOpacity disabled={disabled} onPress={onPress} style={[s.button,primary&&s.primary,disabled&&{opacity:.45}]}><Text style={s.btnText}>{title}</Text></TouchableOpacity>;
 const Campo=({label,value,onChangeText,multi=false,keyboardType='default'})=><View style={{gap:3}}><Text style={s.label}>{label}</Text><TextInput value={String(value??'')} onChangeText={onChangeText} multiline={multi} keyboardType={keyboardType} autoCapitalize="none" style={[s.input,multi&&{minHeight:75,textAlignVertical:'top'}]} placeholderTextColor="#8498a6"/></View>;
 export default function MaestroDesafiosScreen({navigation}){
@@ -13,6 +15,8 @@ export default function MaestroDesafiosScreen({navigation}){
  const cp=(i,k,v)=>{setB(d=>({...d,checkpoints:d.checkpoints.map((h,j)=>i===j?{...h,[k]:v}:h)}));setMensaje('');};
  const guardar=async()=>{try{await AsyncStorage.setItem(KEY,JSON.stringify(b));setMensaje('Borrador guardado en este dispositivo.')}catch(e){setMensaje('No se pudo guardar: '+e.message)}};
  const exportar=async()=>{setRevisar(true);try{const m=exportarManifiesto(b);await Share.share({message:JSON.stringify(m,null,2),title:m.clave+' · manifiesto Korva'});setMensaje('Manifiesto preparado para el compilador. No se publicó nada.')}catch(e){setMensaje(e.message)}};
+ const pilotoInstalado=obtenerPilotoInstalado();
+ const nombrePiloto=pilotoInstalado?.escena?.presentacion?.titulo||pilotoInstalado?.escena?.nombre||'Piloto del Maestro';
  const errores=validarBorrador(b),fantasia=b.plantilla==='fantasia';
  if(!__DEV__)return null;
  return <View style={[s.root,{paddingTop:insets.top+8,paddingBottom:insets.bottom+8}]}>
@@ -22,6 +26,8 @@ export default function MaestroDesafiosScreen({navigation}){
  <ScrollView keyboardShouldPersistTaps="handled" contentContainerStyle={{gap:12,paddingBottom:24}}>
  {tab==='pilotos'?<>
  <Text style={s.section}>Pilotos 2027</Text>
+ {pilotoInstalado&&<TouchableOpacity onPress={()=>navigation.navigate('MaestroVista')} style={[s.card,{borderColor:'#e86400',borderWidth:2}]}><Text style={s.heading}>🏅 {nombrePiloto} · {pilotoInstalado.escena.distanciaKm} km</Text><Text style={s.orange}>Abrir mapa 3D del ZIP instalado ›</Text><Text style={s.muted}>Piloto DEV · no guarda progreso ni publica.</Text></TouchableOpacity>}
+ {!pilotoInstalado&&<Text style={s.muted}>No hay un ZIP nuevo del Maestro instalado. Los siguientes son pilotos anteriores.</Text>}
  {PILOTOS.map(([nombre,km,ruta,estilo])=><TouchableOpacity key={ruta} onPress={()=>navigation.navigate(ruta)} style={s.card}><View style={s.split}><Text style={s.heading}>{nombre}</Text><Text style={s.orange}>{km} km ›</Text></View><Text style={s.muted}>{estilo} · abrir prueba local existente</Text></TouchableOpacity>)}
  <Text style={s.muted}>Los ZIP de cada piloto deben estar instalados. Islandia se conserva aparte por su progreso gratuito y conversión a medallas.</Text>
  </>:!cargado?<Text style={s.muted}>Cargando borrador…</Text>:<>
