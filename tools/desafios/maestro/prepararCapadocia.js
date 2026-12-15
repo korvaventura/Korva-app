@@ -21,7 +21,7 @@ async function main(){
  const archivo=process.env.KORVA_CAPADOCIA_GPX;
  if(!archivo||!fs.existsSync(archivo))throw Error('Falta GPX oficial obtenido por navegador en CI');
  const xml=fs.readFileSync(archivo,'utf8');
- if(!/<gpx\\b/i.test(xml))throw Error('El archivo descargado no es GPX');
+ if(!/<gpx\b/i.test(xml))throw Error('El archivo descargado no es GPX');
  const bruto=gpxPuntos(xml);
  const puntos=bruto.filter((p,i)=>i===0||p[0]!==bruto[i-1][0]||p[1]!==bruto[i-1][1]);
  const {acumulado,totalKm,saltos}=distancias(puntos);
