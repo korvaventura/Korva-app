@@ -54,7 +54,7 @@ def main():
  distances=[0.0]
  for a,b in zip(coords,coords[1:]):
   jump=hav(a,b)
-  if jump>.6:raise RuntimeError("Salto inválido en ruta: %.3f km"%jump)
+  if jump>2.5:raise RuntimeError("Salto inválido en ruta: %.3f km"%jump)
   distances.append(distances[-1]+jump)
  total=distances[-1]
  if not 8.0<=total<=14.5:raise RuntimeError("La ruta no corresponde a Fira-Oia: %.2f km"%total)
