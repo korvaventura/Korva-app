@@ -3,8 +3,9 @@
 const https=require('node:https'),fs=require('node:fs'),path=require('node:path');
 const {gpxPuntos,distancias}=require('../compilarGeografia');
 const {nuevoBorrador,exportarManifiesto}=require('../../../mobile/services/desafios/maestroCore');
-const FUENTE='https://www.discovercappadocia.com/assets/upload/bisiklet/mtb-20-goreme-kiliclar-kizilcukur-cavusin-goreme.gpx';
-const PAGINA='https://www.discovercappadocia.com/bisiklet/goreme-swords-valley-rose-red-valleys-love-valley-zemi-valley-goreme/51';
+const FUENTE='https://micro.cappadociaultratrail.com/go/gpx-cut?lang=en';
+const PAGINA='https://micro.cappadociaultratrail.com/en';
+const UNESCO='https://whc.unesco.org/en/list/357';
 function descargar(u,redirs=0){
  if(redirs>3) return Promise.reject(Error('Exceso de redirecciones'));
  return new Promise((resolve,reject)=>{
@@ -17,11 +18,13 @@ function descargar(u,redirs=0){
  });
 }
 async function main(){
- const xml=await descargar(FUENTE), bruto=gpxPuntos(xml);
+ const xml=await descargar(FUENTE);
+ if(!/<gpx\b/i.test(xml))throw Error('Fuente 119K no entregó un archivo GPX; no suplantar con recorrido corto');
+ const bruto=gpxPuntos(xml);
  const puntos=bruto.filter((p,i)=>i===0||p[0]!==bruto[i-1][0]||p[1]!==bruto[i-1][1]);
  const {acumulado,totalKm,saltos}=distancias(puntos);
- if(puntos.length<40||totalKm<5||totalKm>180||saltos.length)throw Error('GPX no apto: '+JSON.stringify({vertices:puntos.length,totalKm,saltos:saltos.slice(0,3)}));
- const n=10,indices=[0];
+ if(puntos.length<80||totalKm<95||totalKm>135||saltos.length)throw Error('GPX no apto: '+JSON.stringify({vertices:puntos.length,totalKm,saltos:saltos.slice(0,3)}));
+ const n=14,indices=[0];
  for(let i=1;i<n-1;i++){
   const target=totalKm*i/(n-1);
   let j=indices.at(-1)+1;
@@ -30,28 +33,41 @@ async function main(){
  }
  indices.push(puntos.length-1);
  if(new Set(indices).size!==n)throw Error('Anclas repetidas');
- const nombres=['Inicio · Göreme','Valle de las Espadas','Tierra volcánica','Valles de piedra','Iglesias excavadas','Rocas de colores','Miradores de Capadocia','Formaciones gigantes','Último valle','Meta · Göreme'];
- const pistas=['La travesía comienza entre rocas volcánicas.','El camino empieza a internarse entre paredes talladas.','La roca conserva el rastro del tiempo.','Un paisaje esculpido por agua y viento.','La historia también se encuentra dentro de la piedra.','Observá cómo cambia el tono de los valles.','La perspectiva del paisaje se transforma.','Las formaciones dominan el horizonte.','El último tramo exige constancia.','Completaste la travesía entre valles.'];
- const relatos=[
-  'Capadocia es conocida por sus valles de origen volcánico. Comienza un recorrido virtual por un territorio donde la erosión convirtió la roca en formas extraordinarias.',
-  'Los senderos de la región atraviesan corredores de roca y pendientes naturales. Esta etapa celebra el primer esfuerzo sostenido de una aventura de trail.',
-  'La toba volcánica es uno de los materiales que definen el paisaje de Capadocia. Con el paso de muchísimo tiempo, el clima y la erosión fueron modelando el terreno.',
-  'En Capadocia, la geología no funciona como simple decorado: determina las formas del camino y las vistas del entorno. Cada kilómetro virtual descubre otra perspectiva.',
-  'Durante siglos, comunidades de la región excavaron viviendas y espacios religiosos en la roca blanda. La relación entre paisaje y vida humana es parte de su identidad.',
-  'Los valles de la región exhiben tonos cálidos y texturas cambiantes. Las diferencias de color y la incidencia de la luz vuelven especial cada panorámica.',
-  'Un mirador invita a observar el terreno como un conjunto de valles y formaciones conectadas. Desde aquí la travesía se comprende como un camino y no una postal.',
-  'Las llamadas chimeneas de hadas son formaciones naturales características de Capadocia. La erosión diferencial ayuda a explicar sus siluetas singulares.',
-  'La última etapa recupera el motivo central del desafío: avanzar con constancia a través de un paisaje irrepetible. El progreso se gana kilómetro a kilómetro.',
-  'Llegaste al final de la travesía virtual de Capadocia. La meta reconoce el esfuerzo acumulado y la exploración de uno de los paisajes volcánicos más singulares del mundo.'
+ // Hitos narrativos en orden de progresión. Sus nombres describen temas, no POI falsamente anclados.
+ const nombres=['Inicio · Ürgüp','Los caminos de toba','La piedra volcánica','Refugios de roca','Valles esculpidos','La ciudad en la piedra','Senderos de altura','Palomares de Capadocia','Las chimeneas de hadas','Formas imposibles','Entre mesetas','El paisaje protegido','Últimos valles','Meta · Ürgüp'];
+ const pistas=[
+ 'Todo empieza en Ürgüp, entre las mesetas de Anatolia.','La superficie parece blanda, pero guarda memoria volcánica.',
+ 'Las rocas de aquí nacieron mucho antes de los caminos.','En estas tierras, excavar fue también una forma de habitar.',
+ 'La erosión convirtió antiguos depósitos volcánicos en corredores.','Algunas construcciones no se levantaron: se excavaron.',
+ 'El paisaje muestra cómo se conectan mesetas y barrancos.','La piedra conserva una curiosa historia de palomas.',
+ 'Una capa más resistente puede proteger la roca inferior.','No hay dos siluetas exactamente iguales.',
+ 'El relieve no es decoración: es el desafío.','Naturaleza y cultura comparten la misma protección.',
+ 'Queda un último esfuerzo entre valles y caminos.','La travesía termina donde empezó: Ürgüp.'
  ];
- const kmVirtual=Math.max(5,Math.round(totalKm));
+ const relatos=[
+ 'Ürgüp abre una travesía por la Anatolia central. Capadocia es famosa por sus valles volcánicos y por la manera en que la erosión convirtió la piedra en arquitectura natural. Dato curioso: el paisaje de Göreme combina patrimonio cultural y natural reconocido por la UNESCO.',
+ 'La toba es una roca formada por materiales expulsados durante actividad volcánica. Puede ser relativamente fácil de trabajar, algo que aprovechó la gente de Capadocia durante siglos. Mirá el terreno: la aventura empieza literalmente sobre capas de historia geológica.',
+ 'No son montañas pintadas a mano: muchos relieves de Capadocia se originaron en depósitos volcánicos y se transformaron por la lluvia y la erosión. Las capas presentan resistencias distintas, y esa diferencia explica parte de sus formas más extrañas.',
+ 'Capadocia es conocida por las viviendas, almacenes y lugares de culto excavados directamente en su roca. La piedra blanda ofrecía abrigo y también permitió crear espacios interiores sorprendentes. En este desafío, la roca cuenta tanto como el camino.',
+ 'Los valles de Göreme son resultado de una erosión prolongada del terreno volcánico. El agua abrió surcos y corredores mientras dejaba crestas y agujas de piedra. Dato raro: el escenario parece una escultura, pero su artista fue el tiempo.',
+ 'En el área de Göreme se conservan numerosas iglesias excavadas en roca, algunas con frescos bizantinos. No fueron edificios tradicionales levantados piedra por piedra: se vaciaba el interior del propio macizo. Una arquitectura que nace del terreno.',
+ 'El paisaje de Capadocia alterna mesetas, laderas y valles excavados en materiales volcánicos. Por eso una vista desde arriba revela una red de surcos que no se aprecia desde el sendero. Seguir avanzando permite descubrir esa escala.',
+ 'Los palomares excavados en paredes rocosas forman parte de la historia rural de Capadocia. Las palomas y sus excrementos tuvieron utilidad para la agricultura local. Un detalle pequeño que vincula naturaleza, trabajo humano y paisaje.',
+ 'Las famosas chimeneas de hadas surgen por erosión diferencial: capas o bloques de roca más resistente protegen a veces el material blando que queda debajo. Sus sombreros no son piezas añadidas, sino parte de un proceso geológico real.',
+ 'Algunas chimeneas de hadas tienen siluetas estrechas, otras son anchas o aparecen en conjuntos. Los cambios en resistencia, fracturas y erosión ayudan a explicar sus diferencias. La variedad es precisamente lo que las hace memorables.',
+ 'Capadocia no es un solo valle, sino una extensa región de mesetas y corredores rocosos. Los caminos atraviesan paisajes que cambian con la orientación del terreno y la luz. Esta etapa celebra la constancia en las distancias largas.',
+ 'Göreme y los sitios rupestres de Capadocia ingresaron en la Lista del Patrimonio Mundial en 1985. La UNESCO reconoce tanto los valores naturales del paisaje erosionado como los testimonios humanos excavados en la roca.',
+ 'Cerca del final, recordá todo lo atravesado: tobas volcánicas, valles, formaciones erosionadas y huellas de comunidades antiguas. La ruta representa un desafío acumulativo, no una carrera organizada ni un itinerario de navegación.',
+ 'Llegaste a la meta virtual de Ürgüp. Completaste una gran travesía por el paisaje de Capadocia y sus historias geológicas y culturales. Cada kilómetro acumulado cuenta: el logro es tuyo, sin reloj ni fecha límite.'
+ ];
+ const kmVirtual=119;
  const borrador=nuevoBorrador('montana');
- Object.assign(borrador,{clave:'capadocia',nombre:'Capadocia · prueba 3D local',pais:'Turquía',distanciaKm:kmVirtual,fuente:FUENTE,licencia:'Uso solo para evaluación interna DEV. Descarga accesible; permiso de reutilización comercial y redistribución NO acreditado. Fuente: '+PAGINA,trazaRevisada:true});
- borrador.checkpoints=indices.map((j,i)=>({id:i===0?'inicio':i===n-1?'meta':'etapa_'+i,nombre:nombres[i],km:i===0?0:i===n-1?kmVirtual:+(kmVirtual*acumulado[j]/totalKm).toFixed(3),lat:puntos[j][0],lon:puntos[j][1],pista:pistas[i],desc:relatos[i],fuente:PAGINA,ficcion:false}));
+ Object.assign(borrador,{clave:'capadocia',nombre:'Capadocia · prueba 3D local',pais:'Turquía',distanciaKm:kmVirtual,fuente:FUENTE,licencia:'Uso interno DEV de referencia: licencia comercial/redistribución no acreditada, NO publicar. Fuente: '+PAGINA,trazaRevisada:true});
+ borrador.checkpoints=indices.map((j,i)=>({id:i===0?'inicio':i===n-1?'meta':'etapa_'+i,nombre:nombres[i],km:i===0?0:i===n-1?kmVirtual:+(kmVirtual*acumulado[j]/totalKm).toFixed(3),lat:puntos[j][0],lon:puntos[j][1],pista:pistas[i],desc:relatos[i],fuente:UNESCO,ficcion:false}));
  // Hitos temáticos: los nombres intermedios NO pretenden geolocalizar POIs. Revisar posiciones antes de uso público.
  const manifesto=exportarManifiesto(borrador),dir='tools/desafios/maestro/entrada';
  // Capadocia DEV: sustrato de toba volcánica y valles erosionados. No DEM sintético.
- // Se preservan cámara, rutas, anclas y distancias del primer piloto aprobado.
+ // Ruta más extensa: requiere fuente GPX 119K válida y DEM real; cámara genérica sin cambios.
  manifesto.estilo.exageracion=2.3;
  manifesto.estilo.pisos={
   ...manifesto.estilo.pisos,

@@ -1,63 +1,79 @@
 import * as THREE from 'three';
-// Capadocia: utilería escultórica simbólica en posiciones relativas al recorrido.
-// NO son puntos turísticos georreferenciados ni alteraciones del DEM real.
-// Usa una geometría compartida, InstancedMesh y materiales mate de toba volcánica.
-export function crearCapadocia(datos, conv) {
- const grupo=new THREE.Group(),ruta=datos.ruta||[];
- if(ruta.length<3)return grupo;
- let sem=20271215;
- const aleatorio=()=>{sem=(Math.imul(1664525,sem)+1013904223)>>>0;return sem/4294967296;};
- const mat=color=>new THREE.MeshStandardMaterial({color,roughness:.96,flatShading:true});
- const roca=[mat('#C7A58B'),mat('#B78F7A'),mat('#D7B9A0'),mat('#AA7869')];
- const oscura=mat('#81665D');
- const cuerpo=new THREE.CylinderGeometry(.055,.095,.45,7,1);
- const corona=new THREE.ConeGeometry(.115,.12,7);
- const total=58,base=new THREE.Object3D(),cap=new THREE.Object3D();
- const columnas=roca.map(m=>new THREE.InstancedMesh(cuerpo,m,total));
- const sombreros=new THREE.InstancedMesh(corona,oscura,total);
- const conteos=[0,0,0,0];let n=0;
- const pasos=[.10,.23,.37,.54,.69,.82,.91];
- const dentro=(x,z)=>x>datos.campo.minX+1&&x<datos.campo.maxX-1&&z>datos.campo.minZ+1&&z<datos.campo.maxZ-1;
- for(const t of pasos){
-  const p=ruta[Math.floor(t*(ruta.length-1))],q=ruta[Math.min(ruta.length-1,Math.floor(t*(ruta.length-1))+5)];
-  const dx=q.x-p.x,dz=q.z-p.z,len=Math.hypot(dx,dz)||1;
-  for(let i=0;i<8;i++){
-   const lado=i%2===0?1:-1,desvio=(.48+aleatorio()*.95)*lado;
-   const longitudinal=(aleatorio()-.5)*1.5;
-   const x=p.x-dz/len*desvio+dx/len*longitudinal;
-   const z=p.z+dx/len*desvio+dz/len*longitudinal;
-   if(!dentro(x,z)||datos.ruta.some(r=>Math.hypot(r.x-x,r.z-z)<.22))continue;
+// Esculturas estilizadas de toba: objetos interpretativos, NO accidentes geográficos DEM.
+export function crearCapadocia(datos,conv){
+ const group=new THREE.Group(),ruta=datos.ruta||[];
+ if(ruta.length<20)return group;
+ const piedra=['#c1a18d','#d2b29b','#b88c7a','#cdb6a1'];
+ const mats=piedra.map(color=>new THREE.MeshStandardMaterial({color,roughness:1,flatShading:true}));
+ const sombrero=new THREE.MeshStandardMaterial({color:'#9c796c',roughness:1,flatShading:true});
+ let seed=20824;const rnd=()=>{seed=(Math.imul(seed,1664525)+1013904223)>>>0;return seed/4294967296};
+ // Silueta estrecha e irregular: base ancha, cuello desigual y remate desgastado.
+ const crearGeo=(variant)=>{
+  const rings=7, sides=9, vertices=[],indices=[];
+  for(let r=0;r<rings;r++){
+   const t=r/(rings-1),radius=[.10,.104,.086,.076,.071,.066,.054][r]*(1+variant*.13);
+   for(let k=0;k<sides;k++){
+    const a=k/sides*Math.PI*2;
+    const irr=1+.13*Math.sin(k*3.1+r*1.8+variant*4)+.08*Math.cos(k*5.3-r*2.1);
+    vertices.push(Math.cos(a)*radius*irr + .013*t*t*Math.sin(variant*4),
+      t*.34,Math.sin(a)*radius*irr);
+   }
+  }
+  for(let r=0;r<rings-1;r++)for(let k=0;k<sides;k++){
+   const a=r*sides+k,b=r*sides+(k+1)%sides,c=(r+1)*sides+k,d=(r+1)*sides+(k+1)%sides;
+   indices.push(a,b,c,b,d,c);
+  }
+  const geo=new THREE.BufferGeometry();geo.setAttribute('position',new THREE.Float32BufferAttribute(vertices,3));
+  geo.setIndex(indices);geo.computeVertexNormals();return geo;
+ };
+ const geos=[crearGeo(.1),crearGeo(.6),crearGeo(1.2)];
+ const cap=new THREE.DodecahedronGeometry(.085,0);
+ const spots=[.11,.23,.39,.55,.72,.86];
+ const candidate=[];
+ for(const t of spots){
+  const i=Math.floor(t*(ruta.length-1)),p=ruta[i],q=ruta[Math.min(i+7,ruta.length-1)];
+  const dx=q.x-p.x,dz=q.z-p.z,mag=Math.hypot(dx,dz)||1;
+  // conjuntos de tamaños distintos, mayor separación entre grupos
+  for(let n=0;n<4;n++){
+   const side=n%2===0?1:-1;
+   const d=side*(.65+rnd()*.75),along=(rnd()-.5)*.75;
+   const x=p.x-dz/mag*d+dx/mag*along,z=p.z+dx/mag*d+dz/mag*along;
+   if(x<datos.campo.minX+1||x>datos.campo.maxX-1||z<datos.campo.minZ+1||z>datos.campo.maxZ-1)continue;
+   if(ruta.some(pt=>Math.hypot(pt.x-x,pt.z-z)<.26))continue;
    const h=datos.campo.muestrear(x,z);if(!Number.isFinite(h))continue;
-   const altura=.55+aleatorio()*1.1,radio=.6+aleatorio()*.55;
-   const k=i%roca.length,idx=conteos[k]++;
-   base.position.set(conv.x(x),conv.y(h)+altura*.45/2,conv.z(z));
-   base.rotation.set(0,aleatorio()*6.28,0);
-   base.scale.set(radio,altura,radio);base.updateMatrix();columnas[k].setMatrixAt(idx,base.matrix);
-   cap.position.set(conv.x(x),conv.y(h)+altura*.45+.06*altura,conv.z(z));
-   cap.rotation.set(0,base.rotation.y,0);cap.scale.set(radio*1.05,altura,radio*1.05);
-   cap.updateMatrix();sombreros.setMatrixAt(n++,cap.matrix);
+   candidate.push({x,z,h,scale:.6+rnd()*.9,rot:rnd()*6.28,kind:n%3,color:n%4,cap:rnd()>.6});
   }
  }
- columnas.forEach((mesh,i)=>{mesh.count=conteos[i];mesh.instanceMatrix.needsUpdate=true;mesh.frustumCulled=false;grupo.add(mesh);});
- sombreros.count=n;sombreros.instanceMatrix.needsUpdate=true;sombreros.frustumCulled=false;grupo.add(sombreros);
- // Globos aerostáticos: pocos y discretos, elevados sobre los valles;
- // objetos escénicos, nunca puntos de navegación.
- const telas=['#D9A16E','#B86248','#D4C3AB'];
- const tela=telas.map(c=>mat(c)),cesta=mat('#74584A'),cuerda=mat('#E7D6B8');
- for(let i=0;i<3;i++){
-  const p=ruta[Math.floor([.18,.51,.78][i]*(ruta.length-1))];
-  const x=p.x+[-1.1,1.25,-.85][i],z=p.z+[.65,-1.0,-.75][i];
-  if(!dentro(x,z))continue;
-  const h=datos.campo.muestrear(x,z),y=conv.y(h)+.9+i*.17;
-  const g=new THREE.Group();
-  const globo=new THREE.Mesh(new THREE.SphereGeometry(.17,12,9),tela[i]);
-  globo.scale.set(.83,1.23,.83);globo.position.y=.25;g.add(globo);
-  const barquilla=new THREE.Mesh(new THREE.BoxGeometry(.085,.075,.075),cesta);barquilla.position.y=-.08;g.add(barquilla);
-  for(const sx of [-.045,.045])for(const sz of [-.03,.03]){
-   const cordel=new THREE.Mesh(new THREE.CylinderGeometry(.003,.003,.20,4),cuerda);
-   cordel.position.set(sx*.7,.035,sz);g.add(cordel);
-  }
-  g.position.set(conv.x(x),y,conv.z(z));grupo.add(g);
+ const obj=new THREE.Object3D();
+ for(let kind=0;kind<3;kind++)for(let color=0;color<4;color++){
+  const items=candidate.filter(c=>c.kind===kind&&c.color===color);
+  if(!items.length)continue;
+  const mesh=new THREE.InstancedMesh(geos[kind],mats[color],items.length);
+  items.forEach((c,j)=>{
+   obj.position.set(conv.x(c.x),conv.y(c.h),conv.z(c.z));
+   obj.rotation.set(0,c.rot,0);obj.scale.setScalar(c.scale);
+   obj.updateMatrix();mesh.setMatrixAt(j,obj.matrix);
+  });
+  mesh.instanceMatrix.needsUpdate=true;mesh.frustumCulled=false;group.add(mesh);
  }
- return grupo;
+ const caps=candidate.filter(c=>c.cap);
+ const capMesh=new THREE.InstancedMesh(cap,sombrero,caps.length);
+ caps.forEach((c,i)=>{
+  obj.position.set(conv.x(c.x),conv.y(c.h)+c.scale*.35,conv.z(c.z));
+  obj.rotation.set(.09,c.rot,.09);obj.scale.set(c.scale*.95,c.scale*.32,c.scale*.78);
+  obj.updateMatrix();capMesh.setMatrixAt(i,obj.matrix);
+ });
+ capMesh.instanceMatrix.needsUpdate=true;capMesh.frustumCulled=false;group.add(capMesh);
+ // Globos de dos tamaños, secundarios y lejos de la ruta.
+ const colors=['#c57552','#e7c5a0'];const basket=new THREE.MeshStandardMaterial({color:'#796253',roughness:1});
+ for(let k=0;k<2;k++){
+  const p=ruta[Math.floor([.19,.74][k]*(ruta.length-1))],x=p.x+[1.9,-1.6][k],z=p.z+[1.15,-.8][k];
+  if(x<datos.campo.minX+1||x>datos.campo.maxX-1||z<datos.campo.minZ+1||z>datos.campo.maxZ-1)continue;
+  const y=conv.y(datos.campo.muestrear(x,z))+.53+k*.13;
+  const balloon=new THREE.Group();const sphere=new THREE.Mesh(new THREE.SphereGeometry(.12,12,10),new THREE.MeshStandardMaterial({color:colors[k],roughness:.82}));
+  sphere.scale.set(.9,1.16,.9);sphere.position.y=.11;balloon.add(sphere);
+  const cup=new THREE.Mesh(new THREE.BoxGeometry(.055,.046,.05),basket);cup.position.y=-.08;balloon.add(cup);
+  balloon.position.set(conv.x(x),y,conv.z(z));group.add(balloon);
+ }
+ return group;
 }
