@@ -18,9 +18,14 @@ jobs:
           python-version: '3.12'
       - name: Contratos
         run: node --test tools/desafios/maestroPiloto.test.js tools/desafios/compilarGeografia.test.js tools/desafios/prepararEscena3D.test.js tools/desafios/hornearBrujula.test.js
+      - name: Descargar GPX ULTRA desde la página oficial con Chrome
+        if: github.ref == 'refs/heads/feat/maestro-capadocia'
+        run: |
+          python3 -m pip install --disable-pip-version-check playwright==1.56.0
+          python3 tools/desafios/maestro/descargarCapadociaGPX.py
       - name: Preparar Capadocia SOLO piloto DEV
         if: github.ref == 'refs/heads/feat/maestro-capadocia'
-        run: node tools/desafios/maestro/prepararCapadocia.js
+        run: KORVA_CAPADOCIA_GPX=/tmp/korva-capadocia-119.gpx node tools/desafios/maestro/prepararCapadocia.js
       - name: Banco comprobado o nueva ruta real
         run: |
           set -euo pipefail
