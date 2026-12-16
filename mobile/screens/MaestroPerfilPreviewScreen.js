@@ -136,7 +136,7 @@ export default function MaestroPerfilPreviewScreen({navigation}){
    <Text style={s.aventuraPie}>Las conquistas terminadas no llenan este carrusel: van al medallero.</Text>
    <View style={s.doble}>
     <TouchableOpacity style={s.atajo} onPress={()=>mostrar('En la app real abre KorvaMundi. Esta es una maqueta aislada.')}><Ionicons name="globe-outline" color={C.orange} size={24}/><Text style={s.atajoTitulo}>KorvaMundi</Text><Text style={s.atajoSub}>Tus destinos</Text><Ionicons name="chevron-forward" color={C.muted} size={15} style={s.atajoArrow}/></TouchableOpacity>
-    <TouchableOpacity style={s.atajo} onPress={()=>navigation.navigate('MaestroUX')}><Ionicons name="medal-outline" color={C.orange} size={24}/><Text style={s.atajoTitulo}>Mi medallero</Text><Text style={s.atajoSub}>Tus conquistas</Text><Ionicons name="chevron-forward" color={C.muted} size={15} style={s.atajoArrow}/></TouchableOpacity>
+    <TouchableOpacity style={s.atajo} onPress={()=>navigation.navigate('MaestroMedalleroReal')}><Ionicons name="medal-outline" color={C.orange} size={24}/><Text style={s.atajoTitulo}>Mi medallero</Text><Text style={s.atajoSub}>Tus conquistas</Text><Ionicons name="chevron-forward" color={C.muted} size={15} style={s.atajoArrow}/></TouchableOpacity>
    </View>
    <Text style={s.seccion}>Tu trayectoria</Text>
    <Fila icon="trophy-outline" titulo="Mis logros" detalle="13 reconocimientos · próximo: 500 km" onPress={()=>alternar('logros')} fin={expandida==='logros'?'chevron-up-outline':'chevron-down-outline'}/>
