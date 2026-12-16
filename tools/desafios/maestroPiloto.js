@@ -11,30 +11,25 @@ function prepararManifest(m,geo){
  const b={version:1,clave:m.clave,nombre:m.nombre,pais:m.pais,distanciaKm:m.distanciaKm,plantilla:m.plantilla,fuente:m.recorrido?.fuenteGpxGeojson,licencia:m.recorrido?.licencia,trazaRevisada:m.recorrido?.verificado,checkpoints:m.checkpoints?.map(cp=>({...cp,fuente:cp.fuentes?.[0]}))};
  const errores=validarBorrador(b);if(errores.length)throw Error(errores.join('\n'));
  const clean=exportarManifiesto(b);
- // Conservar exclusivamente los ajustes visuales declarativos permitidos.
- // Nunca importar flags de publicación, geometría, ruta, checkpoints ni cámara:
- // la cámara validada mantiene los controles del visor genérico.
+ // Preservar ajustes visuales acotados del manifiesto; nunca importar publicación/ruta/cámara.
  if(m.estilo && typeof m.estilo==='object'){
-  const esHex=v=>typeof v==='string'&&/^#[0-9a-fA-F]{6}$/.test(v);
-  for(const seccion of ['paleta','pisos','luz','atmosfera']){
-   const extras=m.estilo[seccion];
-   if(!extras||typeof extras!=='object'||Array.isArray(extras))continue;
-   if(seccion==='paleta'){
-    for(const [k,v] of Object.entries(extras))if(esHex(v)&&Object.prototype.hasOwnProperty.call(clean.estilo.paleta,k))clean.estilo.paleta[k]=v;
-   } else if(seccion==='pisos'){
-    for(const [k,v] of Object.entries(extras))if(typeof v==='number'&&Number.isFinite(v)&&Math.abs(v)<100000)clean.estilo.pisos[k]=v;
-   } else if(seccion==='luz'){
-    const vals={};
-    for(const [k,v] of Object.entries(extras))if(['colorSol','colorCielo','colorSuelo','colorRelleno'].includes(k)&&esHex(v))vals[k]=v;
-    else if(['intensidadSol','intensidadHemi','intensidadRelleno','sombraMin'].includes(k)&&typeof v==='number'&&Number.isFinite(v)&&v>=0&&v<=5)vals[k]=v;
-    clean.estilo.luz={...(clean.estilo.luz||{}),...vals};
-   } else {
-    for(const [k,v] of Object.entries(extras))if(['horizonte','medio','cenit','resplandor'].includes(k)&&esHex(v))clean.estilo.atmosfera[k]=v;
+  const hex=v=>typeof v==='string'&&/^#[0-9a-fA-F]{6}$/.test(v);
+  for(const seccion of ['paleta','pisos','atmosfera','luz']){
+   const v=m.estilo[seccion];if(!v||typeof v!=='object'||Array.isArray(v))continue;
+   const allowed=seccion==='paleta'?null:seccion==='pisos'?['inicioBosqueM','bosqueAlSurZ','lineaArbolesM','lineaNieveM','intensidadOtono','nieveBajaHaciaSurM']:seccion==='atmosfera'?['horizonte','medio','cenit','resplandor']:['colorSol','colorCielo','colorSuelo','colorRelleno','intensidadSol','intensidadHemi','intensidadRelleno','sombraMin'];
+   for(const [k,value] of Object.entries(v)){
+    if(allowed && !allowed.includes(k))continue;
+    if(seccion==='paleta'&&!['estepa','turba','bosque','bosqueClaro','roca','pedrero','nieve','sombra','vega','lengaOtono','costa','fondoSomero','fondoProfundo'].includes(k))continue;
+    if((seccion==='paleta'||seccion==='atmosfera'||k.startsWith('color'))?hex(value):(typeof value==='number'&&Number.isFinite(value)&&Math.abs(value)<100000)){
+     clean.estilo[seccion]={...clean.estilo[seccion],[k]:value};
+    }
    }
   }
+  if(m.estilo.mar?.nivelM===0)clean.estilo.mar={nivelM:0};
+  if(m.estilo.agua?.oceanoContinuo===true)clean.estilo.agua={oceanoContinuo:true,color:'#1A6C9A',opacidad:1,elevacionM:1.5};
+  if(typeof m.estilo.exageracion==='number'&&m.estilo.exageracion>=1&&m.estilo.exageracion<=5)clean.estilo.exageracion=m.estilo.exageracion;
+  if(typeof m.estilo.extensionKm==='number'&&m.estilo.extensionKm>=20&&m.estilo.extensionKm<=100)clean.estilo.extensionKm=m.estilo.extensionKm;
  }
- // Exageración del relieve: límite deliberado, sin cambiar km ni DEM.
- if(typeof m.estilo?.exageracion==='number'&&m.estilo.exageracion>=1&&m.estilo.exageracion<=5)clean.estilo.exageracion=m.estilo.exageracion;
  const g=compilarGeografia(clean,geo);
  const pts=g.trazado.puntos;let minLat=90,maxLat=-90,minLon=180,maxLon=-180;
  for(const [lat,lon] of pts){minLat=Math.min(minLat,lat);maxLat=Math.max(maxLat,lat);minLon=Math.min(minLon,lon);maxLon=Math.max(maxLon,lon);}

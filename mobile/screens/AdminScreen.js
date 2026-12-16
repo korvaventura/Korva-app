@@ -535,7 +535,8 @@ export default function AdminScreen() {
       </TouchableOpacity>}
 
       {__DEV__ && <TouchableOpacity style={[styles.menuBtn, { marginBottom: 12 }]} onPress={() => navigation.navigate('MaestroDesafios')}><Text style={styles.menuBtnLabel}>Maestro creador de desafíos · DEV</Text></TouchableOpacity>}
-      {__DEV__ && <TouchableOpacity style={[styles.menuBtn, { marginBottom: 12, borderWidth: 1, borderColor: '#e86400' }]} onPress={() => navigation.navigate('MaestroVista')}><Text style={styles.menuBtnLabel}>Capadocia · prueba 3D local</Text></TouchableOpacity>}
+      {__DEV__ && <TouchableOpacity style={[styles.menuBtn, { marginBottom: 12, borderWidth: 1, borderColor: '#e86400' }]} onPress={() => navigation.navigate('MaestroVista', { piloto: 'capadocia' })}><Text style={styles.menuBtnLabel}>Capadocia · prueba 3D local</Text></TouchableOpacity>}
+      {__DEV__ && <TouchableOpacity style={[styles.menuBtn, { marginBottom: 12, borderWidth: 1, borderColor: '#e86400' }]} onPress={() => navigation.navigate('MaestroVista', { piloto: 'santorini' })}><Text style={styles.menuBtnLabel}>Santorini · prueba 3D local</Text></TouchableOpacity>}
       {__DEV__ && <TouchableOpacity style={[styles.menuBtn, { marginBottom: 12 }]} onPress={() => navigation.navigate('DolomitasPrueba')}><Text style={styles.menuBtnLabel}>Dolomitas · prueba 3D local</Text></TouchableOpacity>}
       {__DEV__ && <TouchableOpacity style={[styles.menuBtn, { marginBottom: 12 }]} onPress={() => navigation.navigate('BrujulaPrueba')}><Text style={styles.menuBtnLabel}>Brújula · prueba 3D local</Text></TouchableOpacity>}
       {__DEV__ && <TouchableOpacity style={[styles.menuBtn, { marginBottom: 12 }]} onPress={() => navigation.navigate('UyuniPrueba')}><Text style={styles.menuBtnLabel}>Uyuni · prueba 3D local</Text></TouchableOpacity>}

@@ -23,6 +23,9 @@ jobs:
         run: |
           python3 -m pip install --disable-pip-version-check playwright==1.56.0
           python3 tools/desafios/maestro/descargarCapadociaGPX.py
+      - name: Preparar Santorini integrado DEV
+        if: github.ref == 'refs/heads/feat/maestro-santorini-integracion'
+        run: python3 tools/desafios/maestro/prepararSantorini.py
       - name: Preparar Capadocia SOLO piloto DEV
         if: github.ref == 'refs/heads/feat/maestro-capadocia'
         run: KORVA_CAPADOCIA_GPX=/tmp/korva-capadocia-119.gpx node tools/desafios/maestro/prepararCapadocia.js
@@ -62,7 +65,18 @@ jobs:
           CHROME="$(command -v google-chrome || command -v chromium || command -v chromium-browser)"
           read -r KM HITOS < <(node -e "const d=require('/tmp/korva-maestro/pruebaMaestroDatos.js');console.log(d.escena.distanciaKm,d.checkpoints.length)")
           KM="$KM" HITOS="$HITOS" BOREAL=1 CHROME="$CHROME" python3 tools/mapa3d/banco/capturaPiloto.py /tmp/korva-maestro-web /tmp/korva-maestro-web/capturas
+      - name: Preparar paquete Santorini aislado
+        if: github.ref == 'refs/heads/feat/maestro-santorini-integracion'
+        run: |
+          node -e "const fs=require('fs');const p='/tmp/korva-maestro/pruebaMaestroDatos.js';const d=require(p);if(d.escena?.id!=='maestro_santorini'||d.escena.distanciaKm!==11||d.checkpoints.length!==9)throw Error('Santorini 11km/9 hitos no coincide');fs.copyFileSync(p,'/tmp/korva-maestro/pruebaSantoriniDatos.js')"
       - uses: actions/upload-artifact@v4
+        if: github.ref == 'refs/heads/feat/maestro-santorini-integracion'
+        with:
+          name: korva-santorini-expo-datos
+          path: /tmp/korva-maestro/pruebaSantoriniDatos.js
+          if-no-files-found: error
+      - uses: actions/upload-artifact@v4
+        if: github.ref != 'refs/heads/feat/maestro-santorini-integracion'
         with:
           name: korva-maestro-expo-datos
           path: /tmp/korva-maestro/pruebaMaestroDatos.js

@@ -4,10 +4,10 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import MapaRecorrido3D from '../components/MapaRecorrido3D';
 import { HistoriaInline, SelectorCheckpoints } from './MapaRecorrido';
 const { estadoJourney } = require('../services/mapa3d/journeyCore');
-const cargar = () => require('../services/mapa3d/pruebaMaestroDatos');
-export default function MaestroVistaScreen({navigation}) {
+const cargar = (piloto) => piloto === 'santorini' ? require('../services/mapa3d/pruebaSantoriniDatos') : require('../services/mapa3d/pruebaMaestroDatos');
+export default function MaestroVistaScreen({navigation,route}) {
  const insets=useSafeAreaInsets();
- const [datos]=useState(()=>__DEV__?cargar():null);
+ const [datos]=useState(()=>__DEV__?cargar(route?.params?.piloto):null);
  const [progreso,setProgreso]=useState(0);
  const [seleccion,setSeleccion]=useState(null);
  const [altura,setAltura]=useState(0);
