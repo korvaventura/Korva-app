@@ -20,7 +20,7 @@ jobs:
         run: node --test tools/desafios/maestroPiloto.test.js tools/desafios/compilarGeografia.test.js tools/desafios/prepararEscena3D.test.js tools/desafios/hornearBrujula.test.js
       - name: Flujos Mundi y seguridad DEV
         if: github.ref == 'refs/heads/feat/maestro-flujos-dev'
-        run: node --test mobile/tests/korvaMundi.test.js mobile/tests/globoKorva.test.js tools/desafios/maestro/contratoIntegracion.test.js mobile/services/coleccionKorvaCore.test.js
+        run: node --test mobile/tests/korvaMundi.test.js mobile/tests/globoKorva.test.js tools/desafios/maestro/contratoIntegracion.test.js mobile/services/coleccionKorvaCore.test.js mobile/services/perfilCarruselCore.test.js
       - name: Descargar GPX ULTRA desde la página oficial con Chrome
         if: github.ref == 'refs/heads/feat/maestro-capadocia'
         run: |
