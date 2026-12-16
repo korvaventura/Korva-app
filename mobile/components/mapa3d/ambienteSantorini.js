@@ -20,23 +20,24 @@ export function crearSantorini(datos,conv){
  const blue=new THREE.MeshStandardMaterial({color:'#1F69AD',roughness:.77});
  const door=new THREE.MeshStandardMaterial({color:'#315578',roughness:.87});
  const stairs=new THREE.MeshStandardMaterial({color:'#D6CAB9',roughness:.93});
- const shapes=[new THREE.BoxGeometry(.048,.039,.038),new THREE.BoxGeometry(.041,.030,.046),new THREE.BoxGeometry(.056,.028,.035)];
+ const shapes=[new THREE.BoxGeometry(.059,.044,.046),new THREE.BoxGeometry(.049,.034,.057),new THREE.BoxGeometry(.064,.032,.044)];
  const houses=[];
  // El blanco debe leerse desde el plano general, no como objetos aislados de 5 casas.
  // Los núcleos se fijan al recorrido: Fira/Firostefani/Imerovigli y Oia.
  const settlements=[
-  {t:.025,count:27,width:.38,reach:.24},
-  {t:.115,count:20,width:.28,reach:.20},
-  {t:.27,count:33,width:.45,reach:.29},
-  {t:.915,count:23,width:.31,reach:.24},
-  {t:.977,count:34,width:.37,reach:.25}
+  {t:.025,count:45,width:.53,reach:.36},
+  {t:.115,count:34,width:.42,reach:.30},
+  {t:.27,count:56,width:.62,reach:.40},
+  {t:.915,count:38,width:.47,reach:.32},
+  {t:.977,count:58,width:.56,reach:.35}
  ];
  for(const [ci,c] of settlements.entries()){
   const p=at(c.t),q=at(Math.min(.999,c.t+.015)),v=side(p,q);
   const tx=v.z,tz=-v.x;
   for(let j=0;j<c.count;j++){
    const along=(rnd()-.5)*c.width;
-   const off=(rnd()-.20)*c.reach;
+   // La mayor parte del caserío se apoya en TIERRA, con fachadas junto a la cornisa.
+   const off=(rnd()-.77)*c.reach;
    const x=p.x+tx*along+v.x*off,z=p.z+tz*along+v.z*off;
    if(!inside(x,z)||route.some(a=>Math.hypot(a.x-x,a.z-z)<.034))continue;
    const h=H(x,z);
@@ -66,7 +67,7 @@ export function crearSantorini(datos,conv){
  });
  terrainMesh.instanceMatrix.needsUpdate=true;terrainMesh.frustumCulled=false;group.add(terrainMesh);
  // Cúpulas emblemáticas: escasas; jamás repetir una cúpula azul en cada edificio.
- const domeGeo=new THREE.SphereGeometry(.029,14,9,0,Math.PI*2,0,Math.PI/2);
+ const domeGeo=new THREE.SphereGeometry(.035,14,9,0,Math.PI*2,0,Math.PI/2);
  const domes=houses.filter(x=>x.featured).slice(0,3);
  for(const x of domes){
   const dome=new THREE.Mesh(domeGeo,blue);
