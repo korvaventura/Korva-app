@@ -24,4 +24,4 @@ test('Estilo Santorini conserva mar y paleta sin cambiar kilómetros ni cámara'
  assert.deepEqual(v.estilo.camara,camera);assert.equal(v.distanciaKm,3);
 });
 
-test('visor DEV usa archivos separados por destino',()=>{const fs=require('node:fs'),s=fs.readFileSync('mobile/screens/MaestroVistaScreen.js','utf8');assert.match(s,/pruebaSantoriniDatos/);assert.match(s,/pruebaMaestroDatos/);assert.match(s,/route\\?\\.params\\?\\.piloto/);});
+test('visor DEV usa archivos separados por destino',()=>{const fs=require('node:fs'),screen=fs.readFileSync('mobile/screens/MaestroVistaScreen.js','utf8');assert.ok(screen.includes('pruebaSantoriniDatos'));assert.ok(screen.includes('pruebaMaestroDatos'));assert.ok(screen.includes('route?.params?.piloto'));});
