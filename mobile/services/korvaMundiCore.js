@@ -35,6 +35,22 @@ function conUbicacion(catalogo) {
 // Praza do Obradoiro y Porta Capena, a ~700 m del Coliseo.
 // No consultan ni escriben backend, Supabase ni Shopify.
 const DESTINOS_PRUEBA = Object.freeze([
+  // Nuevos pilotos del Maestro: puntos de llegada tomados de las rutas horneadas
+  // auditadas; son referencias DEV, nunca productos ni desafíos pagados.
+  Object.freeze({
+    id:'dev-maestro-capadocia', title:'Capadocia · 119 km (DEV)',
+    lugar:'Ürgüp · Turquía', latitude:38.631053, longitude:34.909584,
+    total_distance_km:119,
+    description:'Piloto visual no aprobado. Ruta circular de 119 km y 14 hitos, sin inscripción, pago ni progreso real.',
+    pruebaInterna:true,pantallaPrueba:'MaestroVista',piloto:'capadocia',
+  }),
+  Object.freeze({
+    id:'dev-maestro-santorini', title:'Santorini · 11 km (DEV)',
+    lugar:'Oia · Grecia', latitude:36.462331, longitude:25.375597,
+    total_distance_km:11,
+    description:'Piloto visual no aprobado. De Fira a Oia, 11 km virtuales y 9 hitos, sin inscripción, pago ni progreso real.',
+    pruebaInterna:true,pantallaPrueba:'MaestroVista',piloto:'santorini',
+  }),
   Object.freeze({
     id: 'e6424df6-3949-4503-8af0-69408b4b34a2',
     title: 'Camino de Santiago 775K',

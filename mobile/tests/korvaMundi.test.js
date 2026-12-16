@@ -48,14 +48,14 @@ test('cuenta normal: los destinos válidos del catálogo no cambian y no hay pin
   assert.deepEqual(destinosPrueba({ esAdmin: 'true', desarrollo: 1 }), [], 'sólo booleanos verdaderos');
 });
 
-test('admin en desarrollo: dos pines, Santiago y Roma, con sus pantallas de prueba', () => {
+test('admin DEV: pines de Maestro y pilotos anteriores, sin aparecer a usuarios normales', () => {
   const d = destinosPrueba({ esAdmin: true, desarrollo: true, catalogo: [] });
-  assert.deepEqual(d.map((x) => x.pantallaPrueba), ['CaminoSantiagoPrueba', 'ViaAppiaPrueba']);
-  assert.deepEqual(d.map((x) => x.total_distance_km), [775, 611]);
+  assert.deepEqual(d.map((x) => x.pantallaPrueba), ['MaestroVista', 'MaestroVista', 'CaminoSantiagoPrueba', 'ViaAppiaPrueba']);
+  assert.deepEqual(d.map((x) => x.total_distance_km), [119, 11, 775, 611]);
   d.forEach((x) => assert.ok(coordenadasValidas(x.latitude, x.longitude)));
   // No se duplican si el desafío ya viene en el catálogo.
   const conSantiago = destinosPrueba({ esAdmin: true, desarrollo: true, catalogo: [{ id: d[0].id }] });
-  assert.deepEqual(conSantiago.map((x) => x.id), [d[1].id]);
+  assert.deepEqual(conSantiago.map((x) => x.id), d.slice(1).map(x=>x.id));
 });
 
 test('pines: IDs, distancias y ubicación coinciden con la llegada de cada escena', () => {
@@ -63,7 +63,9 @@ test('pines: IDs, distancias y ubicación coinciden con la llegada de cada escen
   const appia = require('../services/desafios/viaAppiaMapa');
   const trazCamino = require('../services/mapa3d/escenas/caminoSantiago.trazado');
   const trazAppia = require('../services/mapa3d/escenas/viaAppia.recorrido');
-  const [santiago, roma] = DESTINOS_PRUEBA;
+  const [capadocia, santorini, santiago, roma] = DESTINOS_PRUEBA;
+  assert.deepEqual([capadocia.latitude,capadocia.longitude],[38.631053,34.909584]);
+  assert.deepEqual([santorini.latitude,santorini.longitude],[36.462331,25.375597]);
   assert.equal(santiago.id, camino.CHALLENGE_ID);
   assert.equal(roma.id, appia.CHALLENGE_ID);
   assert.equal(santiago.total_distance_km, require('../services/desafios/caminoSantiago').distanciaKm);
@@ -82,4 +84,15 @@ test('acceso: KorvaMundi recibe esAdmin y las pantallas de prueba siguen detrás
   const mundi = fs.readFileSync(path.join(__dirname, '..', 'screens', 'KorvaMundiScreen.js'), 'utf8');
   assert.match(mundi, /destinosPrueba\(\{ esAdmin, desarrollo: __DEV__, catalogo \}\)/);
   assert.doesNotMatch(mundi, /Number\.isFinite\(Number\(c\.latitude\)\)/, 'sin la validación vieja');
+});
+
+test('Maestro DEV: zoom-out y apertura de pin conservan identidad de cada piloto',()=>{
+ const viewer=fs.readFileSync(path.join(__dirname,'..','screens','MaestroVistaScreen.js'),'utf8');
+ const mundi=fs.readFileSync(path.join(__dirname,'..','screens','KorvaMundiScreen.js'),'utf8');
+ assert.match(viewer,/onAlejarAlGlobo=/);
+ assert.match(viewer,/pilotoEnFoco/);
+ assert.match(mundi,/pilotoEnFoco/);
+ assert.match(mundi,/seleccionado\.piloto/);
+ assert.deepEqual(destinosPrueba({esAdmin:false,desarrollo:true}).length,0);
+ assert.deepEqual(destinosPrueba({esAdmin:true,desarrollo:false}).length,0);
 });

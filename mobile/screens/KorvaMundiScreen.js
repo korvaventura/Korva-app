@@ -35,7 +35,7 @@ const formatFecha = (value) => {
 };
 
 
-export default function KorvaMundiScreen({ navigation, esAdmin = false }) {
+export default function KorvaMundiScreen({ navigation, route, esAdmin = false }) {
   const { estado: rutaLibre } = useRutaLibre();
   const [catalogo, setCatalogo] = useState([]);
   const refTourMundi = useTourTarget('mundi');
@@ -55,6 +55,7 @@ export default function KorvaMundiScreen({ navigation, esAdmin = false }) {
   const pinchInicio = useRef(null);
   const zoomInicio = useRef(1);
   const focusAnimation = useRef(null);
+  const pilotoEnfocadoRef = useRef(null);
 
   const cargar = async () => {
     setCargando(true);
@@ -185,6 +186,17 @@ export default function KorvaMundiScreen({ navigation, esAdmin = false }) {
     };
     focusAnimation.current = requestAnimationFrame(animate);
   };
+  // Zoom-out desde mapa DEV: abrir KorvaMundi centrado en su pin, una vez por entrada.
+  useEffect(() => {
+    const piloto = route?.params?.pilotoEnFoco;
+    if (!esAdmin || !__DEV__ || !piloto || !destinos.length) return;
+    if (pilotoEnfocadoRef.current === piloto) return;
+    const d = destinos.find(x => x.pruebaInterna && x.piloto === piloto);
+    if (!d) return;
+    pilotoEnfocadoRef.current = piloto;
+    seleccionarDestino(d);
+  }, [route?.params?.pilotoEnFoco, destinos, esAdmin]);
+
 
   const estadoTexto = (d) => {
     if (d.gratuita && d.pausado) return 'Ruta gratuita · pausada';
@@ -279,7 +291,7 @@ export default function KorvaMundiScreen({ navigation, esAdmin = false }) {
                   </View>
                   <Text style={styles.destinationCopy} numberOfLines={4}>{editorial?.copy || seleccionado.historia || seleccionado.description}</Text>
                   {seleccionado.pruebaInterna ? (
-                    <TouchableOpacity style={styles.cta} onPress={() => { const pantalla = seleccionado.pantallaPrueba; setSeleccionado(null); navigation.navigate(pantalla); }}>
+                    <TouchableOpacity style={styles.cta} onPress={() => { const pantalla = seleccionado.pantallaPrueba; setSeleccionado(null); navigation.navigate(pantalla, seleccionado.piloto ? { piloto: seleccionado.piloto } : undefined); }}>
                       <Text style={styles.ctaText}>Ver ficha y mapa · prueba interna</Text><Ionicons name="arrow-forward" size={16} color={colors.text} />
                     </TouchableOpacity>
                   ) : seleccionado.gratuita ? (

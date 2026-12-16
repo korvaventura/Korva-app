@@ -25,7 +25,7 @@ export default function MaestroVistaScreen({navigation,route}) {
   {!datos ? <Text style={styles.text}>Falta el paquete de datos del workflow Expo. Instalalo antes de iniciar Metro.</Text> : <>
   <View style={styles.controls}>{[0,.25,.5,.75,1].map(p=><TouchableOpacity key={p} onPress={()=>{setProgreso(p);setSeleccion(null)}} style={[styles.button,p===progreso&&styles.active]}><Text style={styles.text}>{p*100}%</Text></TouchableOpacity>)}</View>
   <View style={{flex:1}} onLayout={e=>setAltura(e.nativeEvent.layout.height)}>
-   {altura>0&&<MapaRecorrido3D escena={datos.escena} horneado={datos.horneado} checkpoints={checkpoints} progreso={progreso} completado={progreso===1} kmUsuario={total*progreso} kmTotalUsuario={total} altura={altura} seleccionadoId={seleccion?.id} onSelect={setSeleccion}/>}
+   {altura>0&&<MapaRecorrido3D escena={datos.escena} horneado={datos.horneado} checkpoints={checkpoints} progreso={progreso} completado={progreso===1} kmUsuario={total*progreso} kmTotalUsuario={total} altura={altura} seleccionadoId={seleccion?.id} onSelect={setSeleccion} onAlejarAlGlobo={() => navigation.navigate('KorvaMundi', { pilotoEnFoco: route?.params?.piloto || 'capadocia' })}/>}
   </View>
   <Text style={styles.text}>{km.toFixed(1)} / {total} km · {journey.checkpoints.filter(cp=>cp.estadoJourney==='conquistado').length}/{checkpoints.length} hitos</Text>
   <TouchableOpacity disabled={!journey.siguiente} style={[styles.button,!journey.siguiente&&styles.active]} onPress={avanzarHito}><Text style={styles.text}>{journey.siguiente?'Simular llegada: '+journey.siguiente.nombre:'¡Travesía completada!'}</Text></TouchableOpacity>
