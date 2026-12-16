@@ -21,6 +21,7 @@ import ViaAppiaPruebaScreen from './screens/ViaAppiaPruebaScreen';
 import DolomitasPruebaScreen from './screens/DolomitasPruebaScreen';
 import MaestroDesafiosScreen from './screens/MaestroDesafiosScreen';
 import MaestroVistaScreen from './screens/MaestroVistaScreen';
+import MaestroUXScreen from './screens/MaestroUXScreen';
 import BrujulaPruebaScreen from './screens/BrujulaPruebaScreen';
 import UyuniPruebaScreen from './screens/UyuniPruebaScreen';
 import MedellinPruebaScreen from './screens/MedellinPruebaScreen';
@@ -256,6 +257,7 @@ export default function App() {
         {esAdmin && __DEV__ && <Stack.Screen name="DolomitasPrueba" component={DolomitasPruebaScreen} />}
         {esAdmin && __DEV__ && <Stack.Screen name="MaestroDesafios" component={MaestroDesafiosScreen} />}
         {esAdmin && __DEV__ && <Stack.Screen name="MaestroVista" component={MaestroVistaScreen} />}
+        {esAdmin && __DEV__ && <Stack.Screen name="MaestroUX" component={MaestroUXScreen} />}
         {esAdmin && __DEV__ && <Stack.Screen name="BrujulaPrueba" component={BrujulaPruebaScreen} />}
         {esAdmin && __DEV__ && <Stack.Screen name="UyuniPrueba" component={UyuniPruebaScreen} />}
         {esAdmin && __DEV__ && <Stack.Screen name="MedellinPrueba" component={MedellinPruebaScreen} />}
