@@ -36,6 +36,11 @@ function hornearReal(manifestPath,geoPath,demPath,destino,regionalPath){
  const conDEM=adjuntarRelieve(escena,relieve);
  const altura=relieve(0,0).h;
  escena.camara={...escena.camara,elevacionGrados:completo?65:58,distancia:completo?15:10.5,...(completo?{azimutGrados:180,elevacionMinGrados:42,elevacionMaxGrados:82,zoomMin:.62,zoomMax:1.23,protegerTerreno:true}:{}),objetivo:[0,altura/1000*escena.exageracion/escena.kmPorUnidad+.15,0],...manifest.estilo.camara};
+ // Cámara DEM específica para Santorini: paisaje de la caldera en vista oblicua.
+ // Sin cambios de ruta, kilómetros ni controles del visor.
+ if(manifest.clave==='santorini'){
+  escena.camara={...escena.camara,elevacionGrados:56,azimutGrados:204,distancia:11.9};
+ }
  if(escena.atmosfera.aurora){escena.etiquetasSeparadas=true;escena.etiquetaFinal=true;}
  const dibujado=construirDatosDiorama({...conDEM,luz:escena.luz,paleta:escena.paleta});
  const pack=serializarDiorama(dibujado);

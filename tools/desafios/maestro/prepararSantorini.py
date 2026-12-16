@@ -3,9 +3,9 @@
 import json, math, time, urllib.request, urllib.parse
 from pathlib import Path
 BASE=Path("tools/desafios/maestro/entrada")
-ATTR="© OpenStreetMap contributors (ODbL), Valhalla/FOSSGIS route calculation; attribution required."
+ATTR="© OpenStreetMap contributors (ODbL), red de caminos peatonales OSM; atribución necesaria."
 SOURCE="https://www.openstreetmap.org/copyright"
-GEOREF="https://valhalla1.openstreetmap.de/route"
+GEOREF="https://www.openstreetmap.org/copyright"
 CULTURE="https://www.santorini.gr/"
 GEOLOGY="https://volcano.si.edu/volcano.cfm?vn=212040"
 def fetch(url,headers=None):

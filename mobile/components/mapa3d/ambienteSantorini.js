@@ -1,35 +1,112 @@
 import * as THREE from 'three';
-// Casas cicládicas simbólicas: grupos pequeños, no edificios georreferenciados.
+// Santorini DEV: asentamientos blancos, terrazas y pared de caldera basados en
+// posiciones relativas al sendero real. Modelos estilizados NO georreferenciados.
+// El GPX, relieve DEM, distancias y checkpoints NO se modifican aquí.
 export function crearSantorini(datos,conv){
- const grupo=new THREE.Group(),ruta=datos.ruta||[];
- if(ruta.length<10)return grupo;
- const blanco=new THREE.MeshStandardMaterial({color:'#F5F0E6',roughness:.94});
- const cal=new THREE.MeshStandardMaterial({color:'#E8E6DD',roughness:.9});
- const azul=new THREE.MeshStandardMaterial({color:'#326FAD',roughness:.8});
- const oscuro=new THREE.MeshStandardMaterial({color:'#344D63',roughness:.9});
- const proy=datos.campo.geo.proy;
- const porKm=km=>{let i=0;while(i<ruta.length-1&&ruta[i].km<km)i++;return ruta[i];};
- const puntos=[.035,.13,.26,.89,.965];
- for(let c=0;c<puntos.length;c++){
-  const p=porKm(ruta.at(-1).km*puntos[c]);
-  const alrededor= c%2?1:-1;
-  for(let n=0;n<5;n++){
-   const x=p.x+alrededor*(.16+.12*(n%3)),z=p.z+((n-2)*.12);
-   if(x<datos.campo.minX||x>datos.campo.maxX||z<datos.campo.minZ||z>datos.campo.maxZ)continue;
-   if(ruta.some(v=>Math.hypot(v.x-x,v.z-z)<.10))continue;
-   const h=datos.campo.muestrear(x,z);
-   if(!Number.isFinite(h)||h<15)continue;
-   const w=.055+(n%2)*.018,t=.045+(n%3)*.01;
-   const height=.055+(n%3)*.017;
-   const m=new THREE.Mesh(new THREE.BoxGeometry(w,height,t),n%3?blanco:cal);
-   m.position.set(conv.x(x),conv.y(h)+height/2,conv.z(z));grupo.add(m);
-   if(n===2){
-    const dome=new THREE.Mesh(new THREE.SphereGeometry(.027,12,7,0,Math.PI*2,0,Math.PI/2),azul);
-    dome.position.set(conv.x(x),conv.y(h)+height,conv.z(z));grupo.add(dome);
-   }
-   const puerta=new THREE.Mesh(new THREE.PlaneGeometry(.012,.023),oscuro);
-   puerta.position.set(conv.x(x)+w/2+.0005,conv.y(h)+.014,conv.z(z));puerta.rotation.y=Math.PI/2;grupo.add(puerta);
+ const group=new THREE.Group(),route=datos.ruta||[];
+ if(route.length<20)return group;
+ let seed=20261216;
+ const rnd=()=>{seed=(Math.imul(seed,1664525)+1013904223)>>>0;return seed/4294967296};
+ const inside=(x,z)=>x>datos.campo.minX+.3&&x<datos.campo.maxX-.3&&z>datos.campo.minZ+.3&&z<datos.campo.maxZ-.3;
+ const H=(x,z)=>datos.campo.muestrear(x,z);
+ const routeLen=route.at(-1).km||11;
+ const at=t=>{const km=t*routeLen;let i=0;while(i<route.length-1&&route[i].km<km)i++;return route[i]};
+ const side=(p,q)=>{
+  const dx=q.x-p.x,dz=q.z-p.z,l=Math.hypot(dx,dz)||1;
+  const n={x:-dz/l,z:dx/l},hn=H(p.x+n.x*.48,p.z+n.z*.48),hp=H(p.x-n.x*.48,p.z-n.z*.48);
+  return hn<hp?n:{x:-n.x,z:-n.z};
+ };
+ const milk=['#F8F5EB','#ECECE3','#FFF6E8','#D8DFDF'].map(color=>new THREE.MeshStandardMaterial({color,roughness:.9}));
+ const blue=new THREE.MeshStandardMaterial({color:'#1F69AD',roughness:.77});
+ const door=new THREE.MeshStandardMaterial({color:'#315578',roughness:.87});
+ const stairs=new THREE.MeshStandardMaterial({color:'#D6CAB9',roughness:.93});
+ const shapes=[new THREE.BoxGeometry(.048,.039,.038),new THREE.BoxGeometry(.041,.030,.046),new THREE.BoxGeometry(.056,.028,.035)];
+ const houses=[];
+ // El blanco debe leerse desde el plano general, no como objetos aislados de 5 casas.
+ // Los núcleos se fijan al recorrido: Fira/Firostefani/Imerovigli y Oia.
+ const settlements=[
+  {t:.025,count:27,width:.38,reach:.24},
+  {t:.115,count:20,width:.28,reach:.20},
+  {t:.27,count:33,width:.45,reach:.29},
+  {t:.915,count:23,width:.31,reach:.24},
+  {t:.977,count:34,width:.37,reach:.25}
+ ];
+ for(const [ci,c] of settlements.entries()){
+  const p=at(c.t),q=at(Math.min(.999,c.t+.015)),v=side(p,q);
+  const tx=v.z,tz=-v.x;
+  for(let j=0;j<c.count;j++){
+   const along=(rnd()-.5)*c.width;
+   const off=(rnd()-.20)*c.reach;
+   const x=p.x+tx*along+v.x*off,z=p.z+tz*along+v.z*off;
+   if(!inside(x,z)||route.some(a=>Math.hypot(a.x-x,a.z-z)<.034))continue;
+   const h=H(x,z);
+   if(!Number.isFinite(h)||h<10||h>650)continue;
+   houses.push({x,z,h,color:(j+ci)%milk.length,shape:j%shapes.length,rot:(rnd()-.5)*.32,
+    size:.75+rnd()*.50,featured:j===Math.floor(c.count/3)&&ci%2===0});
   }
  }
- return grupo;
+ const dummy=new THREE.Object3D();
+ for(let shape=0;shape<shapes.length;shape++)for(let color=0;color<milk.length;color++){
+  const items=houses.filter(x=>x.shape===shape&&x.color===color);
+  if(!items.length)continue;
+  const mesh=new THREE.InstancedMesh(shapes[shape],milk[color],items.length);
+  items.forEach((x,i)=>{
+   dummy.position.set(conv.x(x.x),conv.y(x.h)+.015*x.size,conv.z(x.z));
+   dummy.rotation.set(0,x.rot,0);dummy.scale.setScalar(x.size);dummy.updateMatrix();mesh.setMatrixAt(i,dummy.matrix);
+  });
+  mesh.instanceMatrix.needsUpdate=true;mesh.frustumCulled=false;group.add(mesh);
+ }
+ // Terrazas y pequeños muros sostienen el carácter de las poblaciones en ladera.
+ const terraceGeo=new THREE.BoxGeometry(.061,.009,.035);
+ const terraces=houses.filter((_,i)=>i%3===1);
+ const terrainMesh=new THREE.InstancedMesh(terraceGeo,stairs,terraces.length);
+ terraces.forEach((x,i)=>{
+  dummy.position.set(conv.x(x.x),conv.y(x.h)+.006,conv.z(x.z)+.023);
+  dummy.rotation.set(0,x.rot,0);dummy.scale.setScalar(x.size);dummy.updateMatrix();terrainMesh.setMatrixAt(i,dummy.matrix);
+ });
+ terrainMesh.instanceMatrix.needsUpdate=true;terrainMesh.frustumCulled=false;group.add(terrainMesh);
+ // Cúpulas emblemáticas: escasas; jamás repetir una cúpula azul en cada edificio.
+ const domeGeo=new THREE.SphereGeometry(.029,14,9,0,Math.PI*2,0,Math.PI/2);
+ const domes=houses.filter(x=>x.featured).slice(0,3);
+ for(const x of domes){
+  const dome=new THREE.Mesh(domeGeo,blue);
+  dome.position.set(conv.x(x.x),conv.y(x.h)+.034*x.size,conv.z(x.z));
+  dome.scale.setScalar(x.size*.94);group.add(dome);
+  const tower=new THREE.Mesh(new THREE.BoxGeometry(.018,.050,.018),milk[0]);
+  tower.position.set(conv.x(x.x)+.057,conv.y(x.h)+.025,conv.z(x.z));group.add(tower);
+ }
+ // Dos hileras de fachadas con ventanales: contraste azul/blanco visible desde arriba.
+ const doors=houses.filter((_,i)=>i%9===2).slice(0,14);
+ for(const x of doors){
+  const e=new THREE.Mesh(new THREE.BoxGeometry(.007,.018,.012),door);
+  e.position.set(conv.x(x.x)+.025,conv.y(x.h)+.013,conv.z(x.z));group.add(e);
+ }
+ // Paredes de caldera: refuerzan visualmente la pendiente REAL en áreas donde
+ // la misma muestra DEM confirma agua en uno de los flancos. No cambian alturas.
+ const pos=[],idx=[],cols=[],dark=new THREE.Color('#514A48'),mid=new THREE.Color('#877366'),top=new THREE.Color('#B6A396');
+ const sampleCount=Math.min(90,route.length);
+ for(let k=2;k<sampleCount-2;k++){
+  const t=k/(sampleCount-1),p=at(t),q=at(Math.min(.999,t+.012)),normal=side(p,q);
+  const h=H(p.x,p.z),outside=H(p.x+normal.x*.50,p.z+normal.z*.50);
+  if(!Number.isFinite(h)||h<75||outside>4||outside>h-55)continue;
+  const len=.065,dx=q.x-p.x,dz=q.z-p.z,d=Math.hypot(dx,dz)||1;
+  const tx=dx/d,tz=dz/d;
+  const a=pos.length/3;
+  for(const sign of [-1,1]){
+   const x=p.x+tx*len*sign+normal.x*.075,z=p.z+tz*len*sign+normal.z*.075;
+   const up=conv.y(Math.max(50,H(p.x+tx*len*sign,p.z+tz*len*sign)));
+   for(const [v,c] of [[up,top],[up*.50,mid],[conv.y(4),dark]]){
+    pos.push(conv.x(x),v,conv.z(z));cols.push(c.r,c.g,c.b);
+   }
+  }
+  idx.push(a,a+1,a+3,a+1,a+4,a+3,a+1,a+2,a+4,a+2,a+5,a+4);
+ }
+ if(idx.length){
+  const g=new THREE.BufferGeometry();
+  g.setAttribute('position',new THREE.Float32BufferAttribute(pos,3));
+  g.setAttribute('color',new THREE.Float32BufferAttribute(cols,3));
+  g.setIndex(idx);g.computeVertexNormals();
+  group.add(new THREE.Mesh(g,new THREE.MeshStandardMaterial({vertexColors:true,roughness:1,side:THREE.DoubleSide,flatShading:true})));
+ }
+ return group;
 }
