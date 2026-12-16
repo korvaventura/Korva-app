@@ -51,7 +51,7 @@ export default function MaestroUXScreen({navigation}){
      <View style={styles.grid}>
       {medallas.length?medallas.map(m=><View key={m.key} style={styles.medal}><Ionicons name="medal-outline" size={39} color={orange}/><Text style={styles.medalTitle} numberOfLines={2}>{m.nombre}</Text>
        <Text style={styles.sub}>{m.fecha?new Date(m.fecha).toLocaleDateString('es-AR'):'Sin fecha'}</Text>
-       <Text style={styles.detail}>{m.estadoFisico==='despachado'?'Física despachada':'Física pendiente'}</Text>
+       <Text style={styles.detail}>Desafío conquistado</Text>
       </View>):<Text style={styles.empty}>Tus medallas aparecerán cuando completes desafíos.</Text>}
      </View>
      <Text style={styles.sub}>Los iconos son ilustrativos. En la versión final se usarán las medallas reales.</Text>
