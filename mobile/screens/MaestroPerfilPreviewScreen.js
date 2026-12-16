@@ -1,11 +1,21 @@
-import React, { useState } from 'react';
+import React, { useState, useRef, useMemo } from 'react';
 import { View, Text, TouchableOpacity, ScrollView, StyleSheet, Modal, TextInput, Alert } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Ionicons } from '@expo/vector-icons';
+const {carruselPerfil}=require('../services/perfilCarruselCore');
 
 // Laboratorio aislado: sin Supabase, Railway, notificaciones ni cambios persistidos.
 const C={bg:'#0B1D2B',surface:'#152C3E',surface2:'#102637',line:'#294963',white:'#F5F8FA',muted:'#9CB4C8',orange:'#F27621',blue:'#A9CFEF'};
 const stats=[{key:'navigate-outline',n:'255,5',label:'Km totales'},{key:'medal-outline',n:'3',label:'Conquistas'},{key:'flame-outline',n:'0',label:'Semanas en racha'}];
+// Datos de demostración: cero escrituras y sin integración comercial.
+const DEMO_AVENTURAS=Object.freeze([
+ {id:'fuji',challenge:'Monte Fuji 68K',km_completados:20,distancia_total:68,porcentaje:29.4,status:'active',meta:'12 dic'},
+ {id:'fin',challenge:'Fin del Mundo 103K',km_completados:71,distancia_total:103,porcentaje:68.9,status:'active',meta:null},
+ {id:'santiago',challenge:'Camino de Santiago 775K',km_completados:245,distancia_total:775,porcentaje:31.6,status:'active',meta:null},
+ {id:'appia',challenge:'Vía Appia 611K',km_completados:65,distancia_total:611,porcentaje:10.6,status:'active',pausado:true,meta:null},
+ {id:'sanandres',challenge:'San Andrés 57K',km_completados:18,distancia_total:57,porcentaje:31.6,status:'active',pausado:true,meta:null},
+]);
+const fKm=n=>String(Number(n).toLocaleString('es-AR',{maximumFractionDigits:1}));
 const demoLogros=[{icon:'footsteps-outline',nombre:'Primeros 10 km'},{icon:'leaf-outline',nombre:'25 kilómetros'},{icon:'flash-outline',nombre:'50 kilómetros'}];
 function Fila({icon,titulo,detalle,onPress,fin='chevron-forward-outline'}){
  return <TouchableOpacity activeOpacity={0.75} onPress={onPress} style={s.fila} accessibilityRole="button">
@@ -25,6 +35,12 @@ export default function MaestroPerfilPreviewScreen({navigation}){
  const [expandida,setExpandida]=useState('ninguna');
  const [verNivel,setVerNivel]=useState(false);
  const [aviso,setAviso]=useState('');
+ const [cantidad,setCantidad]=useState(3);
+ const [retoIndex,setRetoIndex]=useState(0);
+ const [anchoCarrusel,setAnchoCarrusel]=useState(0);
+ const carruselRef=useRef(null);
+ const aventuras=useMemo(()=>carruselPerfil(DEMO_AVENTURAS.slice(0,cantidad)),[cantidad]);
+ const cambiarCantidad=(n)=>{setCantidad(n);setRetoIndex(0);carruselRef.current?.scrollTo({x:0,animated:false});};
  const abrirEditor=()=>{setBorradorNombre(nombre);setModalEdicion(true);};
  const mostrar=(mensaje)=>{setAviso(mensaje);};
  const alternar=(v)=>setExpandida(prev=>prev===v?'ninguna':v);
@@ -55,38 +71,69 @@ export default function MaestroPerfilPreviewScreen({navigation}){
     <Text style={s.progressSub}>Completá 2 desafíos más para avanzar</Text>
    </TouchableOpacity>
    <View style={s.statsRow}>{stats.map(a=><Resumen key={a.label} icon={a.key} numero={a.n} label={a.label}/>)}</View>
-   {/* El Perfil necesita una aventura visible; no es solo un tablero de estadísticas. */}
-   <View style={s.aventura}>
-    <View style={s.aventuraTop}>
-     <View style={{flex:1,gap:5}}>
-      <Text style={s.aventuraEyebrow}>TU AVENTURA</Text>
-      <Text style={s.aventuraNombre}>Monte Fuji 68K</Text>
-     </View>
-     <View style={s.aventuraPct}><Text style={s.aventuraPctTexto}>29%</Text></View>
+   {/* Carrusel del Perfil actual: una tarjeta protagonista, deslizando 1–5 aventuras. */}
+   <View style={s.carruselCabecera}>
+    <View style={{flex:1}}>
+     <Text style={s.aventuraEyebrow}>MIS DESAFÍOS</Text>
+     <Text style={s.aventuraHint}>{aventuras.length} aventura{aventuras.length===1?'':'s'} en la prueba · activos primero</Text>
     </View>
-    <View style={s.aventuraKmFila}><Text style={s.aventuraKm}>20</Text><Text style={s.aventuraKmUnidad}> km</Text><Text style={s.aventuraKmRestante}> de 68 km</Text></View>
-    <View style={s.barra}><View style={[s.barraRelleno,{width:'29.4%'}]}/></View>
-    <View style={s.aventuraInfo}>
-     <Text style={s.aventuraNota}>A tu ritmo</Text>
-     <Text style={s.aventuraNota}>Meta: 12 dic</Text>
-    </View>
-    <View style={s.aventuraAcciones}>
-     <TouchableOpacity style={s.aventuraAccion} onPress={()=>mostrar('En la pantalla real abre el recorrido del desafío. Este prototipo no modifica nada.')} accessibilityRole="button">
-      <Ionicons name="map-outline" color={C.blue} size={20}/><Text style={s.aventuraAccionTxt}>Ver ruta</Text><Ionicons name="chevron-forward" color={C.muted} size={16}/>
-     </TouchableOpacity>
-     <TouchableOpacity style={s.aventuraAccion} onPress={()=>mostrar('La opción real comparte el progreso. Esta es una prueba visual.')} accessibilityRole="button">
-      <Ionicons name="share-outline" color={C.blue} size={20}/><Text style={s.aventuraAccionTxt}>Compartir progreso</Text><Ionicons name="chevron-forward" color={C.muted} size={16}/>
-     </TouchableOpacity>
-    </View>
-    <TouchableOpacity onPress={()=>alternar('detalleReto')} style={s.aventuraMas}>
-     <Text style={s.aventuraMasTxt}>Opciones y documentos</Text>
-     <Ionicons name={expandida==='detalleReto'?'chevron-up-outline':'chevron-down-outline'} color={C.muted} size={17}/>
-    </TouchableOpacity>
-    {expandida==='detalleReto'&&<View style={s.aventuraMasAbierto}>
-     <Text style={s.textoMuted}>Historia · Dorsal · Pausar aventura</Text>
-     <Text style={s.textoMuted}>La versión real conservará estas funciones como en la tarjeta actual.</Text>
-    </View>}
+    <Text style={s.carruselConteo}>{aventuras.length?retoIndex+1:0} / {aventuras.length}</Text>
    </View>
+   <View style={s.demoOpciones}>
+    <Text style={s.demoOpcionesLabel}>Simular:</Text>
+    {[1,3,5].map(n=><TouchableOpacity key={n} onPress={()=>cambiarCantidad(n)} style={[s.demoOpcion,n===cantidad&&s.demoOpcionActiva]} accessibilityRole="button" accessibilityState={{selected:n===cantidad}}><Text style={s.demoOpcionTexto}>{n} desafíos</Text></TouchableOpacity>)}
+   </View>
+   <View onLayout={e=>{const w=Math.round(e.nativeEvent.layout.width);if(w>0&&w!==anchoCarrusel)setAnchoCarrusel(w);}}>
+   {anchoCarrusel>0&&<ScrollView
+     ref={carruselRef}
+     horizontal pagingEnabled showsHorizontalScrollIndicator={false}
+     onMomentumScrollEnd={e=>setRetoIndex(Math.min(aventuras.length-1,Math.max(0,Math.round(e.nativeEvent.contentOffset.x/anchoCarrusel))))}
+     style={{width:anchoCarrusel}}>
+    {aventuras.map((reto)=>(
+     <View key={reto.id} style={{width:anchoCarrusel,paddingRight:2}}>
+      <View style={s.aventura}>
+       <View style={s.aventuraTop}>
+        <View style={{flex:1,gap:5}}>
+         <Text style={s.aventuraEyebrow}>{reto.pausado?'DESAFÍO PAUSADO':'TU AVENTURA'}</Text>
+         <Text style={s.aventuraNombre} numberOfLines={2}>{reto.challenge}</Text>
+        </View>
+        <View style={s.aventuraPct}><Text style={s.aventuraPctTexto}>{Math.round(reto.porcentaje)}%</Text></View>
+       </View>
+       <View style={s.aventuraKmFila}>
+        <Text style={s.aventuraKm}>{fKm(reto.km_completados)}</Text>
+        <Text style={s.aventuraKmUnidad}> km</Text>
+       </View>
+       <Text style={[s.aventuraNota,{marginBottom:11}]}>de {fKm(reto.distancia_total)} km</Text>
+       <View style={s.barra}><View style={[s.barraRelleno,{width:Math.max(0,Math.min(100,reto.porcentaje))+'%'}]}/></View>
+       <View style={s.aventuraInfo}>
+        <Text style={s.aventuraNota}>{reto.pausado?'Aventura en pausa':'A tu ritmo'}</Text>
+        {reto.meta?<Text style={s.aventuraNota}>Meta: {reto.meta}</Text>:<Text style={s.aventuraNota}>Sin fecha límite</Text>}
+       </View>
+       <View style={s.aventuraAcciones}>
+        <TouchableOpacity style={s.aventuraAccion} onPress={()=>mostrar('En producción abre el recorrido de '+reto.challenge+'. La prueba no modifica datos.')} accessibilityRole="button">
+         <Ionicons name="map-outline" color={C.blue} size={20}/><Text style={s.aventuraAccionTxt}>Ver ruta</Text><Ionicons name="chevron-forward" color={C.muted} size={16}/>
+        </TouchableOpacity>
+        <TouchableOpacity style={s.aventuraAccion} onPress={()=>mostrar('En producción comparte el progreso de '+reto.challenge+'.')} accessibilityRole="button">
+         <Ionicons name="share-outline" color={C.blue} size={20}/><Text style={s.aventuraAccionTxt}>Compartir progreso</Text><Ionicons name="chevron-forward" color={C.muted} size={16}/>
+        </TouchableOpacity>
+       </View>
+       <TouchableOpacity onPress={()=>alternar('detalleReto:'+reto.id)} style={s.aventuraMas} accessibilityRole="button" accessibilityState={{expanded:expandida==='detalleReto:'+reto.id}}>
+        <Text style={s.aventuraMasTxt}>Opciones y documentos</Text>
+        <Ionicons name={expandida==='detalleReto:'+reto.id?'chevron-up-outline':'chevron-down-outline'} color={C.muted} size={17}/>
+       </TouchableOpacity>
+       {expandida==='detalleReto:'+reto.id&&<View style={s.aventuraMasAbierto}>
+        <Text style={s.textoMuted}>Historia · Dorsal · {reto.pausado?'Reanudar':'Pausar'} aventura</Text>
+        <Text style={s.textoMuted}>En la versión final se conservan los controles originales.</Text>
+       </View>}
+      </View>
+     </View>
+    ))}
+   </ScrollView>}
+   </View>
+   {aventuras.length>1&&<View style={s.carruselPuntos}>
+    {aventuras.map((reto,i)=><TouchableOpacity key={reto.id} accessibilityLabel={'Ver '+reto.challenge} onPress={()=>{setRetoIndex(i);carruselRef.current?.scrollTo({x:i*anchoCarrusel,animated:true});}} style={[s.carruselPunto,i===retoIndex&&s.carruselPuntoActivo]}/>)}
+   </View>}
+   <Text style={s.aventuraPie}>Las conquistas terminadas no llenan este carrusel: van al medallero.</Text>
    <View style={s.doble}>
     <TouchableOpacity style={s.atajo} onPress={()=>mostrar('En la app real abre KorvaMundi. Esta es una maqueta aislada.')}><Ionicons name="globe-outline" color={C.orange} size={24}/><Text style={s.atajoTitulo}>KorvaMundi</Text><Text style={s.atajoSub}>Tus destinos</Text><Ionicons name="chevron-forward" color={C.muted} size={15} style={s.atajoArrow}/></TouchableOpacity>
     <TouchableOpacity style={s.atajo} onPress={()=>navigation.navigate('MaestroUX')}><Ionicons name="medal-outline" color={C.orange} size={24}/><Text style={s.atajoTitulo}>Mi medallero</Text><Text style={s.atajoSub}>Tus conquistas</Text><Ionicons name="chevron-forward" color={C.muted} size={15} style={s.atajoArrow}/></TouchableOpacity>
@@ -146,6 +193,18 @@ const s=StyleSheet.create({
  statNumero:{color:C.white,fontSize:23,fontWeight:'800'},statLabel:{color:'#AFC7D8',fontSize:10,textAlign:'center',paddingHorizontal:1},
  doble:{flexDirection:'row',gap:10},atajo:{flex:1,backgroundColor:C.surface,borderRadius:15,padding:16,minHeight:116,gap:7},
  atajoTitulo:{color:C.white,fontSize:14,fontWeight:'800'},atajoSub:{color:C.muted,fontSize:12},atajoArrow:{position:'absolute',right:11,top:16},
+ carruselCabecera:{flexDirection:'row',justifyContent:'space-between',alignItems:'center',marginTop:1,marginBottom:10},
+ aventuraHint:{color:C.muted,fontSize:12,marginTop:4},
+ carruselConteo:{color:C.muted,fontSize:13,fontWeight:'700'},
+ demoOpciones:{flexDirection:'row',alignItems:'center',gap:7,marginBottom:13,flexWrap:'wrap'},
+ demoOpcionesLabel:{color:'#B2C5D2',fontSize:11,marginRight:1},
+ demoOpcion:{paddingHorizontal:10,paddingVertical:8,borderWidth:1,borderColor:'#35536A',borderRadius:9},
+ demoOpcionActiva:{backgroundColor:'#A8501D',borderColor:'#DA7132'},
+ demoOpcionTexto:{color:C.white,fontWeight:'700',fontSize:11},
+ carruselPuntos:{flexDirection:'row',gap:8,alignItems:'center',justifyContent:'center',marginTop:1,marginBottom:15},
+ carruselPunto:{width:7,height:7,borderRadius:4,backgroundColor:'#476478'},
+ carruselPuntoActivo:{width:20,backgroundColor:C.orange},
+ aventuraPie:{color:C.muted,fontSize:11,marginBottom:17,textAlign:'center'},
  aventura:{backgroundColor:'#182F43',borderRadius:20,borderWidth:1,borderColor:'#2B526F',padding:19,marginBottom:15},
  aventuraTop:{flexDirection:'row',alignItems:'center',justifyContent:'space-between'},
  aventuraEyebrow:{fontSize:11,color:'#F8A46F',letterSpacing:2.2,fontWeight:'900'},
