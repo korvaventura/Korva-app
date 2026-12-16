@@ -11,7 +11,8 @@ function organizarRetos(retos=[]){
   const porcent=pct(r.porcentaje),estado=String(r.status||'').toLowerCase();
   const pending=r.pending===true||estado==='pending';
   if(pending){b.pendientes.push(r);continue;}
-  const completed=TERMINALES.has(estado)||porcent>=100;
+  // 100 % visual no confirma la transición atómica del backend.
+  const completed=TERMINALES.has(estado);
   if(completed){b.completados.push(r);continue;}
   if(r.pausado){b.pausados.push(r);continue;}
   b.enCurso.push(r);
