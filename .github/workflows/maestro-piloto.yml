@@ -20,7 +20,7 @@ jobs:
         run: node --test tools/desafios/maestroPiloto.test.js tools/desafios/compilarGeografia.test.js tools/desafios/prepararEscena3D.test.js tools/desafios/hornearBrujula.test.js
       - name: Flujos Mundi y seguridad DEV
         if: github.ref == 'refs/heads/feat/maestro-flujos-dev'
-        run: node --test mobile/tests/korvaMundi.test.js mobile/tests/globoKorva.test.js
+        run: node --test mobile/tests/korvaMundi.test.js mobile/tests/globoKorva.test.js tools/desafios/maestro/contratoIntegracion.test.js
       - name: Descargar GPX ULTRA desde la página oficial con Chrome
         if: github.ref == 'refs/heads/feat/maestro-capadocia'
         run: |
@@ -54,6 +54,14 @@ jobs:
             node tools/desafios/maestroPiloto.js --banco "$OUT"
           fi
           node --check "$OUT/pruebaMaestroDatos.js"
+      - name: Generar contrato seguro de integración DEV
+        if: github.ref == 'refs/heads/feat/maestro-flujos-dev'
+        run: |
+          if [ -f /tmp/korva-maestro/manifest.validado.json ]; then
+            node tools/desafios/maestro/contratoDesdeHorneado.js /tmp/korva-maestro/manifest.validado.json /tmp/korva-maestro/pruebaMaestroDatos.js /tmp/korva-maestro/contrato-integracion.dev.json
+          else
+            echo "Banco sin manifiesto real: tests del contrato completos; sin paquete publicable"
+          fi
       - name: Preparar visor compartido y comprobar JSX
         run: |
           mkdir -p tools/mapa3d/banco/src/previewData
@@ -87,6 +95,12 @@ jobs:
           name: korva-maestro-expo-datos
           path: /tmp/korva-maestro/pruebaMaestroDatos.js
           if-no-files-found: error
+      - uses: actions/upload-artifact@v4
+        if: github.ref == 'refs/heads/feat/maestro-flujos-dev'
+        with:
+          name: korva-maestro-contrato-integracion-dev
+          path: /tmp/korva-maestro/contrato-integracion.dev.json
+          if-no-files-found: ignore
       - uses: actions/upload-artifact@v4
         if: always()
         with:
