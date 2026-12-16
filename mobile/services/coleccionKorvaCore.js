@@ -26,11 +26,11 @@ function medalleroDesdeRetos(retos=[]){
  const {completados}=organizarRetos(retos);
  return completados.map((r,index)=>({
   key:String(r.id||r.user_challenge_id||r.challenge_id||index),
-  nombre:String(r.challenge||r.challenge_title||r.title||'Desafío conquistado'),
+  nombre:String(r.challenge||r.challenge_title||r.challenges?.title||r.title||'Desafío conquistado'),
   fecha:r.completed_at||null,
   bib:r.numero_bib??null,
   certificado:r.certificado_serial??null,
-  imagen:r.medal_image_url||null,
+  imagen:r.medal_image_url||r.challenges?.medal_image_url||null,
   // El envío de la medalla física nunca altera la conquista deportiva.
   estadoFisico:r.envio_estado||'sin_informacion'
  }));
