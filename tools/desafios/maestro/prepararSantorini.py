@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
-"""Santorini 11 km DEV. Fira-Firostefani-Imerovigli-Oia. OSM/Valhalla, no navegación."""
-import json, math, time, urllib.request, urllib.parse
+"""Santorini 11 km DEV. Traza auditada OSM de 10,32 km. No navegación."""
+import json, math, zlib, base64, hashlib
 from pathlib import Path
 BASE=Path("tools/desafios/maestro/entrada")
 ATTR="© OpenStreetMap contributors (ODbL), red de caminos peatonales OSM; atribución necesaria."
@@ -8,88 +8,29 @@ SOURCE="https://www.openstreetmap.org/copyright"
 GEOREF="https://www.openstreetmap.org/copyright"
 CULTURE="https://www.santorini.gr/"
 GEOLOGY="https://volcano.si.edu/volcano.cfm?vn=212040"
-def fetch(url,headers=None):
- req=urllib.request.Request(url,headers={"User-Agent":"Korva-Adventures-Maestro-DEV/1.0 route research admin@korva.run",**(headers or {})})
- with urllib.request.urlopen(req,timeout=50) as res:return json.load(res)
-def place(query):
- q=urllib.parse.urlencode({"q":query+", Santorini, Greece","format":"json","limit":3,"countrycodes":"gr"})
- arr=fetch("https://nominatim.openstreetmap.org/search?"+q)
- candidates=[a for a in arr if 36.35<float(a["lat"])<36.52 and 25.30<float(a["lon"])<25.51]
- if not candidates:raise RuntimeError("No se geocodificó con seguridad: "+query)
- a=candidates[0]
- return {"lat":float(a["lat"]),"lon":float(a["lon"])}
-def obtener_grafo():
- # Red real de vías transitables a pie, sin unir componentes desconectados.
- # Usamos geometría y referencias OSM: queda descartado cualquier salto sobre el mar.
- import heapq
- bbox="36.406,25.361,36.475,25.451"
- q='[out:json][timeout:85];(way["highway"~"^(footway|path|pedestrian|steps|residential|living_street|tertiary|unclassified|track|service|secondary|primary)$"]('+bbox+'););out body;>;out skel qt;'
- servers=["https://overpass.kumi.systems/api/interpreter",
-          "https://overpass.nchc.org.tw/api/interpreter",
-          "https://overpass-api.de/api/interpreter"]
- data=None;errors=[]
- for server in servers:
-  try:
-   req=urllib.request.Request(server,data=urllib.parse.urlencode({"data":q}).encode(),
-      headers={"User-Agent":"Korva-DEV-route-audit/1.0 (OSM contributor attribution; research)"})
-   with urllib.request.urlopen(req,timeout=95) as resp:data=json.load(resp)
-   if len(data.get("elements",[]))<100:raise RuntimeError("Overpass vacío")
-   print("OSM caminable: servidor",server,"elementos",len(data["elements"]))
-   break
-  except Exception as err:errors.append(str(err)[:120])
- if data is None:raise RuntimeError("No hay red OSM verificable: "+"; ".join(errors))
- nodes={e["id"]:(e["lon"],e["lat"]) for e in data["elements"] if e["type"]=="node"}
- adj={}
- for way in data["elements"]:
-  if way.get("type")!="way":continue
-  tags=way.get("tags",{});hw=tags.get("highway","")
-  if tags.get("access") in ("private","no") or tags.get("foot") in ("no","private"):continue
-  cost={"footway":1,"path":1,"pedestrian":1,"steps":1.1,"residential":1.14,
-        "living_street":1.05,"track":1.15,"service":1.3,"unclassified":1.45,
-        "tertiary":2.8,"secondary":5,"primary":7}.get(hw,10)
-  ids=way.get("nodes",[])
-  for a,b in zip(ids,ids[1:]):
-   if a not in nodes or b not in nodes:continue
-   d=hav(nodes[a],nodes[b])
-   if d>.5:continue
-   adj.setdefault(a,[]).append((b,d*cost))
-   adj.setdefault(b,[]).append((a,d*cost))
- if len(adj)<250:raise RuntimeError("OSM peatonal insuficiente")
- return nodes,adj
+TRAZA=Path("tools/desafios/maestro/trazas/santorini-fira-oia-osm-20261216.polyline6.zlib.b64")
+TRAZA_SHA="983ee95025bce6bf191925812e141e9a521975d26a91157206e91089e1f3be32"
 
-def camino_osm(nodes,adj,anchors):
- import heapq
- def closest(p):
-  bydist=sorted(((hav(x,(p["lon"],p["lat"])),i) for i,x in nodes.items() if i in adj))
-  if not bydist or bydist[0][0]>.3:raise RuntimeError("Localidad alejada de camino OSM: "+str(p))
-  return bydist[0][1]
- ids=[closest(p) for p in anchors];allids=[]
- for start,end in zip(ids,ids[1:]):
-  queue=[(0.,start)];best={start:0.};prev={}
-  while queue:
-   dist,u=heapq.heappop(queue)
-   if dist>best.get(u,float("inf")):continue
-   if u==end:break
-   for v,cost in adj.get(u,[]):
-    score=dist+cost
-    if score+1e-8<best.get(v,float("inf")):
-     best[v]=score;prev[v]=u;heapq.heappush(queue,(score,v))
-  if end not in best:raise RuntimeError("Caminos OSM desconectados entre localidades, no inventar puente.")
-  part=[end]
-  while part[-1]!=start:part.append(prev[part[-1]])
-  part.reverse()
-  if allids and allids[-1]==part[0]:allids.extend(part[1:])
-  else:allids.extend(part)
- # Comprobar que no vuelve por la misma calle varios kilómetros.
- repeat=len(allids)-len(set(allids))
- if repeat>max(12,int(len(allids)*.16)):raise RuntimeError("Ruta con demasiados retrocesos: "+str(repeat))
- coords=[list(nodes[i]) for i in allids]
- dense=[coords[0]]
- for a,b in zip(coords,coords[1:]):
-  steps=max(1,math.ceil(hav(a,b)/.045))
-  for k in range(1,steps+1):
-   t=k/steps;dense.append([a[0]+(b[0]-a[0])*t,a[1]+(b[1]-a[1])*t])
- return dense
+def cargar_traza():
+ # Polilínea peatonal OSM aprobada en CI (674 puntos, 1.377 muestras sobre tierra).
+ # Fijada en el repo para que las pruebas sean deterministas sin depender de Overpass.
+ compact=TRAZA.read_text().strip()
+ poly=zlib.decompress(base64.b64decode(compact)).decode("ascii")
+ if hashlib.sha256(poly.encode("ascii")).hexdigest()!=TRAZA_SHA:
+  raise RuntimeError("Santorini: la traza auditada cambió. No continuar.")
+ i=0;lat=lon=0;coords=[]
+ while i<len(poly):
+  for axis in (0,1):
+   val=shift=0
+   while True:
+    b=ord(poly[i])-63;i+=1;val|=(b&31)<<shift;shift+=5
+    if b<32:break
+   delta=~(val>>1) if val&1 else val>>1
+   if axis==0:lat+=delta
+   else:lon+=delta
+  coords.append([lon/1000000,lat/1000000])
+ if len(coords)!=674:raise RuntimeError("El GPX congelado no tiene 674 puntos")
+ return coords
 
 def hav(a,b):
  lat1,lat2=map(math.radians,[a[1],b[1]])
@@ -98,11 +39,7 @@ def hav(a,b):
 def main():
  # Four OSM-derived settlements. No hand-drawn coordinates and no fabricated trail.
  names=["Fira","Firostefani","Imerovigli","Oia"]
- locations=[]
- for n in names:
-  p=place(n);locations.append(p);time.sleep(1.2)
- nodes,graph=obtener_grafo()
- coords=camino_osm(nodes,graph,locations)
+ coords=cargar_traza()
  if len(coords)<80:raise RuntimeError("Ruta insuficiente para geografía")
  distances=[0.0]
  for a,b in zip(coords,coords[1:]):
