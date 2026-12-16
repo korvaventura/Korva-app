@@ -55,6 +55,38 @@ export default function MaestroPerfilPreviewScreen({navigation}){
     <Text style={s.progressSub}>Completá 2 desafíos más para avanzar</Text>
    </TouchableOpacity>
    <View style={s.statsRow}>{stats.map(a=><Resumen key={a.label} icon={a.key} numero={a.n} label={a.label}/>)}</View>
+   {/* El Perfil necesita una aventura visible; no es solo un tablero de estadísticas. */}
+   <View style={s.aventura}>
+    <View style={s.aventuraTop}>
+     <View style={{flex:1,gap:5}}>
+      <Text style={s.aventuraEyebrow}>TU AVENTURA</Text>
+      <Text style={s.aventuraNombre}>Monte Fuji 68K</Text>
+     </View>
+     <View style={s.aventuraPct}><Text style={s.aventuraPctTexto}>29%</Text></View>
+    </View>
+    <View style={s.aventuraKmFila}><Text style={s.aventuraKm}>20</Text><Text style={s.aventuraKmUnidad}> km</Text><Text style={s.aventuraKmRestante}> de 68 km</Text></View>
+    <View style={s.barra}><View style={[s.barraRelleno,{width:'29.4%'}]}/></View>
+    <View style={s.aventuraInfo}>
+     <Text style={s.aventuraNota}>A tu ritmo</Text>
+     <Text style={s.aventuraNota}>Meta: 12 dic</Text>
+    </View>
+    <View style={s.aventuraAcciones}>
+     <TouchableOpacity style={s.aventuraAccion} onPress={()=>mostrar('En la pantalla real abre el recorrido del desafío. Este prototipo no modifica nada.')} accessibilityRole="button">
+      <Ionicons name="map-outline" color={C.blue} size={20}/><Text style={s.aventuraAccionTxt}>Ver ruta</Text><Ionicons name="chevron-forward" color={C.muted} size={16}/>
+     </TouchableOpacity>
+     <TouchableOpacity style={s.aventuraAccion} onPress={()=>mostrar('La opción real comparte el progreso. Esta es una prueba visual.')} accessibilityRole="button">
+      <Ionicons name="share-outline" color={C.blue} size={20}/><Text style={s.aventuraAccionTxt}>Compartir progreso</Text><Ionicons name="chevron-forward" color={C.muted} size={16}/>
+     </TouchableOpacity>
+    </View>
+    <TouchableOpacity onPress={()=>alternar('detalleReto')} style={s.aventuraMas}>
+     <Text style={s.aventuraMasTxt}>Opciones y documentos</Text>
+     <Ionicons name={expandida==='detalleReto'?'chevron-up-outline':'chevron-down-outline'} color={C.muted} size={17}/>
+    </TouchableOpacity>
+    {expandida==='detalleReto'&&<View style={s.aventuraMasAbierto}>
+     <Text style={s.textoMuted}>Historia · Dorsal · Pausar aventura</Text>
+     <Text style={s.textoMuted}>La versión real conservará estas funciones como en la tarjeta actual.</Text>
+    </View>}
+   </View>
    <View style={s.doble}>
     <TouchableOpacity style={s.atajo} onPress={()=>mostrar('En la app real abre KorvaMundi. Esta es una maqueta aislada.')}><Ionicons name="globe-outline" color={C.orange} size={24}/><Text style={s.atajoTitulo}>KorvaMundi</Text><Text style={s.atajoSub}>Tus destinos</Text><Ionicons name="chevron-forward" color={C.muted} size={15} style={s.atajoArrow}/></TouchableOpacity>
     <TouchableOpacity style={s.atajo} onPress={()=>navigation.navigate('MaestroUX')}><Ionicons name="medal-outline" color={C.orange} size={24}/><Text style={s.atajoTitulo}>Mi medallero</Text><Text style={s.atajoSub}>Tus conquistas</Text><Ionicons name="chevron-forward" color={C.muted} size={15} style={s.atajoArrow}/></TouchableOpacity>
@@ -114,6 +146,25 @@ const s=StyleSheet.create({
  statNumero:{color:C.white,fontSize:23,fontWeight:'800'},statLabel:{color:'#AFC7D8',fontSize:10,textAlign:'center',paddingHorizontal:1},
  doble:{flexDirection:'row',gap:10},atajo:{flex:1,backgroundColor:C.surface,borderRadius:15,padding:16,minHeight:116,gap:7},
  atajoTitulo:{color:C.white,fontSize:14,fontWeight:'800'},atajoSub:{color:C.muted,fontSize:12},atajoArrow:{position:'absolute',right:11,top:16},
+ aventura:{backgroundColor:'#182F43',borderRadius:20,borderWidth:1,borderColor:'#2B526F',padding:19,marginBottom:15},
+ aventuraTop:{flexDirection:'row',alignItems:'center',justifyContent:'space-between'},
+ aventuraEyebrow:{fontSize:11,color:'#F8A46F',letterSpacing:2.2,fontWeight:'900'},
+ aventuraNombre:{color:C.white,fontSize:23,fontWeight:'800'},
+ aventuraPct:{backgroundColor:'#071A29',borderRadius:24,paddingHorizontal:14,paddingVertical:8},
+ aventuraPctTexto:{color:C.orange,fontSize:17,fontWeight:'900'},
+ aventuraKmFila:{flexDirection:'row',alignItems:'baseline',marginTop:15,marginBottom:10},
+ aventuraKm:{fontSize:52,fontWeight:'900',color:C.white},
+ aventuraKmUnidad:{color:'#A8C6E5',fontSize:18,fontWeight:'800'},
+ aventuraKmRestante:{color:C.muted,fontSize:14,marginLeft:6},
+ aventuraInfo:{flexDirection:'row',justifyContent:'space-between',marginTop:10,marginBottom:15},
+ aventuraNota:{color:'#A9C3D6',fontSize:12,fontWeight:'600'},
+ aventuraAcciones:{gap:9},
+ aventuraAccion:{flexDirection:'row',alignItems:'center',gap:12,borderColor:'#285573',borderWidth:1,borderRadius:13,
+  backgroundColor:'#0A1E2D',padding:14},
+ aventuraAccionTxt:{color:C.blue,fontSize:15,fontWeight:'800',flex:1},
+ aventuraMas:{flexDirection:'row',justifyContent:'space-between',alignItems:'center',paddingTop:18,paddingBottom:2},
+ aventuraMasTxt:{color:C.muted,fontSize:13,fontWeight:'700'},
+ aventuraMasAbierto:{marginTop:12,gap:8,padding:12,backgroundColor:'#0E2638',borderRadius:10},
  seccion:{color:C.white,fontSize:17,fontWeight:'800',marginTop:26,marginBottom:10},
  fila:{flexDirection:'row',alignItems:'center',gap:12,paddingVertical:14,borderBottomWidth:1,borderColor:'#28435A'},
  filaIcono:{height:33,width:33,borderRadius:10,backgroundColor:'#19374A',alignItems:'center',justifyContent:'center'},
