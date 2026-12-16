@@ -43,6 +43,9 @@ jobs:
               read -r zoom paso margen < <(node -e "let p=require('/tmp/maestro-plan/plan.json')['$nivel'];console.log(p.zoom,p.paso,p.margen)")
               python3 tools/desafios/descargarDEM.py /tmp/maestro-plan/recorrido.geojson "/tmp/maestro-$nivel.dem.json" --zoom "$zoom" --paso-km "$paso" --margen-km "$margen"
             done
+            if [ "${GITHUB_REF}" = "refs/heads/feat/maestro-santorini-integracion" ]; then
+              node tools/desafios/maestro/validarSantorini.js /tmp/maestro-plan/recorrido.geojson /tmp/maestro-fino.dem.json
+            fi
             node tools/desafios/maestroPiloto.js "$ENT/manifest.json" /tmp/maestro-plan/recorrido.geojson /tmp/maestro-fino.dem.json "$OUT" /tmp/maestro-regional.dem.json
           else
             node tools/desafios/maestroPiloto.js --banco "$OUT"
