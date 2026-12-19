@@ -49,6 +49,8 @@ const requireAdminOLink = require('./middleware/requireAdminOLink');
 const requireUser = require('./middleware/requireUser');
 const { requireSameUser } = require('./middleware/requireSameUser');
 const { crearInventarioRoutes } = require('./routes/inventario');
+const { crearEnviosRoutes } = require('./routes/envios');
+const { enviarMailDespacho } = require('./lib/emailsDespacho');
 const { loginHandler: htmlAdminLogin } = require('./middleware/htmlAdminAccess');
 const emailsModulo = require('./routes/emails');
 
@@ -123,6 +125,14 @@ app.post('/admin/html-login', htmlAdminLogin);
 
 // Inventario separado del flujo de envíos. NO descuenta stock automáticamente.
 app.use('/admin/inventario', requireAdmin, crearInventarioRoutes({ supabase }));
+// Registro de paquetes (tabla envios). Las funciones se pasan envueltas porque se definen más abajo.
+app.use('/admin/envios', requireAdmin, crearEnviosRoutes({
+  supabase,
+  getUsersByIds: (...a) => getUsersByIds(...a),
+  getChallengesByIds: (...a) => getChallengesByIds(...a),
+  enviarMailDespacho,
+  enviarPushNotification: (...a) => enviarPushNotification(...a),
+}));
 
 app.use('/actividades/gps', crearActividadGpsRoutes({ supabase, procesadorEventos }));
 app.use('/movimiento-personal', crearMovimientoPersonalRoutes({ supabase }));
