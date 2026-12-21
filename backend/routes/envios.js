@@ -4,34 +4,18 @@ const express = require('express');
 // Registro de paquetes despachados (tablas envios + envio_medallas, ver sql/envios_v1.sql).
 // Reemplaza la hoja "Logistica Envios". requireAdmin se aplica ANTES de montar este router.
 //
-// El despacho de cada medalla sigue pasando por el RPC de inventario
-// (inventario_registrar_grupo_logistica), igual que /admin/grupo-enviado: descuenta stock
-// de forma transaccional y no permite despachar dos veces la misma inscripción.
+// Todo el despacho (inventario + status shipped + envios + envio_medallas) se hace en UNA
+// transacción con la función SQL envios_registrar_despacho (sql/envios_v2_despacho_atomico.sql),
+// que internamente usa el mismo RPC de inventario que /admin/grupo-enviado.
+// El correo se manda DESPUÉS del commit y depende de ENVIOS_CORREO_MODO (apagado por defecto).
 
 const ESTADOS = ['pendiente', 'cargado', 'enviado_local', 'enviado_int', 'entregado', 'problema'];
 const DEPOSITOS = ['china', 'argentina', 'colombia'];
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
 const texto = (v, max = 500) => (typeof v === 'string' && v.trim() ? v.trim().slice(0, max) : null);
-const limpiarPais = p => String(p || '').replace(/\s*\([^)]*\)/g, '').trim();
-const esArgentina = p => limpiarPais(p).toLowerCase() === 'argentina';
 const fechaValida = v => typeof v === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(v);
 const hoyArgentina = () => new Date(Date.now() - 3 * 3600e3).toISOString().slice(0, 10);
-
-// Estado del paquete apenas sale: local solo si sale de Argentina y va a Argentina.
-function estadoDespacho(deposito, pais) {
-  return deposito === 'argentina' && esArgentina(pais) ? 'enviado_local' : 'enviado_int';
-}
-
-// Copia de la dirección del usuario al momento del envío (si cambia después, el envío conserva la original).
-function snapshotDireccion(usuario) {
-  const d = usuario?.shipping_address;
-  if (!d || typeof d !== 'object') return null;
-  const campos = ['nombre', 'direccion', 'ciudad', 'codigo_postal', 'pais', 'telefono', 'referencia'];
-  const copia = {};
-  campos.forEach(k => { if (d[k]) copia[k] = d[k]; });
-  return Object.keys(copia).length ? copia : null;
-}
 
 // Fila de envios → formato que usa el Admin.
 function formatearEnvio(e) {
@@ -47,6 +31,24 @@ function formatearEnvio(e) {
     medallas: medallas.map(({ user_id, ...m }) => m),
     es_grupo: personas.size > 1,
   };
+}
+
+// Para /admin/medalla-enviada y /admin/grupo-enviado: después de que ellos registran el despacho
+// con su propio RPC, agrega el paquete a la tabla envios (sin tocar inventario ni estados).
+// Apagado por defecto: solo corre con ENVIOS_REGISTRO_LEGACY=1. Nunca rompe el flujo viejo.
+async function registrarPaqueteLegacy(supabase, { ids, destinatario, tracking, operador }, env = process.env) {
+  if (String(env.ENVIOS_REGISTRO_LEGACY || '') !== '1') return { registrado: false, motivo: 'flag_apagada' };
+  try {
+    const { data, error } = await supabase.rpc('envios_registrar_despacho', {
+      p_inscripciones: ids, p_destinatario: destinatario, p_tracking: tracking,
+      p_operador: operador || 'admin-legacy', p_registrar_inventario: false,
+    });
+    if (error) throw error;
+    return { registrado: true, envio_id: data };
+  } catch (e) {
+    console.error('[envios] registro legacy', ids, e.message);
+    return { registrado: false, motivo: e.message };
+  }
 }
 
 function crearEnviosRoutes({ supabase, getUsersByIds, getChallengesByIds, enviarMailDespacho, enviarPushNotification = null }) {
@@ -66,16 +68,20 @@ function crearEnviosRoutes({ supabase, getUsersByIds, getChallengesByIds, enviar
     return data;
   }
 
-  // Manda el correo y marca mail_enviado. Nunca lanza: devuelve { ok, error }.
+  // Manda el correo. Solo marca mail_enviado si le llegó al cliente (modo "real").
+  // Nunca lanza: devuelve { ok, modo, error }.
   async function mandarCorreo(envio) {
     try {
-      await enviarMailDespacho(envio);
-      const { error } = await supabase.from('envios').update({ mail_enviado: true }).eq('id', envio.id);
-      if (error) throw error;
-      return { ok: true };
+      const r = await enviarMailDespacho(envio);
+      const modo = r?.modo || 'real';
+      if (modo === 'real') {
+        const { error } = await supabase.from('envios').update({ mail_enviado: true }).eq('id', envio.id);
+        if (error) throw error;
+      }
+      return { ok: true, modo };
     } catch (e) {
-      console.error('[envios] correo', envio.id, e.message);
-      return { ok: false, error: e.message };
+      if (e.codigo !== 'correos_desactivados') console.error('[envios] correo', envio.id, e.message);
+      return { ok: false, modo: e.codigo === 'correos_desactivados' ? 'desactivado' : null, error: e.message };
     }
   }
 
@@ -110,66 +116,51 @@ function crearEnviosRoutes({ supabase, getUsersByIds, getChallengesByIds, enviar
     }
     const notificar = b.notificar !== false;
 
+    // Destinatario: obligatorio y explícito cuando el paquete tiene medallas de varias personas.
     const { data: ucs, error: lecturaError } = await supabase.from('user_challenges')
-      .select('id, user_id, challenge_id, status, envio_estado').in('id', ids);
+      .select('id, user_id, challenge_id').in('id', ids);
     if (lecturaError) throw lecturaError;
     if ((ucs || []).length !== ids.length) return fallo(res, 404, 'Alguna medalla no existe.');
-    const noDisponibles = ucs.filter(u => !['active', 'completed', 'cargado'].includes(u.status) || u.envio_estado === 'despachado');
-    if (noDisponibles.length) return fallo(res, 409, 'Alguna medalla ya fue enviada o cambió de estado.');
-    const { data: yaEnPaquete, error: paqueteError } = await supabase.from('envio_medallas')
-      .select('user_challenge_id').in('user_challenge_id', ids);
-    if (paqueteError) throw paqueteError;
-    if ((yaEnPaquete || []).length) return fallo(res, 409, 'Alguna medalla ya está en otro envío.');
-
-    // Destinatario: quien recibe el paquete es la persona de la primera medalla elegida
-    // (en compras grupales, la compradora; el Admin la pone primero).
-    const usuarios = await getUsersByIds(ucs.map(u => u.user_id));
-    const principal = usuarios[ucs.find(u => u.id === ids[0]).user_id] || {};
-    const direccion = snapshotDireccion(principal);
-    const pais = limpiarPais(direccion?.pais);
-    const deposito = b.deposito_id || null;
-
-    // 1) Inventario + envio_estado, todo o nada (mismo RPC que /admin/grupo-enviado).
-    const { error: rpcError } = await supabase.rpc('inventario_registrar_grupo_logistica', {
-      p_inscripciones: ids, p_tracking: tracking, p_operador: 'admin-envios',
-    });
-    if (rpcError) return fallo(res, 409, 'No se pudo registrar el despacho en inventario.', { detalle: rpcError.message });
-
-    // 2) Estado deportivo: las terminadas pasan a shipped (las activas siguen corriendo).
-    const terminadas = ucs.filter(u => u.status !== 'active').map(u => u.id);
-    if (terminadas.length) {
-      const { error } = await supabase.from('user_challenges')
-        .update({ status: 'shipped' }).in('id', terminadas).in('status', ['completed', 'cargado']);
-      if (error) throw error;
+    const personas = [...new Set(ucs.map(u => u.user_id))];
+    // Se puede indicar con el user_id o con una de las medallas de esa persona (es lo que manda el Admin).
+    let destinatario = b.destinatario_user_id || null;
+    if (!destinatario && b.destinatario_user_challenge_id) {
+      const uc = ucs.find(u => u.id === b.destinatario_user_challenge_id);
+      if (!uc) return fallo(res, 400, 'El destinatario tiene que ser una de las personas del paquete.');
+      destinatario = uc.user_id;
+    }
+    if (!destinatario) {
+      if (personas.length > 1) {
+        return fallo(res, 400, 'El paquete tiene medallas de varias personas: indicá quién lo recibe.', { personas });
+      }
+      destinatario = personas[0];
+    }
+    if (!UUID.test(String(destinatario)) || !personas.includes(destinatario)) {
+      return fallo(res, 400, 'El destinatario tiene que ser una de las personas del paquete.');
     }
 
-    // 3) El paquete.
-    const { data: envio, error: envioError } = await supabase.from('envios').insert({
-      user_id: principal.id || ucs[0].user_id,
-      email: principal.email ? String(principal.email).toLowerCase() : null,
-      nombre: direccion?.nombre || principal.name || null,
-      direccion,
-      pais: pais || null,
-      ciudad: direccion?.ciudad || null,
-      estado: estadoDespacho(deposito, pais),
-      deposito_id: deposito,
-      transportista: texto(b.transportista, 80),
-      tracking_number: tracking,
-      tracking_ultima_milla: texto(b.tracking_ultima_milla, 150),
-      fecha_despacho: fechaValida(b.fecha_despacho) ? b.fecha_despacho : hoyArgentina(),
-      nota: texto(b.nota, 500),
-      origen: 'admin',
-    }).select('*').single();
-    if (envioError) throw envioError;
-    const { error: medallasError } = await supabase.from('envio_medallas')
-      .insert(ids.map(id => ({ envio_id: envio.id, user_challenge_id: id })));
-    if (medallasError) throw medallasError;
+    // Todo o nada en Postgres.
+    const { data: envioId, error: rpcError } = await supabase.rpc('envios_registrar_despacho', {
+      p_inscripciones: ids,
+      p_destinatario: destinatario,
+      p_tracking: tracking,
+      p_deposito: b.deposito_id || null,
+      p_transportista: texto(b.transportista, 80),
+      p_tracking_ultima_milla: texto(b.tracking_ultima_milla, 150),
+      p_fecha_despacho: fechaValida(b.fecha_despacho) ? b.fecha_despacho : hoyArgentina(),
+      p_nota: texto(b.nota, 500),
+      p_operador: 'admin-envios',
+      p_registrar_inventario: true,
+    });
+    if (rpcError) return fallo(res, 409, 'No se registró el envío: ' + rpcError.message);
 
-    // 4) Aviso al cliente (si falla, el envío queda guardado y se puede reintentar con /:id/mail).
-    let correo = { ok: false, error: null };
+    // Después del commit: correo (según ENVIOS_CORREO_MODO) y push al cliente.
+    let correo = { ok: false, modo: null, error: null };
     if (notificar) {
+      const envio = await leerEnvio(envioId);
       correo = await mandarCorreo(envio);
-      if (correo.ok && enviarPushNotification) {
+      if (correo.ok && correo.modo === 'real' && enviarPushNotification) {
+        const usuarios = await getUsersByIds(personas);
         const challenges = getChallengesByIds ? await getChallengesByIds(ucs.map(u => u.challenge_id)) : {};
         for (const uc of ucs) {
           const u = usuarios[uc.user_id];
@@ -184,9 +175,10 @@ function crearEnviosRoutes({ supabase, getUsersByIds, getChallengesByIds, enviar
 
     res.status(201).json({
       ok: true,
-      envio_id: envio.id,
+      envio_id: envioId,
       medallas: ids.length,
-      mail_enviado: correo.ok,
+      mail_enviado: correo.ok && correo.modo === 'real',
+      mail_modo: correo.modo,
       ...(notificar && !correo.ok ? { mail_error: correo.error } : {}),
     });
   }));
@@ -223,11 +215,11 @@ function crearEnviosRoutes({ supabase, getUsersByIds, getChallengesByIds, enviar
     if (!envio.email) return fallo(res, 409, 'El envío no tiene email.');
     if (!envio.tracking_number) return fallo(res, 409, 'El envío no tiene número de seguimiento.');
     const correo = await mandarCorreo(envio);
-    if (!correo.ok) return fallo(res, 502, 'No se pudo mandar el correo.', { detalle: correo.error });
-    res.json({ ok: true, mail_enviado: true });
+    if (!correo.ok) return fallo(res, correo.modo === 'desactivado' ? 409 : 502, 'No se pudo mandar el correo.', { detalle: correo.error });
+    res.json({ ok: true, mail_enviado: correo.modo === 'real', mail_modo: correo.modo });
   }));
 
   return router;
 }
 
-module.exports = { crearEnviosRoutes, estadoDespacho, snapshotDireccion, formatearEnvio, ESTADOS };
+module.exports = { crearEnviosRoutes, registrarPaqueteLegacy, formatearEnvio, ESTADOS };

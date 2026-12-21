@@ -114,17 +114,34 @@ function gmail() {
   return transporte;
 }
 
-async function enviarMailDespacho(envio, transporteInyectado = null) {
+// Modo de envío (variable ENVIOS_CORREO_MODO en Railway):
+//   desactivado (por defecto) → no sale ningún correo
+//   prueba                    → todos los correos van SOLO a ENVIOS_CORREO_PRUEBA, con [PRUEBA] en el asunto
+//   real                      → van al cliente
+function modoCorreo(env = process.env) {
+  const m = String(env.ENVIOS_CORREO_MODO || '').trim().toLowerCase();
+  return m === 'real' || m === 'prueba' ? m : 'desactivado';
+}
+
+async function enviarMailDespacho(envio, transporteInyectado = null, env = process.env) {
+  const modo = modoCorreo(env);
+  if (modo === 'desactivado') {
+    const e = new Error('Correos desactivados (ENVIOS_CORREO_MODO no es "prueba" ni "real")');
+    e.codigo = 'correos_desactivados';
+    throw e;
+  }
+  const destinoPrueba = String(env.ENVIOS_CORREO_PRUEBA || '').trim();
+  if (modo === 'prueba' && !destinoPrueba) throw new Error('Modo prueba sin ENVIOS_CORREO_PRUEBA');
   if (!envio.email) throw new Error('El envío no tiene email');
   if (!envio.tracking_number) throw new Error('El envío no tiene número de tracking');
   const { subject, html } = plantillaDespacho(envio);
   const info = await (transporteInyectado || gmail()).sendMail({
-    from: { name: REMITENTE_NOMBRE, address: process.env.GMAIL_USER || 'korvaventura@gmail.com' },
-    to: envio.email,
-    subject,
+    from: { name: REMITENTE_NOMBRE, address: env.GMAIL_USER || 'korvaventura@gmail.com' },
+    to: modo === 'prueba' ? destinoPrueba : envio.email,
+    subject: modo === 'prueba' ? `[PRUEBA → ${envio.email}] ${subject}` : subject,
     html,
   });
-  return info.messageId;
+  return { id: info.messageId, modo };
 }
 
-module.exports = { plantillaDespacho, enviarMailDespacho, tipoDePlantilla, extraerNumeroTracking };
+module.exports = { plantillaDespacho, enviarMailDespacho, tipoDePlantilla, extraerNumeroTracking, modoCorreo };

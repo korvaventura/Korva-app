@@ -4,12 +4,14 @@
 const test = require('node:test');
 const assert = require('node:assert/strict');
 const express = require('express');
-const { crearEnviosRoutes, estadoDespacho, snapshotDireccion } = require('../routes/envios');
-const { plantillaDespacho, tipoDePlantilla, enviarMailDespacho } = require('../lib/emailsDespacho');
+const { crearEnviosRoutes, registrarPaqueteLegacy } = require('../routes/envios');
+const { plantillaDespacho, tipoDePlantilla, enviarMailDespacho, modoCorreo } = require('../lib/emailsDespacho');
 
 const UC1 = '11111111-1111-4111-8111-111111111111';
 const UC2 = '22222222-2222-4222-8222-222222222222';
 const ENV = '33333333-3333-4333-8333-333333333333';
+const U1 = 'aaaaaaaa-0000-4000-8000-000000000001';
+const U2 = 'aaaaaaaa-0000-4000-8000-000000000002';
 
 // Query encadenable: registra la operación y la resuelve con responder(tabla, op).
 function fakeSupabase(responder) {
@@ -45,88 +47,123 @@ async function servidor(deps) {
   return { pedir, cerrar: () => new Promise(r => srv.close(r)) };
 }
 
-const usuario = { id: 'u1', name: 'Ana Test', email: 'Ana@Ejemplo.invalid', push_token: null,
-  shipping_address: { nombre: 'Ana T', direccion: 'Calle 1', ciudad: 'Lima', pais: 'Perú (+51)', telefono: '1' } };
-
-test('POST crea el envío: inventario, shipped, paquete, medallas y correo', async () => {
-  const correos = [];
-  const { supabase, log } = fakeSupabase(op => {
-    if (op.tabla === 'user_challenges' && op.tipo === 'select') return { data: [
-      { id: UC1, user_id: 'u1', challenge_id: 'c1', status: 'cargado', envio_estado: 'generado' },
-      { id: UC2, user_id: 'u1', challenge_id: 'c2', status: 'active', envio_estado: null }] };
-    if (op.tabla === 'envio_medallas' && op.tipo === 'select') return { data: [] };
-    if (op.tabla === 'envios' && op.tipo === 'insert') return { data: { id: ENV, ...op.datos } };
+// Supabase falso para POST: lectura de inscripciones, RPC atómico y relectura del envío.
+function supabasePost({ ucs, rpc = { data: ENV, error: null }, envio = { id: ENV, email: 'a@ejemplo.invalid', tracking_number: 'YT1' } }) {
+  return fakeSupabase(op => {
+    if (op.tabla === 'user_challenges') return { data: ucs };
+    if (op.tipo === 'rpc') return rpc;
+    if (op.tabla === 'envios' && op.tipo === 'select') return { data: envio };
     return { data: null, error: null };
   });
-  const s = await servidor({ supabase, getUsersByIds: async () => ({ u1: usuario }), getChallengesByIds: async () => ({}),
-    enviarMailDespacho: async e => { correos.push(e); } });
+}
+const correoReal = async () => ({ id: 'm1', modo: 'real' });
+
+test('POST: una sola llamada al RPC atómico con todos los datos, y correo después', async () => {
+  const correos = [];
+  const { supabase, log } = supabasePost({ ucs: [{ id: UC1, user_id: U1, challenge_id: 'c1' }, { id: UC2, user_id: U1, challenge_id: 'c2' }] });
+  const s = await servidor({ supabase, getUsersByIds: async () => ({}), getChallengesByIds: async () => ({}),
+    enviarMailDespacho: async e => { correos.push(e); return { modo: 'real' }; } });
   try {
     const r = await s.pedir('/', { method: 'POST', body: { user_challenge_ids: [UC1, UC2], deposito_id: 'china', transportista: 'YunExpress', tracking_number: ' YT123 ', fecha_despacho: '2026-12-20' } });
     assert.equal(r.status, 201);
     assert.equal(r.body.mail_enviado, true);
-    assert.equal(r.body.medallas, 2);
-    const rpc = log.find(o => o.tipo === 'rpc');
-    assert.equal(rpc.tabla, 'rpc:inventario_registrar_grupo_logistica');
-    assert.equal(rpc.datos.p_tracking, 'YT123');
-    const shipped = log.find(o => o.tabla === 'user_challenges' && o.tipo === 'update');
-    assert.deepEqual(shipped.filtros.find(f => f[1] === 'id')[2], [UC1], 'la inscripción activa no pasa a shipped');
-    const envio = log.find(o => o.tabla === 'envios' && o.tipo === 'insert').datos;
-    assert.equal(envio.estado, 'enviado_int');
-    assert.equal(envio.pais, 'Perú');
-    assert.equal(envio.email, 'ana@ejemplo.invalid');
-    assert.equal(envio.nombre, 'Ana T');
-    assert.equal(envio.fecha_despacho, '2026-12-20');
-    assert.equal(log.find(o => o.tabla === 'envio_medallas' && o.tipo === 'insert').datos.length, 2);
+    const rpcs = log.filter(o => o.tipo === 'rpc');
+    assert.equal(rpcs.length, 1, 'un solo RPC: todo o nada');
+    assert.equal(rpcs[0].tabla, 'rpc:envios_registrar_despacho');
+    assert.deepEqual(rpcs[0].datos.p_inscripciones, [UC1, UC2]);
+    assert.equal(rpcs[0].datos.p_destinatario, U1, 'una sola persona: es la destinataria');
+    assert.equal(rpcs[0].datos.p_tracking, 'YT123');
+    assert.equal(rpcs[0].datos.p_registrar_inventario, true);
+    assert.ok(!log.some(o => o.tipo === 'insert' || (o.tabla === 'user_challenges' && o.tipo === 'update')), 'el endpoint no escribe tablas por su cuenta');
     assert.equal(correos.length, 1);
     assert.ok(log.some(o => o.tabla === 'envios' && o.tipo === 'update' && o.datos.mail_enviado === true));
   } finally { await s.cerrar(); }
 });
 
-test('POST rechaza sin tracking, medallas inválidas o ya despachadas, sin tocar inventario', async () => {
-  const { supabase, log } = fakeSupabase(op => {
-    if (op.tabla === 'user_challenges') return { data: [{ id: UC1, user_id: 'u1', status: 'shipped', envio_estado: 'despachado' }] };
-    return { data: [] };
-  });
-  const s = await servidor({ supabase, getUsersByIds: async () => ({}), enviarMailDespacho: async () => {} });
+test('POST: grupo de varias personas exige destinatario explícito y que sea del paquete', async () => {
+  const { supabase, log } = supabasePost({ ucs: [{ id: UC1, user_id: U1 }, { id: UC2, user_id: U2 }] });
+  const s = await servidor({ supabase, getUsersByIds: async () => ({}), enviarMailDespacho: correoReal });
+  try {
+    const sin = await s.pedir('/', { method: 'POST', body: { user_challenge_ids: [UC1, UC2], tracking_number: 'T' } });
+    assert.equal(sin.status, 400);
+    assert.match(sin.body.error, /quién lo recibe/);
+    const ajeno = await s.pedir('/', { method: 'POST', body: { user_challenge_ids: [UC1, UC2], tracking_number: 'T', destinatario_user_id: 'cccccccc-0000-4000-8000-000000000009' } });
+    assert.equal(ajeno.status, 400);
+    assert.ok(!log.some(o => o.tipo === 'rpc'), 'sin destinatario válido no toca inventario');
+    const ok = await s.pedir('/', { method: 'POST', body: { user_challenge_ids: [UC1, UC2], tracking_number: 'T', destinatario_user_id: U2, notificar: false } });
+    assert.equal(ok.status, 201);
+    assert.equal(log.filter(o => o.tipo === 'rpc')[0].datos.p_destinatario, U2);
+    const porMedalla = await s.pedir('/', { method: 'POST', body: { user_challenge_ids: [UC1, UC2], tracking_number: 'T', destinatario_user_challenge_id: UC1, notificar: false } });
+    assert.equal(porMedalla.status, 201);
+    assert.equal(log.filter(o => o.tipo === 'rpc')[1].datos.p_destinatario, U1, 'la medalla UC1 es de U1');
+  } finally { await s.cerrar(); }
+});
+
+test('POST: validaciones antes de tocar la base', async () => {
+  const { supabase, log } = supabasePost({ ucs: [{ id: UC1, user_id: U1 }] });
+  const s = await servidor({ supabase, getUsersByIds: async () => ({}), enviarMailDespacho: correoReal });
   try {
     assert.equal((await s.pedir('/', { method: 'POST', body: { user_challenge_ids: [UC1], tracking_number: '' } })).status, 400);
     assert.equal((await s.pedir('/', { method: 'POST', body: { user_challenge_ids: ['x'], tracking_number: 'T' } })).status, 400);
     assert.equal((await s.pedir('/', { method: 'POST', body: { user_challenge_ids: [UC1], tracking_number: 'T', deposito_id: 'marte' } })).status, 400);
-    assert.equal((await s.pedir('/', { method: 'POST', body: { user_challenge_ids: [UC1], tracking_number: 'T' } })).status, 409);
-    assert.ok(!log.some(o => o.tipo === 'rpc'), 'nunca llamó al RPC de inventario');
-  } finally { await s.cerrar(); }
-});
-
-test('POST rechaza una medalla que ya está en otro paquete', async () => {
-  const { supabase, log } = fakeSupabase(op => {
-    if (op.tabla === 'user_challenges') return { data: [{ id: UC1, user_id: 'u1', status: 'cargado', envio_estado: null }] };
-    if (op.tabla === 'envio_medallas') return { data: [{ user_challenge_id: UC1 }] };
-    return { data: null };
-  });
-  const s = await servidor({ supabase, getUsersByIds: async () => ({}), enviarMailDespacho: async () => {} });
-  try {
-    const r = await s.pedir('/', { method: 'POST', body: { user_challenge_ids: [UC1], tracking_number: 'T' } });
-    assert.equal(r.status, 409);
+    assert.equal((await s.pedir('/', { method: 'POST', body: { user_challenge_ids: [UC1], tracking_number: 'T', fecha_despacho: 'ayer' } })).status, 400);
     assert.ok(!log.some(o => o.tipo === 'rpc'));
   } finally { await s.cerrar(); }
 });
 
-test('POST: si falla el correo, el envío queda guardado y avisa el error', async () => {
-  const { supabase, log } = fakeSupabase(op => {
-    if (op.tabla === 'user_challenges' && op.tipo === 'select') return { data: [{ id: UC1, user_id: 'u1', challenge_id: 'c1', status: 'completed' }] };
-    if (op.tabla === 'envio_medallas' && op.tipo === 'select') return { data: [] };
-    if (op.tabla === 'envios' && op.tipo === 'insert') return { data: { id: ENV, ...op.datos } };
-    return { data: null };
-  });
-  const s = await servidor({ supabase, getUsersByIds: async () => ({ u1: usuario }),
-    enviarMailDespacho: async () => { throw new Error('Gmail caído'); } });
+test('POST: si el RPC falla (ya despachada, otro paquete…) responde 409 y no manda correo', async () => {
+  let correos = 0;
+  const { supabase } = supabasePost({ ucs: [{ id: UC1, user_id: U1 }], rpc: { data: null, error: { message: 'Alguna medalla ya está en otro envío' } } });
+  const s = await servidor({ supabase, getUsersByIds: async () => ({}), enviarMailDespacho: async () => { correos++; } });
+  try {
+    const r = await s.pedir('/', { method: 'POST', body: { user_challenge_ids: [UC1], tracking_number: 'T' } });
+    assert.equal(r.status, 409);
+    assert.match(r.body.error, /otro envío/);
+    assert.equal(correos, 0);
+  } finally { await s.cerrar(); }
+});
+
+test('POST: correo desactivado o en prueba no marca mail_enviado', async () => {
+  for (const [modo, enviar] of [
+    ['desactivado', async () => { const e = new Error('Correos desactivados'); e.codigo = 'correos_desactivados'; throw e; }],
+    ['prueba', async () => ({ modo: 'prueba' })],
+  ]) {
+    const { supabase, log } = supabasePost({ ucs: [{ id: UC1, user_id: U1 }] });
+    const s = await servidor({ supabase, getUsersByIds: async () => ({}), enviarMailDespacho: enviar });
+    try {
+      const r = await s.pedir('/', { method: 'POST', body: { user_challenge_ids: [UC1], tracking_number: 'T' } });
+      assert.equal(r.status, 201, modo);
+      assert.equal(r.body.mail_enviado, false, modo);
+      assert.equal(r.body.mail_modo, modo);
+      assert.ok(!log.some(o => o.tabla === 'envios' && o.tipo === 'update'), modo + ': no marca mail_enviado');
+    } finally { await s.cerrar(); }
+  }
+});
+
+test('POST: si Gmail falla, el envío queda guardado y avisa el error', async () => {
+  const { supabase, log } = supabasePost({ ucs: [{ id: UC1, user_id: U1 }] });
+  const s = await servidor({ supabase, getUsersByIds: async () => ({}), enviarMailDespacho: async () => { throw new Error('Gmail caído'); } });
   try {
     const r = await s.pedir('/', { method: 'POST', body: { user_challenge_ids: [UC1], tracking_number: 'T1' } });
     assert.equal(r.status, 201);
     assert.equal(r.body.mail_enviado, false);
     assert.match(r.body.mail_error, /Gmail/);
-    assert.ok(!log.some(o => o.tabla === 'envios' && o.tipo === 'update'), 'no marca mail_enviado');
+    assert.ok(!log.some(o => o.tabla === 'envios' && o.tipo === 'update'));
   } finally { await s.cerrar(); }
+});
+
+test('legacy: apagado por defecto; con la flag llama al RPC sin inventario y nunca lanza', async () => {
+  let llamadas = [];
+  const supabase = { rpc: async (n, a) => { llamadas.push([n, a]); return { data: ENV, error: null }; } };
+  const apagado = await registrarPaqueteLegacy(supabase, { ids: [UC1], destinatario: U1, tracking: 'T' }, {});
+  assert.equal(apagado.registrado, false);
+  assert.equal(llamadas.length, 0);
+  const prendido = await registrarPaqueteLegacy(supabase, { ids: [UC1], destinatario: U1, tracking: 'T' }, { ENVIOS_REGISTRO_LEGACY: '1' });
+  assert.equal(prendido.registrado, true);
+  assert.equal(llamadas[0][0], 'envios_registrar_despacho');
+  assert.equal(llamadas[0][1].p_registrar_inventario, false);
+  const roto = await registrarPaqueteLegacy({ rpc: async () => { throw new Error('caído'); } }, { ids: [UC1], destinatario: U1, tracking: 'T' }, { ENVIOS_REGISTRO_LEGACY: '1' });
+  assert.equal(roto.registrado, false);
 });
 
 test('GET arma medallas y detecta grupos', async () => {
@@ -170,7 +207,7 @@ test('POST /:id/mail reenvía y exige email y tracking', async () => {
   let envio = { id: ENV, email: 'a@ejemplo.invalid', tracking_number: null };
   let enviados = 0;
   const { supabase } = fakeSupabase(op => (op.tabla === 'envios' && op.tipo === 'select' ? { data: envio } : { data: null }));
-  const s = await servidor({ supabase, getUsersByIds: async () => ({}), enviarMailDespacho: async () => { enviados++; } });
+  const s = await servidor({ supabase, getUsersByIds: async () => ({}), enviarMailDespacho: async () => { enviados++; return { modo: 'real' }; } });
   try {
     assert.equal((await s.pedir('/' + ENV + '/mail', { method: 'POST' })).status, 409);
     envio = { ...envio, tracking_number: 'YT1' };
@@ -184,20 +221,27 @@ test('plantillas: local solo Argentina→Argentina, escapa HTML y muestra últim
   assert.equal(tipoDePlantilla({ deposito_id: 'argentina', pais: 'Argentina' }), 'argentina');
   assert.equal(tipoDePlantilla({ deposito_id: 'china', pais: 'Argentina' }), 'internacional');
   assert.equal(tipoDePlantilla({ deposito_id: 'argentina', pais: 'Chile (+56)' }), 'internacional');
-  assert.equal(estadoDespacho('argentina', 'Argentina'), 'enviado_local');
-  assert.equal(estadoDespacho(null, 'Argentina'), 'enviado_int');
   const p = plantillaDespacho({ nombre: '<b>X</b>', pais: 'Chile', deposito_id: 'china', tracking_number: 'https://www.17track.net/?nums=YT9', tracking_ultima_milla: 'LD1' });
   assert.ok(!p.html.includes('<b>X</b>'));
   assert.ok(p.html.includes('YT9') && !p.html.includes('?nums=https'));
   assert.ok(p.html.includes('LD1'));
-  assert.equal(snapshotDireccion({ shipping_address: null }), null);
 });
 
-test('correo: usa el transporte de Gmail con remitente Korva Aventuras', async () => {
+test('correo: desactivado por defecto, prueba va solo a la casilla interna, real al cliente', async () => {
+  const envio = { email: 'cliente@ejemplo.invalid', nombre: 'A', pais: 'Chile', tracking_number: 'YT1' };
   let enviado = null;
-  await enviarMailDespacho({ email: 'a@ejemplo.invalid', nombre: 'A', pais: 'Chile', tracking_number: 'YT1' },
-    { sendMail: async m => { enviado = m; return { messageId: 'x' }; } });
+  const transporte = { sendMail: async m => { enviado = m; return { messageId: 'x' }; } };
+  assert.equal(modoCorreo({}), 'desactivado');
+  await assert.rejects(enviarMailDespacho(envio, transporte, {}), e => e.codigo === 'correos_desactivados');
+  assert.equal(enviado, null, 'desactivado: no sale nada');
+  await assert.rejects(enviarMailDespacho(envio, transporte, { ENVIOS_CORREO_MODO: 'prueba' }), /ENVIOS_CORREO_PRUEBA/);
+  const p = await enviarMailDespacho(envio, transporte, { ENVIOS_CORREO_MODO: 'prueba', ENVIOS_CORREO_PRUEBA: 'equipo@ejemplo.invalid' });
+  assert.equal(p.modo, 'prueba');
+  assert.equal(enviado.to, 'equipo@ejemplo.invalid');
+  assert.match(enviado.subject, /^\[PRUEBA → cliente@ejemplo.invalid\]/);
+  const r = await enviarMailDespacho(envio, transporte, { ENVIOS_CORREO_MODO: 'real' });
+  assert.equal(r.modo, 'real');
+  assert.equal(enviado.to, 'cliente@ejemplo.invalid');
   assert.equal(enviado.from.name, 'Korva Aventuras');
-  assert.equal(enviado.to, 'a@ejemplo.invalid');
-  await assert.rejects(enviarMailDespacho({ email: 'a@ejemplo.invalid' }, { sendMail: async () => ({}) }), /tracking/);
+  await assert.rejects(enviarMailDespacho({ email: 'a@ejemplo.invalid' }, transporte, { ENVIOS_CORREO_MODO: 'real' }), /tracking/);
 });
