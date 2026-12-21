@@ -1273,9 +1273,15 @@ const getUsersByIds = async (userIds) => {
   if (!userIds || userIds.length === 0) return {};
   const idsValidos = [...new Set(userIds)].filter(id => id && id !== 'null' && typeof id === 'string' && id.length > 10);
   if (idsValidos.length === 0) return {};
-  const { data } = await supabase.from('users').select('id, name, email, avatar_url, shipping_address, push_token').in('id', idsValidos);
+  // En lotes: con cientos de ids, un solo .in() arma una URL demasiado larga, Supabase
+  // la rechaza y (sin chequear el error) todas las filas quedaban sin nombre ni email.
   const map = {};
-  (data || []).forEach(u => { map[u.id] = u; });
+  for (let i = 0; i < idsValidos.length; i += 100) {
+    const lote = idsValidos.slice(i, i + 100);
+    const { data, error } = await supabase.from('users').select('id, name, email, avatar_url, shipping_address, push_token').in('id', lote);
+    if (error) throw error;
+    (data || []).forEach(u => { map[u.id] = u; });
+  }
   return map;
 };
 
