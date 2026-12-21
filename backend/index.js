@@ -49,6 +49,8 @@ const requireAdminOLink = require('./middleware/requireAdminOLink');
 const requireUser = require('./middleware/requireUser');
 const { requireSameUser } = require('./middleware/requireSameUser');
 const { crearInventarioRoutes } = require('./routes/inventario');
+const { crearEnviosRoutes, registrarPaqueteLegacy } = require('./routes/envios');
+const { enviarMailDespacho } = require('./lib/emailsDespacho');
 const { loginHandler: htmlAdminLogin } = require('./middleware/htmlAdminAccess');
 const emailsModulo = require('./routes/emails');
 
@@ -123,6 +125,14 @@ app.post('/admin/html-login', htmlAdminLogin);
 
 // Inventario separado del flujo de envíos. NO descuenta stock automáticamente.
 app.use('/admin/inventario', requireAdmin, crearInventarioRoutes({ supabase }));
+// Registro de paquetes (tabla envios). Las funciones se pasan envueltas porque se definen más abajo.
+app.use('/admin/envios', requireAdmin, crearEnviosRoutes({
+  supabase,
+  getUsersByIds: (...a) => getUsersByIds(...a),
+  getChallengesByIds: (...a) => getChallengesByIds(...a),
+  enviarMailDespacho,
+  enviarPushNotification: (...a) => enviarPushNotification(...a),
+}));
 
 app.use('/actividades/gps', crearActividadGpsRoutes({ supabase, procesadorEventos }));
 app.use('/movimiento-personal', crearMovimientoPersonalRoutes({ supabase }));
@@ -1398,6 +1408,9 @@ app.post('/admin/medalla-enviada', requireAdmin, async (req, res) => {
         uc=actualizada||anterior;
       }
       uc.inventario=inventario;
+      // Registra el paquete en la tabla envios (solo con ENVIOS_REGISTRO_LEGACY=1; nunca corta este flujo).
+      await registrarPaqueteLegacy(supabase,{ids:[user_challenge_id],destinatario:anterior.user_id,
+        tracking:tracking_number.trim(),operador:'admin'});
     }
 
     const trackingParaUsar = reenviar ? uc.tracking_number : tracking_number;
@@ -1439,7 +1452,7 @@ app.post('/admin/grupo-enviado', requireAdmin, async (req, res) => {
     // No volver a enviar notificaciones para medallas ya despachadas.
     const ids=[...new Set(user_challenge_ids)];
     const {data:originales,error:lecturaError}=await supabase.from('user_challenges')
-      .select('id,user_id,challenge_id,status,envio_estado').in('id',ids);
+      .select('id,user_id,challenge_id,status,envio_estado,group_id').in('id',ids);
     if(lecturaError) throw lecturaError;
     const candidatos=(originales||[]).filter(x=>['active','completed','cargado'].includes(x.status)&&x.envio_estado!=='despachado');
     if(candidatos.length!==ids.length) return res.status(409).json({error:'Algún envío ya estaba registrado o cambió de estado'});
@@ -1455,6 +1468,11 @@ app.post('/admin/grupo-enviado', requireAdmin, async (req, res) => {
       if(legacyError) throw legacyError;
     }
     const ucs=candidatos;
+    // Registra el paquete en la tabla envios (solo con ENVIOS_REGISTRO_LEGACY=1; nunca corta este flujo).
+    // Recibe la compradora del grupo (group_id) si está en el paquete; si no, la primera persona.
+    const compradora=ucs.find(x=>x.group_id&&x.user_id===x.group_id)?.user_id;
+    await registrarPaqueteLegacy(supabase,{ids,destinatario:compradora||ucs[0].user_id,
+      tracking:tracking_number.trim(),operador:'admin-grupo'});
 
     const usuarios = await getUsersByIds(ucs.map(u => u.user_id));
     const challenges = await getChallengesByIds(ucs.map(u => u.challenge_id));
