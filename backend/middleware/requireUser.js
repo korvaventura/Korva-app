@@ -27,6 +27,8 @@ const requireUser = async (req, res, next) => {
     }
 
     req.userId = data.user.id;
+    // Claims verificadas con Supabase Auth; nunca tomar email del body.
+    req.authUser = data.user;
     next();
   } catch (err) {
     console.error('Error en requireUser:', err.message);

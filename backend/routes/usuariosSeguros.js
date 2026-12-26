@@ -14,6 +14,36 @@ function crearUsuariosSegurosRoutes({ supabase, requireUser }) {
   const router = express.Router();
   const propio = requireSameUser(req => req.params.userId);
 
+  // Alta autenticada V2: no permite reclamar compras de otra cuenta solo con un email escrito.
+  // Las compras sin vincular requieren reconciliacion posterior verificada, no fusion automatica.
+  router.post('/crear-perfil', requireUser, async (req, res) => {
+    try {
+      const authUser = req.authUser;
+      const email = typeof authUser?.email === 'string' ? authUser.email.trim().toLowerCase() : '';
+      if (!authUser?.id || authUser.id !== req.userId || !email || !authUser.email_confirmed_at) {
+        return res.status(403).json({ error: 'Confirmá tu correo antes de crear el perfil.' });
+      }
+      const nombre = typeof req.body?.name === 'string' && req.body.name.trim().length <= 160
+        ? req.body.name.trim() : '';
+      if (!nombre) return res.status(400).json({ error: 'Nombre inválido.' });
+      const { data: otro, error: errorOtro } = await supabase.from('users')
+        .select('id').eq('email', email).neq('id', req.userId).maybeSingle();
+      if (errorOtro) throw errorOtro;
+      if (otro) {
+        // No tomar posesión de actividades, compras, tokens ni domicilios por similitud de email.
+        return res.status(409).json({ error: 'Existe una compra o perfil pendiente de vincular. Contactá a soporte.' });
+      }
+      const { data, error } = await supabase.from('users')
+        .upsert({ id: req.userId, email, name: nombre }, { onConflict: 'id' })
+        .select('id,email,name').single();
+      if (error) throw error;
+      return res.status(200).json({ mensaje: 'Perfil creado', usuario: data });
+    } catch (error) {
+      console.error('Error creando perfil V2:', error.message);
+      return res.status(500).json({ error: 'No se pudo crear el perfil.' });
+    }
+  });
+
   router.get('/perfil/:userId', requireUser, propio, async (req, res) => {
     try {
       // Lista blanca: NO devolver credenciales Strava, push ni otras columnas privadas.
