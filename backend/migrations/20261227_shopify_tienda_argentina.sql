@@ -11,6 +11,35 @@ ALTER TABLE public.shopify_inscripcion_reservas
 ALTER TABLE public.inventario_reservas_compra
  ADD COLUMN IF NOT EXISTS shop_domain text;
 
+-- Enlaces de origen de inscripciones nuevas: NO migra ni atribuye compras antiguas.
+CREATE TABLE IF NOT EXISTS public.shopify_inscripciones_origen (
+ order_id text NOT NULL,
+ shop_domain text NOT NULL CHECK (shop_domain IN ('rbbe00-bh.myshopify.com','pjdyjk-b0.myshopify.com')),
+ challenge_id uuid NOT NULL REFERENCES public.challenges(id),
+ user_challenge_id uuid NOT NULL REFERENCES public.user_challenges(id),
+ created_at timestamptz NOT NULL DEFAULT now(),
+ PRIMARY KEY (order_id,challenge_id),
+ UNIQUE (user_challenge_id)
+);
+ALTER TABLE public.shopify_inscripciones_origen ENABLE ROW LEVEL SECURITY;
+REVOKE ALL ON public.shopify_inscripciones_origen FROM PUBLIC,anon,authenticated;
+GRANT SELECT,INSERT ON public.shopify_inscripciones_origen TO service_role;
+
+-- Una cancelación/reembolso AR queda pendiente de conciliación; nunca se
+-- borra por email una inscripción que quizá nació de otra compra.
+CREATE TABLE IF NOT EXISTS public.shopify_eventos_revision (
+ shop_domain text NOT NULL CHECK (shop_domain IN ('rbbe00-bh.myshopify.com','pjdyjk-b0.myshopify.com')),
+ order_id text NOT NULL,
+ tipo text NOT NULL CHECK (tipo IN ('cancelled','refund')),
+ evento_id text NOT NULL,
+ estado text NOT NULL DEFAULT 'pendiente' CHECK (estado IN ('pendiente','revisado')),
+ created_at timestamptz NOT NULL DEFAULT now(),
+ PRIMARY KEY (shop_domain,tipo,evento_id)
+);
+ALTER TABLE public.shopify_eventos_revision ENABLE ROW LEVEL SECURITY;
+REVOKE ALL ON public.shopify_eventos_revision FROM PUBLIC,anon,authenticated;
+GRANT SELECT,INSERT ON public.shopify_eventos_revision TO service_role;
+
 -- Nueva RPC con parámetros explícitos para depósito y tienda.
 -- Se preserva la firma de 6 argumentos existente para compatibilidad.
 CREATE OR REPLACE FUNCTION public.inventario_registrar_reserva_shopify(
