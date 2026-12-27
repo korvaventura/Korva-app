@@ -32,3 +32,20 @@ test('rechaza pedido sin identificador de línea, cantidad inválida o duplicada
 test('propaga error de base para que Shopify reintente',async()=>{
   await assert.rejects(()=>reservarOrdenPagada({rpc:async()=>({error:{message:'timeout'}})},orden()),/timeout/);
 });
+test('tienda AR reserva exclusivamente en depósito Argentina incluso para destinatarios extranjeros',async()=>{
+ const {TIENDA_ARGENTINA}=require('../lib/shopifyTiendas');
+ const calls=[];const db={rpc:async(fn,args)=>{calls.push({fn,args});return {data:'uuid',error:null}}};
+ const order={id:'pjdyjk-b0.myshopify.com:999',financial_status:'paid',shipping_address:{country_code:'CL'},
+ line_items:[{id:88,product_id:'8205117391024',quantity:2}]};
+ const result=await reservarOrdenPagada(db,order,TIENDA_ARGENTINA);
+ assert.equal(result.unidades,2);
+ assert.equal(calls[0].args.p_deposito,'argentina');
+ assert.equal(calls[0].args.p_pais,'CL');
+ assert.equal(calls[0].args.p_pedido,order.id);
+ assert.equal(calls[0].args.p_tienda,TIENDA_ARGENTINA);
+});
+test('producto AR nunca se reserva como producto de la tienda global',()=>{
+ const {TIENDA_GLOBAL}=require('../lib/shopifyTiendas');
+ const order={id:25,financial_status:'paid',line_items:[{id:4,product_id:'8205117391024',quantity:1}]};
+ assert.deepEqual(obtenerLineasReservables(order,TIENDA_GLOBAL),[]);
+});
