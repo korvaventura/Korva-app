@@ -31,3 +31,9 @@ test('claves históricas iguales; AR namespaced; name #1001 no interviene',()=>{
  assert.equal(m.refundParaPersistencia({id:66,order_id:123},m.TIENDA_ARGENTINA).order_id,b);
  assert.throws(()=>m.idPersistido(m.TIENDA_ARGENTINA,'#1001'),/inválidos/);
 });
+
+test('la tienda AR nunca activa desafíos de pedidos sin pago; la tienda global queda sin cambios',()=>{
+ assert.equal(m.ordenElegibleParaActivacion(m.TIENDA_ARGENTINA,{financial_status:'pending'}),false);
+ assert.equal(m.ordenElegibleParaActivacion(m.TIENDA_ARGENTINA,{financial_status:'paid'}),true);
+ assert.equal(m.ordenElegibleParaActivacion(m.TIENDA_GLOBAL,{financial_status:'pending'}),true);
+});
