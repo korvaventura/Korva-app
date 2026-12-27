@@ -51,4 +51,8 @@ function ordenParaPersistencia(order,domain){
 function refundParaPersistencia(refund,domain){
  return {...refund,order_id:idPersistido(domain,refund?.order_id)};
 }
-module.exports={TIENDA_GLOBAL,TIENDA_ARGENTINA,PRODUCTOS_GLOBAL,PRODUCTOS_AR,tiendaValida,secretoDeTienda,verificarFirma,challengeDeProducto,idPersistido,ordenParaPersistencia,refundParaPersistencia};
+function ordenElegibleParaActivacion(domain,order){
+ if(domain===TIENDA_ARGENTINA)return String(order?.financial_status||'').toLowerCase()==='paid';
+ return domain===TIENDA_GLOBAL;
+}
+module.exports={ordenElegibleParaActivacion,TIENDA_GLOBAL,TIENDA_ARGENTINA,PRODUCTOS_GLOBAL,PRODUCTOS_AR,tiendaValida,secretoDeTienda,verificarFirma,challengeDeProducto,idPersistido,ordenParaPersistencia,refundParaPersistencia};
