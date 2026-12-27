@@ -1,0 +1,33 @@
+name: Shopify segunda tienda - validación segura
+on:
+  push:
+    branches:
+      - feat/shopify-argentina-segunda-tienda
+  pull_request:
+    paths:
+      - 'backend/routes/shopify.js'
+      - 'backend/lib/shopifyTiendas.js'
+      - 'backend/lib/inventarioReservasShopify.js'
+      - 'backend/lib/shopifyComprasAdicionales.js'
+      - 'backend/tests/shopifyTiendas.test.js'
+      - 'backend/tests/inventarioReservasShopify.test.js'
+      - '.github/workflows/shopify-dos-tiendas.yml'
+jobs:
+  validacion:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Sintaxis del backend
+        run: |
+          node --check backend/lib/shopifyTiendas.js
+          node --check backend/routes/shopify.js
+          node --check backend/lib/inventarioReservasShopify.js
+          node --check backend/lib/shopifyComprasAdicionales.js
+          node --check backend/generador_bib.js
+      - name: Tests sin Supabase ni Shopify real
+        run: |
+          node --test backend/tests/shopifyTiendas.test.js
+          node --test backend/tests/inventarioReservasShopify.test.js
