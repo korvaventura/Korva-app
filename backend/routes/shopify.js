@@ -9,6 +9,7 @@ const { asignarDorsal } = require('../lib/dorsalDesafio');
 const { registrarCompraAdicional, reservarInscripcionShopify } = require('../lib/shopifyComprasAdicionales');
 const { reservarOrdenPagada } = require('../lib/inventarioReservasShopify');
 const { liberarCancelacion, liberarReembolso } = require('../lib/inventarioLiberacionesShopify');
+const {vincularInscripcionArgentina,revisarEventoArgentina}=require('../lib/shopifyConciliacion');
 
 const {ordenElegibleParaActivacion,TIENDA_ARGENTINA,tiendaValida,verificarFirma,challengeDeProducto,idPersistido,ordenParaPersistencia,refundParaPersistencia} = require('../lib/shopifyTiendas');
 
@@ -322,6 +323,20 @@ router.post('/webhook/order', express.raw({ type: 'application/json' }), async (
 
       if (!pendiente) continue;
 
+      if (dominio === TIENDA_ARGENTINA) {
+        try {
+          // Registrar la procedencia antes de activar y mandar el dorsal.
+          // Solo el pedido exacto puede atribuirse la nueva inscripción.
+          await vincularInscripcionArgentina(supabase,{
+            orderId,challengeId:challengeIdFromProduct,userChallengeId:pendiente.id
+          });
+        } catch (errorVinculo) {
+          console.error('[Shopify AR] Origen de inscripción:',errorVinculo.message);
+          await liberarOrdenParaReintento();
+          return res.status(503).json({error:'No se pudo vincular la inscripción a su pedido'});
+        }
+      }
+
       // Activar challenge y enviar bib — uno por cada desafío distinto
       await activarChallengeYEnviarBib(supabase, user, pendiente, true);
       if (!primerDesafioActivado) primerDesafioActivado = pendiente;
@@ -419,11 +434,13 @@ router.post('/webhook/cancelled', express.raw({ type: 'application/json' }), asy
       await liberarCancelacion(supabase,ordenParaPersistencia(order,dominio));
     }
     if (dominio === TIENDA_ARGENTINA) {
-      // No borrar inscripciones por email de un comprador que puede comprar en ambas tiendas.
-      console.warn('[Shopify AR] Cancelación: inscripción requiere conciliación por ID de compra');
-    } else {
-      await cancelarInscripcionPorOrden(supabase, order, dominio);
+      await revisarEventoArgentina(supabase,{
+        tipo:'cancelled',orderId:idPersistido(dominio,order.id),
+        eventoId:idPersistido(dominio,order.id)
+      });
+      return res.status(200).json({mensaje:'Reserva tratada; inscripción pendiente de revisión por pedido'});
     }
+    await cancelarInscripcionPorOrden(supabase, order, dominio);
     res.status(200).json({ mensaje: 'Cancelación procesada' });
   } catch (error) {
     console.error('Error procesando cancelación:', error.message);
@@ -456,6 +473,13 @@ router.post('/webhook/refund', express.raw({ type: 'application/json' }), async 
     if (process.env.INVENTARIO_RESERVAS_SHOPIFY === '1') {
       await liberarReembolso(supabase,refundParaPersistencia(refund,dominio));
     }
+    if (dominio === TIENDA_ARGENTINA) {
+      await revisarEventoArgentina(supabase,{
+        tipo:'refund',orderId:idPersistido(dominio,refund.order_id),
+        eventoId:idPersistido(dominio,refund.id)
+      });
+      return res.status(200).json({mensaje:'Reembolso tratado; inscripción pendiente de revisión por pedido'});
+    }
     // El evento refunds/create no trae el email directamente — viene en el order asociado.
     // Shopify incluye el "order" anidado en algunos payloads; si no está, buscamos por order_id.
     const email = refund?.order?.email || null;
@@ -463,11 +487,7 @@ router.post('/webhook/refund', express.raw({ type: 'application/json' }), async 
       console.warn('Reembolso sin email asociado directamente, no se puede identificar al usuario automáticamente. Order ID:', refund?.order_id);
       return res.status(200).json({ mensaje: 'Reembolso recibido pero sin email para identificar usuario' });
     }
-    if (dominio === TIENDA_ARGENTINA) {
-      console.warn('[Shopify AR] Reembolso: inscripción requiere conciliación por ID de compra');
-    } else {
-      await cancelarInscripcionPorOrden(supabase, { email }, dominio);
-    }
+    await cancelarInscripcionPorOrden(supabase, { email }, dominio);
     res.status(200).json({ mensaje: 'Reembolso procesado' });
   } catch (error) {
     console.error('Error procesando reembolso:', error.message);
