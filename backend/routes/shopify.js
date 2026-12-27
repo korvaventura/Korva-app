@@ -111,7 +111,7 @@ router.post('/webhook/order', express.raw({ type: 'application/json' }), async (
   // error con la funcionalidad nueva habilitada, quitar la marca para que
   // Shopify pueda reintentar; nunca devolver 200 en un fallo de registro.
   const liberarOrdenParaReintento = async () => {
-    if (!orderId || process.env.SHOPIFY_COMPRAS_ADICIONALES !== '1') return;
+    if (!orderId || (process.env.SHOPIFY_COMPRAS_ADICIONALES !== '1' && dominio !== TIENDA_ARGENTINA)) return;
     const { error } = await supabase.from('shopify_orders_procesadas').delete().eq('order_id', orderId);
     if (error) console.error('No se pudo liberar la orden fallida:', error.message);
   };
@@ -121,7 +121,12 @@ router.post('/webhook/order', express.raw({ type: 'application/json' }), async (
       .insert({ order_id: orderId, shop_domain: dominio });
 
     if (errorOrden) {
-      // Ya existe esa orden -> es un reintento, no procesamos de nuevo.
+      // Solo un conflicto UNIQUE equivale a un reintento.
+      // Si falla la base, devolver 503 para no perder una compra legítima.
+      if (errorOrden.code !== '23505') {
+        console.error('No se pudo registrar orden Shopify:', errorOrden.message);
+        return res.status(503).json({ error: 'No se pudo registrar la orden; reintentar' });
+      }
       console.log('Webhook duplicado ignorado, orden ya procesada:', orderId);
       return res.status(200).json({ mensaje: 'Orden ya procesada anteriormente' });
     }
@@ -349,7 +354,7 @@ router.post('/webhook/order', express.raw({ type: 'application/json' }), async (
 
   } catch (error) {
     console.error('Error procesando webhook Shopify:', error.message);
-    if (process.env.SHOPIFY_COMPRAS_ADICIONALES === '1') {
+    if (process.env.SHOPIFY_COMPRAS_ADICIONALES === '1' || dominio === TIENDA_ARGENTINA) {
       await liberarOrdenParaReintento();
       return res.status(503).json({ error: 'Error procesando webhook Shopify' });
     }
