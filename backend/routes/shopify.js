@@ -10,7 +10,7 @@ const { registrarCompraAdicional, reservarInscripcionShopify } = require('../lib
 const { reservarOrdenPagada } = require('../lib/inventarioReservasShopify');
 const { liberarCancelacion, liberarReembolso } = require('../lib/inventarioLiberacionesShopify');
 
-const {TIENDA_ARGENTINA,tiendaValida,verificarFirma,challengeDeProducto,idPersistido,ordenParaPersistencia,refundParaPersistencia} = require('../lib/shopifyTiendas');
+const {ordenElegibleParaActivacion,TIENDA_ARGENTINA,tiendaValida,verificarFirma,challengeDeProducto,idPersistido,ordenParaPersistencia,refundParaPersistencia} = require('../lib/shopifyTiendas');
 
 const getSupabase = () => createClient(
   process.env.SUPABASE_URL,
@@ -87,6 +87,11 @@ router.post('/webhook/order', express.raw({ type: 'application/json' }), async (
     return res.status(400).json({ error: 'Body inválido' });
   }
 
+  if (!ordenElegibleParaActivacion(dominio,order)) {
+    // Fail closed: un orders/create con pago pendiente nunca activa desafíos AR.
+    // Configurar /webhook/order para topic orders/paid en la tienda AR.
+    return res.status(409).json({error:'Orden AR sin pago confirmado'});
+  }
   console.log('Webhook Shopify verificado!', dominio, order?.email);
   const ordenDb = ordenParaPersistencia(order,dominio);
   const supabase = getSupabase();
