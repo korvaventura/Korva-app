@@ -27,7 +27,7 @@ const verificarFirmaShopify = (req) => {
 };
 
 // Función centralizada para activar un challenge y enviar bib+postal
-const activarChallengeYEnviarBib = async (supabase, user, pendiente, enviarBib = true) => {
+const activarChallengeYEnviarBib = async (supabase, user, pendiente, enviarBib = true, shopDomain = null) => {
   // La RPC conserva el dorsal existente o reserva uno por desafío en una transacción.
   const bibNumber = await asignarDorsal(supabase, pendiente.id);
   pendiente.numero_bib = bibNumber;
@@ -68,6 +68,18 @@ const activarChallengeYEnviarBib = async (supabase, user, pendiente, enviarBib =
       etiquetaVersion(versionDeInscripcion(pendiente))
     );
     console.warn('Bib no generado para:', user.email, '— email enviado sin adjuntos');
+    if (shopDomain === TIENDA_ARGENTINA) {
+      try {
+        await enviarEmailAdmin(
+          '⚠️ Shopify Argentina — falta dorsal o postal',
+          'Pedido AR: revisar generación de PDF y reenvío manual. Usuario: ' + user.email +
+          ' | Inscripción: ' + pendiente.id + ' | Desafío: ' + pendiente.challenge_id +
+          ' | Dorsal: ' + bibNumber + '. Se envió confirmación sin adjuntos.'
+        );
+      } catch (alertError) {
+        console.error('[Shopify AR] No pudo enviarse alerta por PDF:',alertError.message);
+      }
+    }
   }
 
   return bibNumber;
@@ -182,6 +194,10 @@ router.post('/webhook/order', express.raw({ type: 'application/json' }), async (
     }
 
     if (!user) {
+      if (dominio === TIENDA_ARGENTINA) {
+        await liberarOrdenParaReintento();
+        return res.status(503).json({ error: 'No se pudo crear el usuario para la compra AR' });
+      }
       return res.status(200).json({ mensaje: 'Usuario no encontrado y no se pudo crear' });
     }
 
@@ -189,7 +205,7 @@ router.post('/webhook/order', express.raw({ type: 'application/json' }), async (
     const lineItems = order.line_items || [];
     let primerDesafioActivado = null;
     let totalInvitados = 0;
-    const comprasAdicionalesActivas = process.env.SHOPIFY_COMPRAS_ADICIONALES === '1';
+    const comprasAdicionalesActivas = process.env.SHOPIFY_COMPRAS_ADICIONALES === '1' || dominio === TIENDA_ARGENTINA;
     // No modifica challenge existente; registra derechos comprados sin destinatario.
     const guardarUnidadExtra = async (lineItem, challengeId, cantidad, causa) => {
       const pendiente = await registrarCompraAdicional({
@@ -338,7 +354,7 @@ router.post('/webhook/order', express.raw({ type: 'application/json' }), async (
       }
 
       // Activar challenge y enviar bib — uno por cada desafío distinto
-      await activarChallengeYEnviarBib(supabase, user, pendiente, true);
+      await activarChallengeYEnviarBib(supabase, user, pendiente, true, dominio);
       if (!primerDesafioActivado) primerDesafioActivado = pendiente;
 
       // Si compró más de 1 del mismo desafío, avisar a Korva para activar manualmente
