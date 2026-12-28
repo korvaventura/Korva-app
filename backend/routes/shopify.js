@@ -32,11 +32,12 @@ const activarChallengeYEnviarBib = async (supabase, user, pendiente, enviarBib =
   const bibNumber = await asignarDorsal(supabase, pendiente.id);
   pendiente.numero_bib = bibNumber;
 
-  // 1. Activar el challenge
-  await supabase
+  // 1. Activar el challenge: no afirmar éxito si PostgREST falla.
+  const { error: errorActivacion } = await supabase
     .from('user_challenges')
     .update({ status: 'active' })
     .eq('id', pendiente.id);
+  if (errorActivacion) throw errorActivacion;
 
   console.log('Challenge activado para:', user.email, '-', pendiente.challenges?.title);
 
@@ -104,6 +105,15 @@ router.post('/webhook/order', express.raw({ type: 'application/json' }), async (
     // Fail closed: un orders/create con pago pendiente nunca activa desafíos AR.
     // Configurar /webhook/order para topic orders/paid en la tienda AR.
     return res.status(409).json({error:'Orden AR sin pago confirmado'});
+  }
+  if (dominio === TIENDA_ARGENTINA && process.env.INVENTARIO_RESERVAS_SHOPIFY !== '1') {
+    // No vender sin garantizar la reserva: Shopify debe reintentar al habilitarla.
+    return res.status(503).json({error:'Reservas AR no habilitadas'});
+  }
+  if (dominio === TIENDA_ARGENTINA &&
+      (!order?.email || !Array.isArray(order.line_items) ||
+       !order.line_items.some(item=>challengeDeProducto(dominio,item.product_id)))) {
+    return res.status(422).json({error:'Compra AR sin email o productos Korva válidos'});
   }
   console.log('Webhook Shopify verificado!', dominio, order?.email);
   const ordenDb = ordenParaPersistencia(order,dominio);
@@ -337,7 +347,10 @@ router.post('/webhook/order', express.raw({ type: 'application/json' }), async (
         if (nuevaInscripcion) pendiente = nuevaInscripcion;
       }
 
-      if (!pendiente) continue;
+      if (!pendiente) {
+        if (dominio === TIENDA_ARGENTINA) throw new Error('No se pudo crear o recuperar inscripción AR');
+        continue;
+      }
 
       if (dominio === TIENDA_ARGENTINA) {
         try {
