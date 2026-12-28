@@ -21,7 +21,7 @@ async function correr(tablas, ejecutar) {
 const tablas = (extra = {}) => ({ users: [USER], challenges: [camino, { id: FIN, title: 'Fin del Mundo', total_distance_km: 103, is_active: true }], user_challenges: [], activities: [], progreso_eventos: [], shopify_orders_procesadas: [], ...extra });
 const orden = (b, cantidad = 1) => {
   const crudo = JSON.stringify({ id: 9990001, email: USER.email, customer: { first_name: 'Prueba' }, line_items: [{ product_id: 15473077878962, quantity: cantidad }] });
-  return b.pedir({ metodo: 'POST', ruta: '/shopify/webhook/order', crudo, headers: { 'x-shopify-hmac-sha256': crypto.createHmac('sha256', 'camino-secreto-test').update(crudo).digest('base64') } });
+  return b.pedir({ metodo: 'POST', ruta: '/shopify/webhook/order', crudo, headers: { 'x-shopify-shop-domain': 'rbbe00-bh.myshopify.com', 'x-shopify-hmac-sha256': crypto.createHmac('sha256', 'camino-secreto-test').update(crudo).digest('base64') } });
 };
 
 test('Camino inactivo: no aparece en catálogo y conserva sus 13 hitos en la consulta general', async () => {
