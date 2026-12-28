@@ -11,6 +11,8 @@ on:
       - 'backend/lib/inventarioReservasShopify.js'
       - 'backend/lib/shopifyComprasAdicionales.js'
       - 'backend/tests/shopifyTiendas.test.js'
+      - 'backend/tests/shopifyPlantillas.test.js'
+      - 'backend/generador_bib.js'
       - 'backend/tests/inventarioReservasShopify.test.js'
       - '.github/workflows/shopify-dos-tiendas.yml'
 jobs:
@@ -32,5 +34,6 @@ jobs:
       - name: Tests sin Supabase ni Shopify real
         run: |
           node --test backend/tests/shopifyTiendas.test.js
+          node --test backend/tests/shopifyPlantillas.test.js
           node --test backend/tests/shopifyConciliacion.test.js
           node --test backend/tests/inventarioReservasShopify.test.js
