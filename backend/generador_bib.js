@@ -13,11 +13,14 @@ const PLANTILLAS = {
 
 const DEFAULT_PLANTILLAS = { dorsal: 'Dorsales.pptx', postal: 'Postales.pptx' };
 
+// Resolver por challenge_id compartido entre las dos tiendas, sin duplicar plantillas.
+const plantillasPorChallenge = challengeId => PLANTILLAS[challengeId] || DEFAULT_PLANTILLAS;
+
 const generarBibYPostal = async (supabase, nombre, bibNumber, challengeId) => {
   // Formatear número de bib con padding a 4 dígitos
   bibNumber = String(bibNumber).padStart(4, '0');
   try {
-    const plantillas = PLANTILLAS[challengeId] || DEFAULT_PLANTILLAS;
+    const plantillas = plantillasPorChallenge(challengeId);
     console.log('Descargando plantillas:', plantillas);
 
     const { data: dorsalData, error: e1 } = await supabase.storage
@@ -130,4 +133,4 @@ const generarCertificado = async (supabase, nombre, nombreDesafio, distanciaKm, 
   }
 };
 
-module.exports = { generarBibYPostal, asignarBibNumber, generarCertificado };
+module.exports = { generarBibYPostal, asignarBibNumber, generarCertificado, plantillasPorChallenge };
