@@ -18,7 +18,7 @@ async function conBackend(tablas, ejecutar) {
 }
 const comprar = b => {
   const crudo = JSON.stringify({ id: 9990006, email: USER.email, line_items: [{ product_id: 15473077780658, quantity: 1 }] });
-  return b.pedir({ metodo: 'POST', ruta: '/shopify/webhook/order', crudo, headers: { 'x-shopify-hmac-sha256': crypto.createHmac('sha256', 'appia-test').update(crudo).digest('base64') } });
+  return b.pedir({ metodo: 'POST', ruta: '/shopify/webhook/order', crudo, headers: { 'x-shopify-shop-domain': 'rbbe00-bh.myshopify.com', 'x-shopify-hmac-sha256': crypto.createHmac('sha256', 'appia-test').update(crudo).digest('base64') } });
 };
 
 test('Vía Appia: ficha y Santiago quedan fuera del catálogo; los dos siguen disponibles para administración', async () => {

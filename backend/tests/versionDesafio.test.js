@@ -283,7 +283,7 @@ test('Shopify (D-V4): la compra crea la inscripción en Estándar', async () => 
   const x = await correr({
     entorno: { SHOPIFY_WEBHOOK_SECRET: secreto },
     ini: tablas({ ucs: [], extra: { shopify_orders_procesadas: [] } }),
-    pedidos: [(b) => b.pedir({ metodo: 'POST', ruta: '/shopify/webhook/order', crudo: orden, headers: { 'x-shopify-hmac-sha256': firma } })],
+    pedidos: [(b) => b.pedir({ metodo: 'POST', ruta: '/shopify/webhook/order', crudo: orden, headers: { 'x-shopify-shop-domain': 'rbbe00-bh.myshopify.com', 'x-shopify-hmac-sha256': firma } })],
   });
   assert.equal(x.r[0].status, 200);
   const nuevo = x.db.users.find((u) => u.email === 'compra@ejemplo.com');

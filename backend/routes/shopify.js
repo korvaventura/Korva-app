@@ -9,18 +9,9 @@ const { asignarDorsal } = require('../lib/dorsalDesafio');
 const { registrarCompraAdicional, reservarInscripcionShopify } = require('../lib/shopifyComprasAdicionales');
 const { reservarOrdenPagada } = require('../lib/inventarioReservasShopify');
 const { liberarCancelacion, liberarReembolso } = require('../lib/inventarioLiberacionesShopify');
+const {vincularInscripcionArgentina,revisarEventoArgentina}=require('../lib/shopifyConciliacion');
 
-const SHOPIFY_WEBHOOK_SECRET = process.env.SHOPIFY_WEBHOOK_SECRET;
-
-// Mapa product_id de Shopify → challenge_id en Supabase
-const PRODUCT_CHALLENGE_MAP = {
-  '15473077780658': '54865c93-6b1b-4d2b-8324-71d705133998', // Vía Appia 611km
-  '15473077878962': 'e6424df6-3949-4503-8af0-69408b4b34a2', // Camino de Santiago 775km
-  '8780043288754': 'ae54af78-dc6f-4cf5-af31-2c077ba58048', // Fin del Mundo 103km
-  '8908019957938': '85a362a5-eee7-456d-9027-358d44446004', // San Andrés 57km
-  '8908019466418': '64442b1d-12b8-4a58-a951-50ea10cb2131', // Dubrovnik 19.4km
-  '8999917191346': '881936a8-2282-4b7d-a94d-24a7c796d789', // Monte Fuji 68km
-};
+const {ordenElegibleParaActivacion,TIENDA_ARGENTINA,tiendaValida,verificarFirma,challengeDeProducto,idPersistido,ordenParaPersistencia,refundParaPersistencia} = require('../lib/shopifyTiendas');
 
 const getSupabase = () => createClient(
   process.env.SUPABASE_URL,
@@ -29,26 +20,24 @@ const getSupabase = () => createClient(
 
 const generarToken = () => crypto.randomBytes(24).toString('hex');
 
-const verificarFirmaShopify = (rawBody, hmacHeader) => {
-  if (!hmacHeader) return false;
-  const hash = crypto
-    .createHmac('sha256', SHOPIFY_WEBHOOK_SECRET)
-    .update(rawBody)
-    .digest('base64');
-  return crypto.timingSafeEqual(Buffer.from(hash), Buffer.from(hmacHeader));
+// Verificar tanto el dominio permitido como la firma del secreto de ESA tienda.
+const verificarFirmaShopify = (req) => {
+  const dominio = tiendaValida(req.headers['x-shopify-shop-domain']);
+  return dominio && verificarFirma(req.body,req.headers['x-shopify-hmac-sha256'],dominio) ? dominio : null;
 };
 
 // Función centralizada para activar un challenge y enviar bib+postal
-const activarChallengeYEnviarBib = async (supabase, user, pendiente, enviarBib = true) => {
+const activarChallengeYEnviarBib = async (supabase, user, pendiente, enviarBib = true, shopDomain = null) => {
   // La RPC conserva el dorsal existente o reserva uno por desafío en una transacción.
   const bibNumber = await asignarDorsal(supabase, pendiente.id);
   pendiente.numero_bib = bibNumber;
 
-  // 1. Activar el challenge
-  await supabase
+  // 1. Activar el challenge: no afirmar éxito si PostgREST falla.
+  const { error: errorActivacion } = await supabase
     .from('user_challenges')
     .update({ status: 'active' })
     .eq('id', pendiente.id);
+  if (errorActivacion) throw errorActivacion;
 
   console.log('Challenge activado para:', user.email, '-', pendiente.challenges?.title);
 
@@ -80,6 +69,18 @@ const activarChallengeYEnviarBib = async (supabase, user, pendiente, enviarBib =
       etiquetaVersion(versionDeInscripcion(pendiente))
     );
     console.warn('Bib no generado para:', user.email, '— email enviado sin adjuntos');
+    if (shopDomain === TIENDA_ARGENTINA) {
+      try {
+        await enviarEmailAdmin(
+          '⚠️ Shopify Argentina — falta dorsal o postal',
+          'Pedido AR: revisar generación de PDF y reenvío manual. Usuario: ' + user.email +
+          ' | Inscripción: ' + pendiente.id + ' | Desafío: ' + pendiente.challenge_id +
+          ' | Dorsal: ' + bibNumber + '. Se envió confirmación sin adjuntos.'
+        );
+      } catch (alertError) {
+        console.error('[Shopify AR] No pudo enviarse alerta por PDF:',alertError.message);
+      }
+    }
   }
 
   return bibNumber;
@@ -87,8 +88,8 @@ const activarChallengeYEnviarBib = async (supabase, user, pendiente, enviarBib =
 
 router.post('/webhook/order', express.raw({ type: 'application/json' }), async (req, res) => {
   // Verificar firma Shopify
-  const hmacHeader = req.headers['x-shopify-hmac-sha256'];
-  if (!verificarFirmaShopify(req.body, hmacHeader)) {
+  const dominio = verificarFirmaShopify(req);
+  if (!dominio) {
     console.warn('Webhook Shopify rechazado: firma inválida');
     return res.status(401).json({ error: 'Firma inválida' });
   }
@@ -100,7 +101,22 @@ router.post('/webhook/order', express.raw({ type: 'application/json' }), async (
     return res.status(400).json({ error: 'Body inválido' });
   }
 
-  console.log('Webhook Shopify verificado!', order?.email);
+  if (!ordenElegibleParaActivacion(dominio,order)) {
+    // Fail closed: un orders/create con pago pendiente nunca activa desafíos AR.
+    // Configurar /webhook/order para topic orders/paid en la tienda AR.
+    return res.status(409).json({error:'Orden AR sin pago confirmado'});
+  }
+  if (dominio === TIENDA_ARGENTINA && process.env.INVENTARIO_RESERVAS_SHOPIFY !== '1') {
+    // No vender sin garantizar la reserva: Shopify debe reintentar al habilitarla.
+    return res.status(503).json({error:'Reservas AR no habilitadas'});
+  }
+  if (dominio === TIENDA_ARGENTINA &&
+      (!order?.email || !Array.isArray(order.line_items) ||
+       !order.line_items.some(item=>challengeDeProducto(dominio,item.product_id)))) {
+    return res.status(422).json({error:'Compra AR sin email o productos Korva válidos'});
+  }
+  console.log('Webhook Shopify verificado!', dominio, order?.email);
+  const ordenDb = ordenParaPersistencia(order,dominio);
   const supabase = getSupabase();
 
   // Reserva de inventario por pedido pagado ANTES del control de orden procesada.
@@ -108,7 +124,7 @@ router.post('/webhook/order', express.raw({ type: 'application/json' }), async (
   // Flag apagado hasta confirmar órdenes pagadas, reembolsos y corte del histórico.
   if (process.env.INVENTARIO_RESERVAS_SHOPIFY === '1') {
     try {
-      await reservarOrdenPagada(supabase, order);
+      await reservarOrdenPagada(supabase, ordenDb, dominio);
     } catch (err) {
       console.error('[inventario] Falló reserva Shopify:', err.message);
       return res.status(503).json({ error: 'No se pudo reservar inventario; Shopify debe reintentar' });
@@ -118,22 +134,27 @@ router.post('/webhook/order', express.raw({ type: 'application/json' }), async (
   // Protección contra reintentos duplicados de Shopify: si esta orden ya fue procesada, no hacer nada más.
   // Esto evita crear dos inscripciones cuando Shopify reenvía el mismo webhook (algo que hace normalmente
   // si la primera respuesta tarda, sin que sea un error real).
-  const orderId = String(order.id || order.order_number || '');
+  const orderId = idPersistido(dominio,order.id);
   // El webhook original marca la orden antes del procesamiento. Si ocurre un
   // error con la funcionalidad nueva habilitada, quitar la marca para que
   // Shopify pueda reintentar; nunca devolver 200 en un fallo de registro.
   const liberarOrdenParaReintento = async () => {
-    if (!orderId || process.env.SHOPIFY_COMPRAS_ADICIONALES !== '1') return;
+    if (!orderId || (process.env.SHOPIFY_COMPRAS_ADICIONALES !== '1' && dominio !== TIENDA_ARGENTINA)) return;
     const { error } = await supabase.from('shopify_orders_procesadas').delete().eq('order_id', orderId);
     if (error) console.error('No se pudo liberar la orden fallida:', error.message);
   };
   if (orderId) {
     const { error: errorOrden } = await supabase
       .from('shopify_orders_procesadas')
-      .insert({ order_id: orderId });
+      .insert({ order_id: orderId, shop_domain: dominio });
 
     if (errorOrden) {
-      // Ya existe esa orden -> es un reintento, no procesamos de nuevo.
+      // Solo un conflicto UNIQUE equivale a un reintento.
+      // Si falla la base, devolver 503 para no perder una compra legítima.
+      if (errorOrden.code !== '23505') {
+        console.error('No se pudo registrar orden Shopify:', errorOrden.message);
+        return res.status(503).json({ error: 'No se pudo registrar la orden; reintentar' });
+      }
       console.log('Webhook duplicado ignorado, orden ya procesada:', orderId);
       return res.status(200).json({ mensaje: 'Orden ya procesada anteriormente' });
     }
@@ -183,6 +204,10 @@ router.post('/webhook/order', express.raw({ type: 'application/json' }), async (
     }
 
     if (!user) {
+      if (dominio === TIENDA_ARGENTINA) {
+        await liberarOrdenParaReintento();
+        return res.status(503).json({ error: 'No se pudo crear el usuario para la compra AR' });
+      }
       return res.status(200).json({ mensaje: 'Usuario no encontrado y no se pudo crear' });
     }
 
@@ -190,11 +215,11 @@ router.post('/webhook/order', express.raw({ type: 'application/json' }), async (
     const lineItems = order.line_items || [];
     let primerDesafioActivado = null;
     let totalInvitados = 0;
-    const comprasAdicionalesActivas = process.env.SHOPIFY_COMPRAS_ADICIONALES === '1';
+    const comprasAdicionalesActivas = process.env.SHOPIFY_COMPRAS_ADICIONALES === '1' || dominio === TIENDA_ARGENTINA;
     // No modifica challenge existente; registra derechos comprados sin destinatario.
     const guardarUnidadExtra = async (lineItem, challengeId, cantidad, causa) => {
       const pendiente = await registrarCompraAdicional({
-        supabase, order,
+        supabase, order: ordenDb, shopDomain: dominio,
         lineItem: { ...lineItem, quantity: cantidad },
         userId: user.id, challengeId,
       });
@@ -213,7 +238,7 @@ router.post('/webhook/order', express.raw({ type: 'application/json' }), async (
 
     for (const lineItem of lineItems) {
       const productId = String(lineItem.product_id || '');
-      const challengeIdFromProduct = PRODUCT_CHALLENGE_MAP[productId];
+      const challengeIdFromProduct = challengeDeProducto(dominio,productId);
       const cantidadItem = lineItem.quantity || 1;
 
       if (!challengeIdFromProduct) {
@@ -228,7 +253,7 @@ router.post('/webhook/order', express.raw({ type: 'application/json' }), async (
       if (comprasAdicionalesActivas) {
         try {
           reserva = await reservarInscripcionShopify({
-            supabase, userId: user.id, challengeId: challengeIdFromProduct, orderId,
+            supabase, userId: user.id, challengeId: challengeIdFromProduct, orderId, shopDomain: dominio,
           });
           if (!reserva.propia) {
             await guardarUnidadExtra(lineItem, challengeIdFromProduct, cantidadItem, 'Segundo pedido del mismo desafío');
@@ -322,10 +347,27 @@ router.post('/webhook/order', express.raw({ type: 'application/json' }), async (
         if (nuevaInscripcion) pendiente = nuevaInscripcion;
       }
 
-      if (!pendiente) continue;
+      if (!pendiente) {
+        if (dominio === TIENDA_ARGENTINA) throw new Error('No se pudo crear o recuperar inscripción AR');
+        continue;
+      }
+
+      if (dominio === TIENDA_ARGENTINA) {
+        try {
+          // Registrar la procedencia antes de activar y mandar el dorsal.
+          // Solo el pedido exacto puede atribuirse la nueva inscripción.
+          await vincularInscripcionArgentina(supabase,{
+            orderId,challengeId:challengeIdFromProduct,userChallengeId:pendiente.id
+          });
+        } catch (errorVinculo) {
+          console.error('[Shopify AR] Origen de inscripción:',errorVinculo.message);
+          await liberarOrdenParaReintento();
+          return res.status(503).json({error:'No se pudo vincular la inscripción a su pedido'});
+        }
+      }
 
       // Activar challenge y enviar bib — uno por cada desafío distinto
-      await activarChallengeYEnviarBib(supabase, user, pendiente, true);
+      await activarChallengeYEnviarBib(supabase, user, pendiente, true, dominio);
       if (!primerDesafioActivado) primerDesafioActivado = pendiente;
 
       // Si compró más de 1 del mismo desafío, avisar a Korva para activar manualmente
@@ -347,7 +389,7 @@ router.post('/webhook/order', express.raw({ type: 'application/json' }), async (
       .from('user_challenges')
       .select('id')
       .eq('user_id', user.id)
-      .in('challenge_id', lineItems.map(li => PRODUCT_CHALLENGE_MAP[String(li.product_id || '')]).filter(Boolean))
+      .in('challenge_id', lineItems.map(li => challengeDeProducto(dominio,li.product_id)).filter(Boolean))
       .in('status', ['active', 'pending']);
 
     if (challengesCreados && challengesCreados.length > 1) {
@@ -361,7 +403,7 @@ router.post('/webhook/order', express.raw({ type: 'application/json' }), async (
 
   } catch (error) {
     console.error('Error procesando webhook Shopify:', error.message);
-    if (process.env.SHOPIFY_COMPRAS_ADICIONALES === '1') {
+    if (process.env.SHOPIFY_COMPRAS_ADICIONALES === '1' || dominio === TIENDA_ARGENTINA) {
       await liberarOrdenParaReintento();
       return res.status(503).json({ error: 'Error procesando webhook Shopify' });
     }
@@ -373,7 +415,8 @@ router.post('/webhook/order', express.raw({ type: 'application/json' }), async (
 // No activa retos ni envía emails; solo garantiza reservas incluso para órdenes
 // originalmente creadas con pago pendiente.
 router.post('/webhook/paid', express.raw({type:'application/json'}), async(req,res)=>{
-  if (!verificarFirmaShopify(req.body,req.headers['x-shopify-hmac-sha256'])) {
+  const dominio = verificarFirmaShopify(req);
+  if (!dominio) {
     return res.status(401).json({error:'Firma inválida'});
   }
   let order;
@@ -383,7 +426,7 @@ router.post('/webhook/paid', express.raw({type:'application/json'}), async(req,r
     return res.status(503).json({error:'Reservas aún no habilitadas'});
   }
   try {
-    const result=await reservarOrdenPagada(getSupabase(),order);
+    const result=await reservarOrdenPagada(getSupabase(),ordenParaPersistencia(order,dominio),dominio);
     if(String(order.financial_status||'').toLowerCase()!=='paid') {
       return res.status(409).json({error:'La orden aún no figura pagada'});
     }
@@ -398,8 +441,8 @@ module.exports = router;
 
 // ─── Webhook de cancelación de orden ──────────────────────────────────
 router.post('/webhook/cancelled', express.raw({ type: 'application/json' }), async (req, res) => {
-  const hmacHeader = req.headers['x-shopify-hmac-sha256'];
-  if (!verificarFirmaShopify(req.body, hmacHeader)) {
+  const dominio = verificarFirmaShopify(req);
+  if (!dominio) {
     console.warn('Webhook Shopify (cancelled) rechazado: firma inválida');
     return res.status(401).json({ error: 'Firma inválida' });
   }
@@ -417,9 +460,16 @@ router.post('/webhook/cancelled', express.raw({ type: 'application/json' }), asy
   try {
     // Liberación atómica por ID de orden, independiente del email.
     if (process.env.INVENTARIO_RESERVAS_SHOPIFY === '1') {
-      await liberarCancelacion(supabase,order);
+      await liberarCancelacion(supabase,ordenParaPersistencia(order,dominio));
     }
-    await cancelarInscripcionPorOrden(supabase, order);
+    if (dominio === TIENDA_ARGENTINA) {
+      await revisarEventoArgentina(supabase,{
+        tipo:'cancelled',orderId:idPersistido(dominio,order.id),
+        eventoId:idPersistido(dominio,order.id)
+      });
+      return res.status(200).json({mensaje:'Reserva tratada; inscripción pendiente de revisión por pedido'});
+    }
+    await cancelarInscripcionPorOrden(supabase, order, dominio);
     res.status(200).json({ mensaje: 'Cancelación procesada' });
   } catch (error) {
     console.error('Error procesando cancelación:', error.message);
@@ -430,8 +480,8 @@ router.post('/webhook/cancelled', express.raw({ type: 'application/json' }), asy
 
 // ─── Webhook de reembolso ──────────────────────────────────────────────
 router.post('/webhook/refund', express.raw({ type: 'application/json' }), async (req, res) => {
-  const hmacHeader = req.headers['x-shopify-hmac-sha256'];
-  if (!verificarFirmaShopify(req.body, hmacHeader)) {
+  const dominio = verificarFirmaShopify(req);
+  if (!dominio) {
     console.warn('Webhook Shopify (refund) rechazado: firma inválida');
     return res.status(401).json({ error: 'Firma inválida' });
   }
@@ -450,7 +500,14 @@ router.post('/webhook/refund', express.raw({ type: 'application/json' }), async 
     // A diferencia del flujo legado, las reservas se liberan por ID exacto de
     // orden+línea de producto; un reintegro parcial no suelta otras medallas.
     if (process.env.INVENTARIO_RESERVAS_SHOPIFY === '1') {
-      await liberarReembolso(supabase,refund);
+      await liberarReembolso(supabase,refundParaPersistencia(refund,dominio));
+    }
+    if (dominio === TIENDA_ARGENTINA) {
+      await revisarEventoArgentina(supabase,{
+        tipo:'refund',orderId:idPersistido(dominio,refund.order_id),
+        eventoId:idPersistido(dominio,refund.id)
+      });
+      return res.status(200).json({mensaje:'Reembolso tratado; inscripción pendiente de revisión por pedido'});
     }
     // El evento refunds/create no trae el email directamente — viene en el order asociado.
     // Shopify incluye el "order" anidado en algunos payloads; si no está, buscamos por order_id.
@@ -459,7 +516,7 @@ router.post('/webhook/refund', express.raw({ type: 'application/json' }), async 
       console.warn('Reembolso sin email asociado directamente, no se puede identificar al usuario automáticamente. Order ID:', refund?.order_id);
       return res.status(200).json({ mensaje: 'Reembolso recibido pero sin email para identificar usuario' });
     }
-    await cancelarInscripcionPorOrden(supabase, { email });
+    await cancelarInscripcionPorOrden(supabase, { email }, dominio);
     res.status(200).json({ mensaje: 'Reembolso procesado' });
   } catch (error) {
     console.error('Error procesando reembolso:', error.message);
@@ -472,7 +529,7 @@ router.post('/webhook/refund', express.raw({ type: 'application/json' }), async 
 // asociado a este email, para el producto de esta orden. Si no encuentra el challenge exacto
 // por product_id, borra la inscripción pending/active más reciente del usuario en general
 // (mejor esfuerzo — Shopify no siempre manda el detalle completo del producto en cancelaciones/reembolsos).
-const cancelarInscripcionPorOrden = async (supabase, order) => {
+const cancelarInscripcionPorOrden = async (supabase, order, dominio) => {
   const email = (order.email || '').trim().toLowerCase();
   if (!email) {
     console.warn('Cancelación/reembolso sin email, no se puede procesar.');
@@ -493,7 +550,7 @@ const cancelarInscripcionPorOrden = async (supabase, order) => {
   // Iterar todos los line_items para cancelar el challenge correcto por producto
   const lineItems = order.line_items || [];
   const challengeIdsACancelar = lineItems
-    .map(item => PRODUCT_CHALLENGE_MAP[String(item.product_id || '')])
+    .map(item => challengeDeProducto(dominio,item.product_id))
     .filter(Boolean);
 
   if (challengeIdsACancelar.length === 0) {
