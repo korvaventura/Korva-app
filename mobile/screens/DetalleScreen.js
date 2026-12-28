@@ -2,7 +2,7 @@ import KorvaHelpSheet from '../components/KorvaHelpSheet';
 import { StyleSheet, Text, View, ScrollView, TouchableOpacity, Image, Modal } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { colors } from '../theme/korvaTheme';
-import { precioReferencia } from '../utils/precioCatalogo';
+import { MERCADO_AR, MERCADO_INT, precioPorMercado } from '../utils/mercadoCatalogo';
 import { useState, useRef, useCallback } from 'react';
 import { Ionicons } from '@expo/vector-icons';
 import MapaRecorrido from './MapaRecorrido';
@@ -16,7 +16,7 @@ const COMO_FUNCIONA = [
 ];
 
 
-export default function DetalleScreen({ challenge, onVolver, onInscribir }) {
+export default function DetalleScreen({ challenge, onVolver, onInscribir, mercado=MERCADO_INT }) {
   const scrollRef = useRef(null);
   const scrollYRef = useRef(0);
   const mostrarHistoria = useCallback((historia) => {
@@ -49,7 +49,7 @@ export default function DetalleScreen({ challenge, onVolver, onInscribir }) {
 
   // Versiones Estándar / Extendida: solo distancia, no deporte.
   const versiones = versionesDelDesafio(challenge).filter(v => v.distancia_km !== null);
-  const precio = precioReferencia(challenge);
+  const precio = precioPorMercado(challenge,mercado);
   const galeria = Array.isArray(challenge.galeria) ? challenge.galeria : [];
   const distanciaTotal = distanciaDeVersion(challenge, 'estandar') || versiones[0]?.distancia_km || challenge.total_distance_km || 0;
 
@@ -189,7 +189,7 @@ export default function DetalleScreen({ challenge, onVolver, onInscribir }) {
       </TouchableOpacity>
 
       <View style={styles.ctaWrapper}>
-        <Text style={styles.ctaPrecio}>{precio ? `Precio de referencia · ${precio}` : 'Consultar precio en la tienda'}</Text>
+        <Text style={styles.ctaPrecio}>{precio ? `Precio de referencia · ${precio}` : mercado===MERCADO_AR?'Precio en pesos pendiente de configurar':'Consultar precio en la tienda'}</Text>
         <Text style={styles.ctaPrecioArs}>Medalla física incluida · compra necesaria</Text>
         <TouchableOpacity style={styles.ctaBtn} onPress={onInscribir}>
           <View style={styles.btnRow}>

@@ -1,0 +1,24 @@
+name: Catalogo regional - validacion aislada
+on:
+  push:
+    branches:
+      - feat/catalogo-argentina-regiones-dev
+  pull_request:
+    paths:
+      - 'mobile/screens/CatalogoScreen.js'
+      - 'mobile/screens/DetalleScreen.js'
+      - 'mobile/utils/mercadoCatalogo.js'
+      - 'mobile/tests/mercadoCatalogo.test.js'
+      - '.github/workflows/catalogo-regional-test.yml'
+jobs:
+  tests:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Verificar sintaxis y precios
+        run: |
+          node --check mobile/utils/mercadoCatalogo.js
+          node --test mobile/tests/mercadoCatalogo.test.js mobile/tests/precioCatalogo.test.js
