@@ -83,7 +83,7 @@ test('webhook real: segunda orden conserva la compra sin tocar el progreso exist
   });
   const respuesta = await b.pedir({
     metodo: 'POST', ruta: '/shopify/webhook/order', crudo: orden,
-    headers: { 'x-shopify-hmac-sha256': firma },
+    headers: { 'x-shopify-shop-domain': 'rbbe00-bh.myshopify.com', 'x-shopify-hmac-sha256': firma },
   });
   const salida = await b.cerrar();
   assert.equal(respuesta.status, 200, JSON.stringify(respuesta.body));
@@ -121,7 +121,7 @@ test('webhook real: dos inscripciones activas preexistentes no provocan una terc
   });
   const resp = await b.pedir({
     metodo: 'POST', ruta: '/shopify/webhook/order', crudo: orden,
-    headers: { 'x-shopify-hmac-sha256': firma },
+    headers: { 'x-shopify-shop-domain': 'rbbe00-bh.myshopify.com', 'x-shopify-hmac-sha256': firma },
   });
   const salida = await b.cerrar();
   assert.equal(resp.status, 200, JSON.stringify(resp.body));
@@ -154,7 +154,7 @@ test('webhooks simultáneos de dos órdenes: una inscripción y otra unidad pend
     const crudo = JSON.stringify({ id, order_number: id, email: 'simultaneo@ejemplo.com',
       line_items: [{ id: itemId, product_id: 8780043288754, quantity: 1 }] });
     return b.pedir({ metodo: 'POST', ruta: '/shopify/webhook/order', crudo,
-      headers: { 'x-shopify-hmac-sha256': crypto.createHmac('sha256', secreto).update(crudo).digest('base64') } });
+      headers: { 'x-shopify-shop-domain': 'rbbe00-bh.myshopify.com', 'x-shopify-hmac-sha256': crypto.createHmac('sha256', secreto).update(crudo).digest('base64') } });
   };
   const [uno, dos] = await Promise.all([pedido(8001,71), pedido(8002,72)]);
   const salida = await b.cerrar();
